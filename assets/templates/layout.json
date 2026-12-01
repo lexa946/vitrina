@@ -1,0 +1,251 @@
+{
+  "baseCanvasPx": {
+    "width": 270,
+    "height": 480
+  },
+  "exportCanvasPx": {
+    "width": 1080,
+    "height": 1920
+  },
+  "sourceScreenPx": {
+    "width": 1080,
+    "height": 1920
+  },
+  "layerOrder": [
+    "gradient",
+    "decoration",
+    "sourceScreen",
+    "phoneFrame",
+    "callout",
+    "text"
+  ],
+  "maxSeriesFrames": 10,
+  "minSeriesFrames": 3,
+  "demo": {
+    "app": "Пункт",
+    "screens": [
+      "../punkt-screens/01-today.png",
+      "../punkt-screens/02-calendar.png",
+      "../punkt-screens/03-projects.png",
+      "../punkt-screens/04-focus.png",
+      "../punkt-screens/05-progress.png"
+    ],
+    "headlines": [
+      "День под\nконтролем",
+      "Планы как\nна ладони",
+      "Всё по\nпроектам",
+      "Время для\nфокуса",
+      "Видно, как\nвы растёте"
+    ]
+  },
+  "templates": [
+    {
+      "id": "clean",
+      "name": "Чистый фокус",
+      "gradientCss": "linear-gradient(152deg, #2547ED, #1830BA 89%)",
+      "header": {
+        "leftLabel": "✓ Пункт",
+        "top": 19,
+        "insetX": 19,
+        "labelFontSize": 12,
+        "labelWeight": 800,
+        "indexFontFamily": "Consolas",
+        "indexFontSize": 10,
+        "indexFormat": "NN / TT",
+        "labelColor": "#FFFFFF",
+        "indexColor": "#E0E6FF"
+      },
+      "title": {
+        "x": 15,
+        "y": 49,
+        "width": 240,
+        "align": "center",
+        "fontFamily": "Segoe UI",
+        "fontSize": 36,
+        "fontWeight": 800,
+        "lineHeight": 0.98,
+        "letterSpacingEm": -0.055,
+        "color": "#FFFFFF"
+      },
+      "screen": {
+        "x": 47,
+        "y": 149,
+        "width": 177.6,
+        "height": 315.7333,
+        "fit": "contain",
+        "radius": 11,
+        "rotationDeg": 0
+      },
+      "art": {
+        "phoneFrame": "clean/phone-frame.png",
+        "decorations": [
+          "clean/decor-01.png",
+          "clean/decor-02.png",
+          "clean/decor-03.png",
+          "clean/decor-04.png",
+          "clean/decor-05.png"
+        ]
+      }
+    },
+    {
+      "id": "offset",
+      "name": "Сдвиг",
+      "gradientCss": "linear-gradient(140deg, #FBD7BB, #FF8E72)",
+      "header": {
+        "leftLabel": "✓ Пункт",
+        "top": 19,
+        "insetX": 19,
+        "labelFontSize": 12,
+        "labelWeight": 800,
+        "indexFontFamily": "Consolas",
+        "indexFontSize": 10,
+        "indexFormat": "NN / TT",
+        "labelColor": "#542818",
+        "indexColor": "#754031"
+      },
+      "title": {
+        "x": 20,
+        "y": 63,
+        "width": 235,
+        "align": "left",
+        "fontFamily": "Segoe UI",
+        "fontSize": 35,
+        "fontWeight": 800,
+        "lineHeight": 1.02,
+        "letterSpacingEm": -0.055,
+        "color": "#542818"
+      },
+      "sideText": {
+        "x": 18,
+        "y": 218,
+        "width": 64,
+        "verticalPaddingTop": 5,
+        "lineAboveColor": "#9A5C4C",
+        "fontFamily": "Segoe UI",
+        "fontSize": 13,
+        "fontWeight": 700,
+        "lineHeight": 1.18,
+        "color": "#542818",
+        "demo": [
+          "Задачи на день",
+          "Неделя в одном месте",
+          "Работа по шагам"
+        ]
+      },
+      "screen": {
+        "x": 117,
+        "y": 185,
+        "width": 181.2,
+        "height": 322.1333,
+        "fit": "contain",
+        "radius": 11,
+        "rotationDeg": -10,
+        "rotationOrigin": "center",
+        "clipToCanvas": true
+      },
+      "art": {
+        "phoneFrame": "offset/phone-frame.png",
+        "decorations": [
+          "offset/decor.png"
+        ]
+      }
+    },
+    {
+      "id": "detail",
+      "name": "Крупный план",
+      "gradientCss": "linear-gradient(145deg, #241839, #493274)",
+      "header": {
+        "leftLabel": "✓ Пункт",
+        "top": 19,
+        "insetX": 19,
+        "labelFontSize": 12,
+        "labelWeight": 800,
+        "indexFontFamily": "Consolas",
+        "indexFontSize": 10,
+        "indexFormat": "NN / TT",
+        "labelColor": "#F3ECFD",
+        "indexColor": "#E0E6FF"
+      },
+      "title": {
+        "x": 15,
+        "y": 49,
+        "width": 240,
+        "align": "center",
+        "fontFamily": "Segoe UI",
+        "fontSize": 36,
+        "fontWeight": 800,
+        "lineHeight": 0.98,
+        "letterSpacingEm": -0.055,
+        "color": "#F3ECFD"
+      },
+      "screen": {
+        "x": 51,
+        "y": 160,
+        "width": 180,
+        "height": 320,
+        "fit": "contain",
+        "radius": 11,
+        "rotationDeg": 0
+      },
+      "phoneGroupOpacity": 0.72,
+      "callout": {
+        "x": 18,
+        "y": 278,
+        "width": 234,
+        "borderRadius": 12,
+        "border": "#F5EAFA",
+        "fill": "#E6D5FD",
+        "textColor": "#301B46",
+        "label": {
+          "x": 33,
+          "y": 293,
+          "fontSize": 10,
+          "fontWeight": 700
+        },
+        "value": {
+          "x": 33,
+          "y": 307,
+          "fontSize": 23,
+          "fontWeight": 800
+        },
+        "example": {
+          "label": "Прогресс за сегодня",
+          "value": "4 из 6 задач",
+          "icon": "◒",
+          "progress": 0.68
+        },
+        "demoContents": [
+          {
+            "label": "Прогресс за сегодня",
+            "value": "4 из 6 задач",
+            "icon": "◒"
+          },
+          {
+            "label": "Ближайшая встреча",
+            "value": "Встреча в 12:00",
+            "icon": "▦"
+          },
+          {
+            "label": "Запуск сайта",
+            "value": "8 из 12 задач",
+            "icon": "↗"
+          }
+        ]
+      },
+      "art": {
+        "phoneFrame": "detail/phone-frame.png",
+        "decorations": [
+          "detail/decor-01.png",
+          "detail/decor-02.png",
+          "detail/decor-03.png",
+          "detail/decor-04.png",
+          "detail/decor-05.png"
+        ],
+        "calloutExample": "detail/callout-example.png",
+        "calloutSurface": "detail/callout-surface.png",
+        "calloutIcon": "detail/callout-icon.png",
+        "calloutProgress": "detail/callout-progress.png"
+      }
+    }
+  ]
+}

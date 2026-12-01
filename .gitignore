@@ -1,0 +1,8 @@
+.tools/
+node_modules/
+dist/
+playwright-report/
+test-results/
+/0[1-7]-*.png
+/Vitrina-handoff.zip
+/vitrina-prototype-dist.zip
