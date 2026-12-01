@@ -13,16 +13,19 @@ function draw(canvas: HTMLCanvasElement, bitmap: ImageBitmap) {
   bitmap.close()
 }
 
-export function SourcePicture({ source }: { source: Source }) {
+export function SourcePicture({ source, onReady }: { source: Source; onReady?: (ready: boolean) => void }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const controller = new AbortController()
-    void work('source', source, controller.signal).then(bitmap => {
-      if (ref.current && !controller.signal.aborted) draw(ref.current, bitmap)
+    void work('source', source, controller.signal, onReady ? 4 : 0).then(bitmap => {
+      if (ref.current && !controller.signal.aborted) {
+        draw(ref.current, bitmap)
+        onReady?.(true)
+      }
       else bitmap.close()
-    }).catch(() => {})
+    }).catch(() => { if (!controller.signal.aborted) onReady?.(false) })
     return () => controller.abort()
-  }, [source])
+  }, [source, onReady])
   return <canvas ref={ref} aria-label={source.name} />
 }
 

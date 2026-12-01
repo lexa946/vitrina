@@ -187,6 +187,17 @@ figcaption { margin-top: 10px; text-align: center; font-size: .83rem; color: #d9
 .home-indicator { background: #172923; width: 30%; height: 4px; border-radius: 9px; margin: auto; }
 .export-dialog { border: 1px solid #dbe2d7; border-radius: 18px; padding: 24px; width: min(690px, 90vw); max-height: 90vh; background: var(--paper); color: inherit; box-shadow: 0 24px 52px #1428205c; }
 .export-dialog::backdrop { background: #142820d1; }
+.crop-dialog { border: 1px solid #dbe2d7; border-radius: 18px; padding: 22px; width: min(680px, 85vw); max-height: 92vh; background: var(--paper); color: inherit; box-shadow: 0 24px 52px #1428205c; }
+.crop-dialog::backdrop { background: #142820d1; }
+.crop-viewport { position: relative; height: min(51vh, 500px); margin-block: 16px 10px; border-radius: 9px; background: #e8eee5; }
+.crop-image { position: absolute; overflow: hidden; background: #d7dfd1; cursor: crosshair; touch-action: none; user-select: none; }
+.crop-image canvas { width: 100%; height: 100%; }
+.crop-outline { position: absolute; border: 2px solid #d8fa73; box-shadow: 0 0 0 1px #172820, 0 0 0 1000px #17282080; pointer-events: none; }
+.crop-controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.crop-controls label { display: flex; align-items: center; gap: 8px; }
+.crop-controls input { width: 9rem; accent-color: #547e36; padding: 0; }
+.crop-controls output { font: .85rem var(--technical); }
+.crop-actions { justify-content: flex-end; margin-top: 12px; }
 .dialog-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .dialog-heading h2 { font-size: 2.15rem; }
 .dialog-heading p, .export-footer p { color: var(--muted); font-size: .89rem; }

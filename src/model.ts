@@ -1,3 +1,5 @@
+import { validCrop } from './crop'
+
 export type TemplateId = 'clean' | 'offset' | 'detail'
 export type Format = 'png' | 'jpg'
 export type Rect = { x: number; y: number; width: number; height: number }
@@ -50,6 +52,7 @@ export type Command =
   | { type: 'move'; id: string; to: number }
   | { type: 'replace'; id: string; source: Source }
   | { type: 'text'; id: string; field: 'title' | 'sideText'; value: string }
+  | { type: 'crop'; id: string; source: Pick<Source, 'id' | 'width' | 'height'>; rect: Rect | null }
   | { type: 'appName'; value: string }
   | { type: 'gradient'; value: Series['gradientOverride'] }
   | { type: 'format'; value: Format }
@@ -91,6 +94,14 @@ export function apply(project: Project, command: Command): Project {
       if ((frame[command.field] ?? '') === command.value) return project
       frames[index] = { ...frame, [command.field]: command.value }
       break
+    case 'crop': {
+      const { source, rect } = command
+      if (project.template.id !== 'detail' || source.id !== frame.sourceId) return project
+      if (rect && !validCrop(rect, source)) throw Error('InvalidCrop')
+      if (JSON.stringify(frame.detail?.rect ?? null) === JSON.stringify(rect)) return project
+      frames[index] = { ...frame, detail: rect ? { sourceId: source.id, rect } : undefined }
+      break
+    }
   }
   return { ...project, frames }
 }

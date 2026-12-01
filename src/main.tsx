@@ -3,12 +3,13 @@ import { createRoot } from 'react-dom/client'
 import logo from '../assets/brand/vitrina-logo.png'
 import punktIcon from '../assets/brand/punkt-icon.png'
 import { overrideGradient } from './color'
-import { demoLabels, demoProject, loadDemo } from './demo'
+import { CropDialog } from './crop-dialog'
+import { demoLabels, demoProject, demoProjects, loadDemo } from './demo'
 import { ExportDialog, saveFile } from './export'
 import { maxFrames, validCount, type Frame, type Project, type Source, type TemplateId } from './model'
 import { emptySources, FramePicture, SourcePicture } from './pictures'
 import * as session from './session'
-import { activeTemplates, demoScreens, gradientStops, templateFor, templates, two } from './templates'
+import { demoScreens, gradientStops, templateFor, templates, two } from './templates'
 import { work } from './worker-client'
 import './style.css'
 
@@ -171,7 +172,7 @@ function App() {
         {templates.map(item => {
           const id = item.id as TemplateId
           return <article className="template-card" key={id}>
-            <div className={`template-art ${id}`}>{id === 'clean' ? <DemoFrames sources={demo} count={3} /> : <p>Ожидает согласования типографики</p>}</div>
+            <div className={`template-art ${id}`}><DemoFrames project={demoProjects[id]} sources={demo} count={3} /></div>
             <div className="template-copy">
               <h2>{item.name}</h2><p>{descriptions[id]}</p>
               <div><small>5 КАДРОВ · 9∶16</small><button className={id === 'clean' ? 'primary' : ''} onClick={() => {
@@ -188,12 +189,12 @@ function App() {
     {view === 'template' && <main className="shell public-page">
       <button className="plain back" onClick={() => navigate('catalog')}>← Все шаблоны</button>
       <div className="page-heading"><div><h1>{template.name}</h1><p className="lede">{descriptions[templateId]}</p></div>
-        <button className="primary" disabled={checking || Boolean(capabilityError) || state.busy || !activeTemplates.includes(templateId)}
+        <button className="primary" disabled={checking || Boolean(capabilityError) || state.busy}
           onClick={() => start(templateId)}>Использовать шаблон</button>
       </div>
       <section className="demo-board template-board">
         <div className="board-heading"><strong>Пример серии · Пункт</strong><small>5 КАДРОВ</small></div>
-        <div className="stage">{templateId === 'clean' ? <DemoFrames sources={demo} label /> : <p>Ожидает согласования типографики</p>}</div>
+        <div className="stage"><DemoFrames project={demoProjects[templateId]} sources={demo} label /></div>
         {demoErrorPanel}
       </section>
       <p className="caption">Вертикальная серия　 1080 × 1920 px　 PNG / JPG</p>
@@ -219,7 +220,7 @@ function App() {
           void work('encode', { target: { project, frame: currentFrame, source, index }, format: 'png' })
             .then(result => { if (result.blob) saveFile(result.blob, `${two(index + 1)}-clean-prototype.png`) })
         }}>Скачать PNG кадра</button>
-        <p className="caption">Прототип типографики · Noto Sans и Noto Sans Mono</p>
+        <p className="caption">Типографика версии 1 · Noto Sans и Noto Sans Mono</p>
       </>}
     </Editor>}
 
@@ -242,11 +243,13 @@ function App() {
   </>
 }
 
-function DemoFrames({ sources, count = 5, label = false }: { sources: ReadonlyMap<string, Source>; count?: number; label?: boolean }) {
-  return <div className={count === 5 ? 'five' : 'three'}>{demoProject.frames.slice(0, count).map((frame, index) => {
+function DemoFrames({ sources, project = demoProject, count = 5, label = false }: {
+  sources: ReadonlyMap<string, Source>; project?: Project; count?: number; label?: boolean
+}) {
+  return <div className={count === 5 ? 'five' : 'three'}>{project.frames.slice(0, count).map((frame, index) => {
     const source = sources.get(frame.sourceId)
     return <figure key={frame.id}>
-      {source ? <FramePicture target={{ project: demoProject, frame, source, index }} /> : <div className="frame-placeholder" />}
+      {source ? <FramePicture target={{ project, frame, source, index }} /> : <div className="frame-placeholder" />}
       {label && <figcaption>{two(index + 1)} · {demoLabels[index]}</figcaption>}
     </figure>
   })}</div>
@@ -356,6 +359,9 @@ function Editor({ project, sources, frame, select, importing, prototype, choose,
 }) {
   const count = project.frames.length
   const index = frame ? project.frames.indexOf(frame) : -1
+  const source = frame && sources.get(frame.sourceId)
+  const hasCrop = Boolean(frame?.detail && frame.detail.sourceId === source?.id)
+  const [cropOpen, setCropOpen] = useState(false)
   const [zoom, setZoom] = useState(0)
   const strip = useRef<HTMLDivElement>(null)
   const [warnings, setWarnings] = useState<{ id: string; messages: string[] }>()
@@ -368,7 +374,7 @@ function Editor({ project, sources, frame, select, importing, prototype, choose,
   }, [frame?.id])
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (prototype || (!event.ctrlKey && !event.metaKey) ||
+      if (prototype || cropOpen || (!event.ctrlKey && !event.metaKey) ||
         (event.target instanceof HTMLElement && event.target.matches('input, textarea, [contenteditable]'))) return
       if (event.key.toLowerCase() === 'z' || event.key.toLowerCase() === 'y') {
         event.preventDefault()
@@ -377,7 +383,7 @@ function Editor({ project, sources, frame, select, importing, prototype, choose,
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [prototype])
+  }, [prototype, cropOpen])
   const applyColor = (color: string, grouped = false) => {
     if (/^#[0-9a-f]{6}$/i.test(color)) void session.command({
       type: 'gradient', value: overrideGradient(project.template.id, color),
@@ -441,8 +447,24 @@ function Editor({ project, sources, frame, select, importing, prototype, choose,
           onBlur={() => void session.save()} onChange={event => void session.command({
             type: 'text', id: frame.id, field: 'title', value: event.target.value,
           }, `title:${frame.id}`)} /></label>
+        {project.template.id === 'offset' && <label>Боковая подпись<textarea value={frame.sideText ?? ''} rows={3}
+          readOnly={prototype} disabled={importing} onBlur={() => void session.save()}
+          onChange={event => void session.command({
+            type: 'text', id: frame.id, field: 'sideText', value: event.target.value,
+          }, `sideText:${frame.id}`)} /></label>}
         <label>Исходный экран <span className="source-name">{sources.get(frame.sourceId)?.name}</span></label>
         {!prototype && <><button disabled={importing} onClick={() => choose(frame.id)}>Заменить исходник</button>
+          {project.template.id === 'detail' && source && <>
+            <button disabled={importing} onClick={() => setCropOpen(true)}>{hasCrop ? 'Изменить область увеличения' : 'Выбрать область увеличения'}</button>
+            {hasCrop && <button className="plain" disabled={importing} onClick={() => void session.command({
+              type: 'crop', id: frame.id, source, rect: null,
+            })}>Убрать выноску</button>}
+            {cropOpen && <CropDialog key={source.id} source={source} initial={hasCrop ? frame.detail?.rect : undefined}
+              onClose={() => setCropOpen(false)} onApply={rect => {
+                setCropOpen(false)
+                void session.command({ type: 'crop', id: frame.id, source, rect })
+              }} />}
+          </>}
           <div className="card-actions"><OrderButtons frame={frame} index={index} length={count} move={move} disabled={importing} />
             <button className="plain" disabled={importing} onClick={() => void session.command({ type: 'remove', id: frame.id })}>Удалить кадр</button></div></>}
       </section>}

@@ -1,4 +1,5 @@
 import { openDB, type DBSchema } from 'idb'
+import { validCrop } from './crop'
 import { maxFrames, references, type Project, type Snapshot, type Source } from './model'
 
 export type Head = { draftId: string; revision: number }
@@ -49,7 +50,8 @@ function validateProject(project: Project, id: string) {
     project.frames.length > maxFrames || new Set(project.frames.map(frame => frame.id)).size !== project.frames.length ||
     typeof project.series?.appName !== 'string' || !['png', 'jpg'].includes(project.series.exportFormat) ||
     (gradient !== null && (!gradient || !hex(gradient.first) || !hex(gradient.last))) ||
-    project.frames.some(frame => !frame.id || !frame.sourceId || typeof frame.title !== 'string')) {
+    project.frames.some(frame => !frame.id || !frame.sourceId || typeof frame.title !== 'string' ||
+      (frame.sideText !== undefined && typeof frame.sideText !== 'string'))) {
     throw Error('BrokenReferences')
   }
 }
@@ -77,7 +79,8 @@ export async function loadDraft(): Promise<Draft | null> {
     const source = sources.get(id)
     return source?.blob instanceof Blob && source.blob.size === source.byteLength &&
       source.width > 0 && source.height > 0
-  })
+  }) && projects.every(({ frames }) => frames.every(frame => frame.detail?.sourceId !== frame.sourceId ||
+    (Boolean(frame.detail.rect) && validCrop(frame.detail.rect, sources.get(frame.sourceId)!))))
   if (!hasSources([project])) throw Error('BrokenReferences')
   let historyLost = false
   try {

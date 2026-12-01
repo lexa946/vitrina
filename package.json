@@ -16,8 +16,6 @@
     "build": "npm run validate:templates && vite build"
   },
   "dependencies": {
-    "@fontsource-variable/noto-sans": "5.2.10",
-    "@fontsource-variable/noto-sans-mono": "5.2.9",
     "fflate": "0.8.2",
     "idb": "8.0.3",
     "react": "19.1.0",

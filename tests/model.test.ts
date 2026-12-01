@@ -3,6 +3,7 @@ import { apply, newProject, trimHistory, undoRedo, type Project, type Source } f
 import { decodeSource, validateOutput } from '../src/images'
 import { compose, contain } from '../src/templates'
 import { wrapText } from '../src/render'
+import { cropAspect, cropRect, validCrop } from '../src/crop'
 
 const source = (id: string, byteLength = 1): Source => ({
   id, draftId: 'draft', blob: new Blob(['x']), name: id, byteLength, mime: 'image/png',
@@ -70,6 +71,42 @@ describe('Сцена A', () => {
     expect(wrapText('Ёж 9\n\nё-ж\nabcdef\na\u00a0b\u00a0c', 4, measure)).toEqual([
       'Ёж 9', '', 'ё-ж', 'abcd', 'ef', 'a\u00a0b\u00a0c',
     ])
+  })
+
+  it('поворачивает исходник «Сдвига» вокруг центра и сохраняет подпись на координатах холста', () => {
+    const p = newProject('offset')
+    const frame = { id: 'a', sourceId: 'a', title: '', sideText: 'Задачи\nсегодня' }
+    const scene = compose(p.template, frame, source('a'), p.series, 0, 3)
+    expect(scene.rotation).toEqual({ degrees: -10, x: 207.6, y: 346.06665 })
+    expect(scene.title.align).toBe('left')
+    expect(scene.sideText).toMatchObject({ x: 18, y: 218, width: 64, bottom: 340, text: 'Задачи\nсегодня' })
+    expect(compose(p.template, frame, source('a'), p.series, 8, 10).decoration).toBe(scene.decoration)
+    const empty = { ...frame, sideText: undefined }
+    expect(compose(p.template, empty, source('a'), p.series, 0, 5).sideText?.text).toBe('')
+    expect(compose(p.template, empty, source('a'), p.series, 0, 5, true).sideText?.text).toBe('Задачи на день')
+    expect(compose(p.template, empty, source('a'), p.series, 4, 5, true).sideText?.text).toBe('')
+  })
+
+  it('хранит область в долях ориентированного растра и гасит выноску при замене', () => {
+    const p = apply(newProject('detail'), { type: 'add', sources: [source('a')] })
+    const image = { ...source('a'), width: 1920, height: 1080 }
+    const rect = cropRect(image, .95, .15, .55)
+    expect(rect.width * image.width / (rect.height * image.height)).toBeCloseTo(cropAspect)
+    expect(validCrop(rect, image)).toBe(true)
+    expect(validCrop({ ...rect, height: .7 }, image)).toBe(false)
+    expect(() => apply(p, { type: 'crop', id: 'a', source: image, rect: { ...rect, x: 1 } })).toThrow('InvalidCrop')
+    const edited = apply(p, { type: 'crop', id: 'a', source: image, rect })
+    const frame = edited.frames[0]
+    const scene = compose(p.template, frame, image, p.series, 0, 10)
+    expect(scene.callout).toMatchObject({ crop: rect, x: 18, y: 278, imageWidth: 226, imageHeight: 73 })
+    expect(scene.phoneOpacity).toBe(.72)
+    expect(compose(p.template, frame, image, p.series, 5, 10).decoration).toBe(scene.decoration)
+    expect(compose(p.template, { ...frame, sourceId: 'b' }, source('b'), p.series, 0, 10).callout?.crop).toBeNull()
+    const replaced = apply(edited, { type: 'replace', id: 'a', source: source('b') })
+    expect(replaced.frames[0].detail).toBeUndefined()
+    expect(apply(replaced, { type: 'crop', id: 'a', source: image, rect })).toBe(replaced)
+    expect(compose(p.template, p.frames[0], image, p.series, 2, 5, true).callout?.demoText?.value).toBe('8 из 12 задач')
+    expect(compose(p.template, p.frames[0], image, p.series, 3, 5, true).callout?.demoText).toBeUndefined()
   })
 })
 

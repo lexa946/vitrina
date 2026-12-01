@@ -1,0 +1,45 @@
+{
+  "sceneVersion": 1,
+  "typography": {
+    "fontDirectory": "assets/fonts/v1",
+    "fonts": {
+      "noto-sans-latin": "51ca196f49a33e79e7870ff88ebd2829a3f627a51e7d690986618f0e7ad2b52d",
+      "noto-sans-cyrillic": "6ab64433de6077ca5ad31b05420450ce986a616a4ea47b6ad16f3217055dafc3",
+      "noto-sans-mono-latin": "71f6c22d5dd256eaa9e48347bda6ac2c65f58980dd372ed5780fbdaca1186331"
+    },
+    "families": { "sans": "VitrinaSans", "mono": "VitrinaMono" },
+    "variableWeight": "100 900",
+    "titleWeight": 800,
+    "appNameWeight": 800,
+    "indexWeight": 400,
+    "baseline": "top",
+    "locale": "ru",
+    "lineBreaks": "grapheme-v1",
+    "unsupportedGlyph": "?",
+    "header": {
+      "indexGap": 8,
+      "nameOffset": 12,
+      "height": 22,
+      "tickY": 6,
+      "tickStroke": 1.4,
+      "tickPoints": [[0, 0], [3, 3], [8, -3]]
+    },
+    "cleanReference": {
+      "title": "День под\nконтролем",
+      "titleBox": { "x": 15, "y": 49, "width": 240, "bottom": 145 },
+      "fontSize": 36,
+      "lineHeight": 0.98,
+      "letterSpacingEm": -0.055,
+      "header": { "top": 19, "insetX": 19, "labelFontSize": 12, "indexFontSize": 10 }
+    }
+  },
+  "titleBottom": { "clean": 145, "offset": 180, "detail": 155 },
+  "sideTextBottom": 340,
+  "callout": {
+    "height": 81,
+    "inset": 4,
+    "imageWidth": 226,
+    "imageHeight": 73,
+    "demoIcon": { "x": 224, "y": 299, "size": 14 }
+  }
+}

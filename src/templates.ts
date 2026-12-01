@@ -1,5 +1,6 @@
 import layout from './templates.v1.json'
-import type { Frame, Project, Rect, Series, Source, TemplateId } from './model'
+import type { Frame, Project, Rect, Series, Source } from './model'
+import { validCrop } from './crop'
 
 const artwork = import.meta.glob<string>('../assets/templates/**/*.png', {
   eager: true, import: 'default', query: '?url',
@@ -7,13 +8,18 @@ const artwork = import.meta.glob<string>('../assets/templates/**/*.png', {
 const screens = import.meta.glob<string>('../assets/punkt-screens/*.png', {
   eager: true, import: 'default', query: '?url',
 })
+const fontUrls = import.meta.glob<string>('../assets/fonts/v1/*.woff2', {
+  eager: true, import: 'default', query: '?url',
+})
 export const demoScreens = layout.demo.screens.map(path => screens[`../assets/${path.slice(3)}`])
 export const demoTitles = layout.demo.headlines
 export const demoName = layout.demo.app
+export const demoId = 'punkt'
 export const templates = layout.templates
 export const fonts = layout.fonts
+export const typography = layout.typography
+export const fontUrl = (font: keyof typeof fonts) => fontUrls[`../${fonts[font].path}`]
 export const artUrl = (path: string) => artwork[`../assets/templates/${path}`]
-export const activeTemplates: TemplateId[] = ['clean']
 
 export function templateFor(id: string) {
   const template = templates.find(item => item.id === id)
@@ -36,17 +42,30 @@ export function contain(box: Rect, width: number, height: number): Rect {
 
 export function compose(
   ref: Project['template'], frame: Frame, source: Pick<Source, 'width' | 'height'>,
-  series: Series, index: number, total: number,
+  series: Series, index: number, total: number, demo = false,
 ) {
-  if (ref.version !== 1 || !activeTemplates.includes(ref.id)) throw Error('TemplateUnavailable')
   const template = templateFor(ref.id)
-  const { screen, title, header, art } = template
+  if (ref.version !== template.version) throw Error('TemplateUnavailable')
+  const { screen, title, header, art, sideText, callout } = template
+  const rotation = {
+    degrees: screen.rotationDeg, x: screen.x + screen.width / 2, y: screen.y + screen.height / 2,
+  }
+  const demoText = demo ? callout?.demoContents[index] : undefined
+  const crop = frame.detail?.sourceId === frame.sourceId && validCrop(frame.detail.rect, source) ? frame.detail.rect : null
   return {
     gradient: { ...gradientStops(ref.id), ...series.gradientOverride },
     decoration: artUrl(art.decorations[index % art.decorations.length]),
     phoneFrame: artUrl(art.phoneFrame),
-    box: screen, image: contain(screen, source.width, source.height),
+    box: screen, image: contain(screen, source.width, source.height), rotation,
+    phoneOpacity: template.phoneGroupOpacity ?? 1,
     title: { ...title, text: frame.title, bottom: template.titleBottom },
     header: { ...header, appName: series.appName, index: `${two(index + 1)} / ${two(total)}` },
+    sideText: sideText && {
+      ...sideText, text: frame.sideText ?? (demo ? sideText.demo[index] : undefined) ?? '',
+    },
+    callout: callout && art.calloutSurface ? {
+      ...callout, crop, demoText, surface: artUrl(art.calloutSurface),
+      demoArtwork: demoText && index === 0 && art.calloutExample ? artUrl(art.calloutExample) : undefined,
+    } : undefined,
   }
 }

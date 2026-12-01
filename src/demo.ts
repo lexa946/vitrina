@@ -1,10 +1,15 @@
-import type { Project, Source } from './model'
-import { demoName, demoScreens, demoTitles } from './templates'
+import type { Project, Source, TemplateId } from './model'
+import { demoId, demoName, demoScreens, demoTitles } from './templates'
 
 export const demoProject: Project = {
-  schemaVersion: 1, id: 'punkt', template: { id: 'clean', version: 1 },
+  schemaVersion: 1, id: demoId, template: { id: 'clean', version: 1 },
   series: { appName: demoName, exportFormat: 'png', gradientOverride: null },
   frames: demoTitles.map((title, index) => ({ id: `demo-${index}`, sourceId: `demo-${index}`, title })),
+}
+export const demoProjects: Record<TemplateId, Project> = {
+  clean: demoProject,
+  offset: { ...demoProject, template: { id: 'offset', version: 1 } },
+  detail: { ...demoProject, template: { id: 'detail', version: 1 } },
 }
 export const demoLabels = ['Сегодня', 'Календарь', 'Проекты', 'Фокус', 'Прогресс']
 let loading: Promise<Map<string, Source>> | undefined

@@ -1,8 +1,5 @@
-import sansLatin from '@fontsource-variable/noto-sans/files/noto-sans-latin-wght-normal.woff2?url'
-import sansCyrillic from '@fontsource-variable/noto-sans/files/noto-sans-cyrillic-wght-normal.woff2?url'
-import monoLatin from '@fontsource-variable/noto-sans-mono/files/noto-sans-mono-latin-wght-normal.woff2?url'
 import { decodeSource, exportSize } from './images'
-import { compose, fonts } from './templates'
+import { compose, demoId, fonts, fontUrl, typography } from './templates'
 import type { Frame, Project, Source } from './model'
 
 const scale = 4
@@ -10,16 +7,17 @@ const latin = fonts['noto-sans-latin'].codepoints
 const cyrillic = fonts['noto-sans-cyrillic'].codepoints
 const ranges = (points: number[]) => points.map(point => `U+${point.toString(16)}`).join(',')
 const supported = new Set([10, ...latin, ...cyrillic])
-const segmenter = new Intl.Segmenter('ru', { granularity: 'grapheme' })
+const segmenter = new Intl.Segmenter(typography.locale, { granularity: 'grapheme' })
 const graphemes = (str: string) => [...segmenter.segment(str)].map(item => item.segment)
 let fontReady: Promise<void> | undefined
 
 export function loadFonts() {
   const worker = self as unknown as DedicatedWorkerGlobalScope
+  const { families, variableWeight: weight } = typography
   fontReady ??= Promise.all([
-    new FontFace('VitrinaSans', `url("${sansLatin}")`, { weight: '100 900', unicodeRange: ranges(latin) }),
-    new FontFace('VitrinaSans', `url("${sansCyrillic}")`, { weight: '100 900', unicodeRange: ranges(cyrillic) }),
-    new FontFace('VitrinaMono', `url("${monoLatin}")`, { weight: '100 900' }),
+    new FontFace(families.sans, `url("${fontUrl('noto-sans-latin')}")`, { weight, unicodeRange: ranges(latin) }),
+    new FontFace(families.sans, `url("${fontUrl('noto-sans-cyrillic')}")`, { weight, unicodeRange: ranges(cyrillic) }),
+    new FontFace(families.mono, `url("${fontUrl('noto-sans-mono-latin')}")`, { weight }),
   ].map(face => face.load())).then(fonts => {
     for (const font of fonts) worker.fonts.add(font)
   }).catch(() => {
@@ -66,11 +64,12 @@ function fieldText(text: string, warn: () => void) {
   return graphemes(normalize(text)).map(item => {
     if ([...item].every(char => supported.has(char.codePointAt(0)!))) return item
     warn()
-    return '?'
+    return typography.unsupportedGlyph
   }).join('')
 }
 
 let surface: OffscreenCanvas | undefined
+let phoneSurface: OffscreenCanvas | undefined
 let sourceCache: { id: string; bitmap: ImageBitmap } | undefined
 const artCache = new Map<string, ImageBitmap>()
 const artBlobs = new Map<string, Blob>()
@@ -110,6 +109,8 @@ export function releaseRenderer() {
   artCache.clear()
   if (surface) { surface.width = 1; surface.height = 1 }
   surface = undefined
+  if (phoneSurface) { phoneSurface.width = 1; phoneSurface.height = 1 }
+  phoneSurface = undefined
 }
 
 export async function sourceBitmap(source: Source) {
@@ -129,15 +130,110 @@ export function thumbnail(bitmap: ImageBitmap | OffscreenCanvas, maxWidth: numbe
 }
 
 export type RenderTarget = { project: Project; frame: Frame; source: Source; index: number }
+type Scene = ReturnType<typeof compose>
+type Canvas = OffscreenCanvasRenderingContext2D
+const scaled = (n: number) => n * scale
+
+function drawPhone(ctx: Canvas, scene: Scene, bitmap: ImageBitmap, frame: ImageBitmap) {
+  const { box, image, rotation } = scene
+  ctx.save()
+  if (rotation.degrees) {
+    ctx.translate(scaled(rotation.x), scaled(rotation.y))
+    ctx.rotate(rotation.degrees * Math.PI / 180)
+    ctx.translate(-scaled(rotation.x), -scaled(rotation.y))
+  }
+  ctx.beginPath()
+  ctx.roundRect(scaled(box.x), scaled(box.y), scaled(box.width), scaled(box.height), scaled(box.radius))
+  ctx.clip()
+  ctx.drawImage(bitmap, scaled(image.x), scaled(image.y), scaled(image.width), scaled(image.height))
+  ctx.restore()
+  ctx.drawImage(frame, 0, 0)
+}
+
+async function drawCallout(ctx: Canvas, bitmap: ImageBitmap, callout: NonNullable<Scene['callout']>) {
+  const { x, y, width, borderRadius, inset, imageWidth, imageHeight, crop, demoText } = callout
+  ctx.drawImage(await loadArt(callout.demoArtwork ?? callout.surface), 0, 0)
+  if (crop) {
+    ctx.save()
+    ctx.beginPath()
+    ctx.roundRect(scaled(x + inset), scaled(y + inset), scaled(imageWidth), scaled(imageHeight), scaled(borderRadius - inset))
+    ctx.clip()
+    ctx.drawImage(bitmap, crop.x * bitmap.width, crop.y * bitmap.height, crop.width * bitmap.width, crop.height * bitmap.height,
+      scaled(x + inset), scaled(y + inset), scaled(imageWidth), scaled(imageHeight))
+    ctx.restore()
+  } else if (demoText) {
+    ctx.save()
+    ctx.textBaseline = 'top'
+    ctx.textAlign = 'left'
+    ctx.letterSpacing = '0px'
+    ctx.fillStyle = callout.textColor
+    for (const [style, value] of [[callout.label, demoText.label], [callout.value, demoText.value]] as const) {
+      ctx.font = `${style.fontWeight} ${scaled(style.fontSize)}px ${typography.families.sans}`
+      ctx.fillText(value, scaled(style.x), scaled(style.y), scaled(x + width - inset - style.x - 22))
+    }
+    if (!callout.demoArtwork) {
+      const { x: iconX, y: iconY, size } = callout.demoIcon
+      ctx.translate(scaled(iconX), scaled(iconY))
+      ctx.scale(scaled(size) / 14, scaled(size) / 14)
+      ctx.strokeStyle = callout.textColor
+      ctx.lineWidth = 1.4
+      ctx.beginPath()
+      if (demoText.icon === '▦') {
+        ctx.roundRect(1, 3, 12, 10, 2)
+        ctx.moveTo(1, 7); ctx.lineTo(13, 7)
+        ctx.moveTo(4, 1); ctx.lineTo(4, 5)
+        ctx.moveTo(10, 1); ctx.lineTo(10, 5)
+      } else {
+        ctx.moveTo(2, 12); ctx.lineTo(12, 2)
+        ctx.moveTo(6, 2); ctx.lineTo(12, 2); ctx.lineTo(12, 8)
+      }
+      ctx.stroke()
+    }
+    ctx.restore()
+  }
+}
+
+function drawTextBlock(
+  ctx: Canvas, block: {
+    x: number; y: number; width: number; bottom: number; text: string; color: string
+    fontSize: number; fontWeight: number; lineHeight: number; letterSpacingEm?: number; align?: string
+  }, name: string, warnings: Set<string>,
+) {
+  const { text, bottom, fontSize, fontWeight, color } = block
+  const width = scaled(block.width)
+  const x = scaled(block.x)
+  const y = scaled(block.y)
+  const height = scaled(bottom - block.y)
+  const lineHeight = scaled(fontSize * block.lineHeight)
+  const centered = block.align === 'center'
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(x, y, width, height)
+  ctx.clip()
+  ctx.font = `${fontWeight} ${scaled(fontSize)}px ${typography.families.sans}`
+  ctx.letterSpacing = `${scaled(fontSize * (block.letterSpacingEm ?? 0))}px`
+  ctx.fillStyle = color
+  ctx.textAlign = centered ? 'center' : 'left'
+  const normalized = fieldText(text, () => warnings.add(`${name} содержит символы, которых нет в шрифте.`))
+  const measure = (str: string) => ctx.measureText(str).width
+  const lines = wrapText(normalized, width, measure)
+  if (lines.length * lineHeight > height || lines.some(line => measure(line) > width)) {
+    warnings.add(name === 'Заголовок' ? 'Заголовок не помещается. Сократите его.' : 'Боковая подпись не помещается. Сократите её.')
+  }
+  lines.slice(0, Math.ceil(height / lineHeight)).forEach((line, i) => {
+    ctx.fillText(line, centered ? x + width / 2 : x, y + i * lineHeight)
+  })
+  ctx.restore()
+}
+
 export async function rasterize({ project, frame, source, index }: RenderTarget) {
-  const scene = compose(project.template, frame, source, project.series, index, project.frames.length)
+  const scene = compose(project.template, frame, source, project.series, index, project.frames.length, project.id === demoId)
   await loadFonts()
   const bitmap = await sourceBitmap(source)
   const canvas = surface ??= new OffscreenCanvas(exportSize.width, exportSize.height)
   const ctx = canvas.getContext('2d', { alpha: false, colorSpace: 'srgb', willReadFrequently: true })!
-  const scaled = (n: number) => n * scale
   const warnings = new Set<string>()
-  const { gradient, box, image, title, header } = scene
+  const { gradient, title, header, sideText, callout } = scene
   const angle = gradient.angle * Math.PI / 180
   const dx = Math.sin(angle)
   const dy = -Math.cos(angle)
@@ -150,40 +246,46 @@ export async function rasterize({ project, frame, source, index }: RenderTarget)
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.drawImage(await loadArt(scene.decoration), 0, 0)
-  ctx.save()
-  ctx.beginPath()
-  ctx.roundRect(scaled(box.x), scaled(box.y), scaled(box.width), scaled(box.height), scaled(box.radius))
-  ctx.clip()
-  ctx.drawImage(bitmap, scaled(image.x), scaled(image.y), scaled(image.width), scaled(image.height))
-  ctx.restore()
-  ctx.drawImage(await loadArt(scene.phoneFrame), 0, 0)
+  const phoneFrame = await loadArt(scene.phoneFrame)
+  if (scene.phoneOpacity < 1) {
+    phoneSurface ??= new OffscreenCanvas(canvas.width, canvas.height)
+    const phone = phoneSurface.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true })!
+    phone.clearRect(0, 0, canvas.width, canvas.height)
+    drawPhone(phone, scene, bitmap, phoneFrame)
+    ctx.save()
+    ctx.globalAlpha = scene.phoneOpacity
+    ctx.drawImage(phoneSurface, 0, 0)
+    ctx.restore()
+  } else drawPhone(ctx, scene, bitmap, phoneFrame)
+  if (callout && (callout.crop || callout.demoText)) await drawCallout(ctx, bitmap, callout)
 
-  ctx.textBaseline = 'top'
+  ctx.textBaseline = typography.baseline as CanvasTextBaseline
   ctx.textAlign = 'right'
   ctx.letterSpacing = '0px'
   ctx.fillStyle = header.indexColor
-  ctx.font = `400 ${scaled(header.indexFontSize)}px VitrinaMono`
+  ctx.font = `${typography.indexWeight} ${scaled(header.indexFontSize)}px ${typography.families.mono}`
   const indexX = scaled(270 - header.insetX)
   const headerY = scaled(header.top)
-  const nameRight = indexX - ctx.measureText(header.index).width - scaled(8)
+  const metrics = typography.header
+  const nameRight = indexX - ctx.measureText(header.index).width - scaled(metrics.indexGap)
   ctx.fillText(header.index, indexX, headerY)
 
   if (header.appName) {
     const x = scaled(header.insetX)
-    const nameX = x + scaled(12)
-    const lineY = headerY + scaled(6)
+    const nameX = x + scaled(metrics.nameOffset)
+    const lineY = headerY + scaled(metrics.tickY)
     ctx.save()
     ctx.beginPath()
-    ctx.rect(x, headerY, nameRight - x, scaled(22))
+    ctx.rect(x, headerY, nameRight - x, scaled(metrics.height))
     ctx.clip()
     ctx.strokeStyle = ctx.fillStyle = header.labelColor
-    ctx.lineWidth = scaled(1.4)
+    ctx.lineWidth = scaled(metrics.tickStroke)
     ctx.beginPath()
-    ctx.moveTo(x, lineY)
-    ctx.lineTo(x + scaled(3), lineY + scaled(3))
-    ctx.lineTo(x + scaled(8), lineY - scaled(3))
+    const [[firstX, firstY], ...rest] = metrics.tickPoints
+    ctx.moveTo(x + scaled(firstX), lineY + scaled(firstY))
+    for (const [dx, dy] of rest) ctx.lineTo(x + scaled(dx), lineY + scaled(dy))
     ctx.stroke()
-    ctx.font = `${header.labelWeight} ${scaled(header.labelFontSize)}px VitrinaSans`
+    ctx.font = `${header.labelWeight} ${scaled(header.labelFontSize)}px ${typography.families.sans}`
     ctx.textAlign = 'left'
     const name = fieldText(header.appName, () => warnings.add('Имя приложения содержит символы, которых нет в шрифте.'))
     if (name.includes('\n') || ctx.measureText(name).width > nameRight - nameX) {
@@ -193,30 +295,17 @@ export async function rasterize({ project, frame, source, index }: RenderTarget)
     ctx.restore()
   }
 
-  if (title.text) {
+  if (title.text) drawTextBlock(ctx, title, 'Заголовок', warnings)
+  if (sideText?.text) {
     ctx.save()
-    const width = scaled(title.width)
-    const x = scaled(title.x)
-    const y = scaled(title.y)
-    const height = scaled(title.bottom - title.y)
-    const lineHeight = scaled(title.fontSize * title.lineHeight)
+    ctx.strokeStyle = sideText.lineAboveColor
+    ctx.lineWidth = scaled(1)
     ctx.beginPath()
-    ctx.rect(x, y, width, height)
-    ctx.clip()
-    ctx.font = `${title.fontWeight} ${scaled(title.fontSize)}px VitrinaSans`
-    ctx.letterSpacing = `${scaled(title.fontSize * title.letterSpacingEm)}px`
-    ctx.fillStyle = title.color
-    ctx.textAlign = 'center'
-    const text = fieldText(title.text, () => warnings.add('Заголовок содержит символы, которых нет в шрифте.'))
-    const measure = (str: string) => ctx.measureText(str).width
-    const lines = wrapText(text, width, measure)
-    if (lines.length * lineHeight > height || lines.some(line => measure(line) > width)) {
-      warnings.add('Заголовок не помещается. Сократите его.')
-    }
-    lines.slice(0, Math.ceil(height / lineHeight)).forEach((line, i) => {
-      ctx.fillText(line, x + width / 2, y + i * lineHeight)
-    })
+    ctx.moveTo(scaled(sideText.x), scaled(sideText.y))
+    ctx.lineTo(scaled(sideText.x + sideText.width), scaled(sideText.y))
+    ctx.stroke()
     ctx.restore()
+    drawTextBlock(ctx, { ...sideText, y: sideText.y + sideText.verticalPaddingTop }, 'Боковая подпись', warnings)
   }
   return { canvas, warnings: [...warnings] }
 }
