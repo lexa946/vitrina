@@ -24,3 +24,31 @@ jobs:
         with:
           name: playwright-results
           path: test-results/
+  cabinet-probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix server
+      - run: npm run typecheck
+      - run: npm --prefix server run typecheck
+      - run: npm --prefix server run openapi
+      - run: npm --prefix server test
+      - run: docker compose -f server/compose.probe.yaml up -d --wait --wait-timeout 60
+      - run: npm --prefix server run test:integration
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:cabinet
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: cabinet-playwright-results
+          path: test-results/
+      - if: always()
+        run: docker compose -f server/compose.probe.yaml down

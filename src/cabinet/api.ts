@@ -1,0 +1,157 @@
+import type { Frame, Project, Source, TemplateId } from '../model'
+import { work } from '../worker-client'
+
+export const cabinetEnabled = import.meta.env.DEV && import.meta.env.VITE_CABINET_TEST === '1'
+export type Account = { id: string; email: string }
+export type Identity = { account: Account | null; csrf?: string; testMode: boolean }
+export type Credentials = { account: Account; csrf: string }
+export type CloudSnapshot = Pick<Project, 'schemaVersion' | 'template' | 'series' | 'frames'> & {
+  projectName: string; thumbnailAssetId: string | null
+}
+export type CloudHead = { projectId: string; revision: number; renderRevision: number; updatedAt: string;
+  status: 'draft' | 'exported' | 'modified'; snapshot: CloudSnapshot }
+export type FileRef = Omit<Source, 'id' | 'draftId' | 'blob' | 'name' | 'byteLength'> & {
+  assetId: string; kind: 'source' | 'thumbnail'; bytes: number; url: string
+}
+export type CloudDetail = CloudHead & { files: FileRef[] }
+export type Card = Omit<CloudHead, 'snapshot'> & {
+  projectName: string; frameCount: number; template: { id: TemplateId; version: 1 };
+  thumbnailUrl: string | null; deletionPending: boolean
+}
+
+export class ApiError extends Error {
+  constructor(readonly status: number, readonly code: string, readonly data: Record<string, unknown> = {}) {
+    super(code)
+  }
+}
+type Options = { method?: string; body?: object | Blob; key?: string; revision?: number; signal?: AbortSignal }
+
+async function request(path: string, options: Options, credentials?: Credentials) {
+  const { method = 'GET', body, key, revision, signal } = options
+  const url = new URL(path.startsWith('/api/v1/') ? path : '/api/v1' + path, location.origin)
+  if (url.origin !== location.origin || !url.pathname.startsWith('/api/v1/')) throw Error('InvalidApiUrl')
+  const timeout = AbortSignal.timeout(body instanceof Blob ? 120_000 : 25_000)
+  let response: Response
+  try {
+    response = await fetch(url, {
+      method, signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+      headers: {
+        ...(credentials ? { 'x-vitrina-account': credentials.account.id } : {}),
+        ...(credentials && method !== 'GET' ? { 'x-csrf-token': credentials.csrf } : {}),
+        ...(key ? { 'Idempotency-Key': key } : {}),
+        ...(revision !== undefined ? { 'If-Match': `"${revision}"` } : {}),
+        ...(body ? { 'Content-Type': body instanceof Blob ? 'application/octet-stream' : 'application/json' } : {}),
+      },
+      body: body instanceof Blob || body === undefined ? body : JSON.stringify(body),
+    })
+  } catch (error) {
+    if (signal?.aborted) throw error
+    throw new ApiError(0, navigator.onLine ? 'ConnectionFailed' : 'Offline')
+  }
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({})) as Record<string, unknown>
+    const retry = response.headers.get('Retry-After')
+    if (retry && !data.retryAfter) data.retryAfter = Number(retry)
+    throw new ApiError(response.status, typeof data.code === 'string' ? data.code : 'ServiceUnavailable', data)
+  }
+  return response
+}
+
+export async function api<T>(path: string, options: Options = {}, credentials?: Credentials): Promise<T> {
+  const response = await request(path, options, credentials)
+  return response.status === 204 ? undefined as T : response.json()
+}
+
+export async function file(path: string, credentials: Credentials, signal: AbortSignal) {
+  return (await request(path, { signal }, credentials)).blob()
+}
+
+export const errorText = (error: unknown) => {
+  const code = error instanceof Error ? error.message : ''
+  switch (code) {
+    case 'InvalidEmail': return 'Проверьте адрес электронной почты.'
+    case 'InvalidOrExpiredCode': return 'Код неверный или просрочен. Проверьте код или запросите новый.'
+    case 'RetryLater': return 'Повторите запрос после паузы.'
+    case 'Offline': return 'Нет сети. Изменения остаются в этой вкладке.'
+    case 'SaveFailed': return 'Не удалось сохранить правки перед выходом. Повторите попытку или останьтесь в редакторе.'
+    case 'DeletionPending': return 'Удаление ещё выполняется. Повторите проверку.'
+    case 'RevisionConflict': return 'Проект изменился на другом устройстве.'
+    case 'NotFound': return 'Проект или файл недоступен.'
+    case 'QuotaExceeded':
+    case 'UploadQuotaExceeded': return 'Достигнут лимит места или количества проектов.'
+    case 'InvalidProject': return 'Проверьте название и длину полей. Допустимо до 120 символов в названии проекта, до 80 в имени приложения и до 500 в заголовке и подписи.'
+    case 'ImportSnapshotMismatch': return 'На сервере уже зарезервирован перенос другой ревизии локального проекта.'
+    case 'SignInRequired':
+    case 'AccountChanged': return 'Войдите снова в исходный аккаунт.'
+    default: return 'Кабинет временно недоступен. Повторите попытку.'
+  }
+}
+
+export async function mapTwo<T, U>(input: T[], run: (input: T, index: number) => Promise<U>) {
+  const result: U[] = []
+  for (let cursor = 0; cursor < input.length; cursor += 2) {
+    result.push(...await Promise.all(input.slice(cursor, cursor + 2).map((value, i) => run(value, cursor + i))))
+  }
+  return result
+}
+
+export async function retry<T>(action: () => Promise<T>, signal: AbortSignal): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    signal.throwIfAborted()
+    try { return await action() } catch (error) {
+      if (!(error instanceof ApiError) || attempt >= 2 || error.code === 'Offline' ||
+        !(error.status === 0 || error.status === 429 || error.status >= 500 || error.code === 'UploadInProgress')) throw error
+      const suggested = typeof error.data.retryAfter === 'number' ? error.data.retryAfter * 1000 : 0
+      if (suggested > 10_000) throw error
+      await new Promise<void>((resolve, reject) => {
+        const cancel = () => { clearTimeout(timer); reject(signal.reason) }
+        const timer = setTimeout(() => { signal.removeEventListener('abort', cancel); resolve() },
+          Math.max(suggested, 350 * 2 ** attempt))
+        signal.addEventListener('abort', cancel, { once: true })
+        if (signal.aborted) { signal.removeEventListener('abort', cancel); cancel() }
+      })
+    }
+  }
+}
+
+export type UploadScope = { scopeKind: 'project' | 'draft-import' | 'project-fork'; scopeId: string }
+type UploadIntent = { uploadId: string; state: string; assetId?: string }
+async function upload(blob: Blob, kind: FileRef['kind'], scope: UploadScope, credentials: Credentials, signal: AbortSignal) {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))
+  const sha256 = Array.from(hash, value => value.toString(16).padStart(2, '0')).join('')
+  const intent = await retry(() => api<UploadIntent>('/uploads', {
+    method: 'POST', body: { ...scope, kind, bytes: blob.size, sha256 }, signal,
+  }, credentials), signal)
+  if (intent.assetId) return intent.assetId
+  const stored = await retry(() => api<UploadIntent>(`/uploads/${intent.uploadId}/content`, { method: 'PUT', body: blob, signal }, credentials), signal)
+  if (!stored.assetId) throw Error('AssetsNotReady')
+  return stored.assetId
+}
+
+export async function stage(
+  project: Project, sources: ReadonlyMap<string, Source>, name: string, scope: UploadScope,
+  credentials: Credentials, signal: AbortSignal, known = new Map<string, string>(),
+  progress?: (done: number, total: number) => void,
+): Promise<CloudSnapshot> {
+  let done = 0
+  const ids = [...new Set(project.frames.map(frame => frame.sourceId))]
+  const total = ids.length + Number(ids.length > 0)
+  progress?.(0, total)
+  await mapTwo(ids, async id => {
+    const source = sources.get(id)
+    if (!source) throw Error('BrokenReferences')
+    if (!known.has(id)) known.set(id, await upload(source.blob, 'source', scope, credentials, signal))
+    progress?.(++done, total)
+  })
+  const first = project.frames[0]
+  const frames: Frame[] = project.frames.map(frame => {
+    const sourceId = known.get(frame.sourceId)!
+    return { ...frame, sourceId, detail: frame.detail ? { ...frame.detail, sourceId } : undefined }
+  })
+  const thumbnailAssetId = first ? await upload(await work('projectThumb', { project, frame: first,
+    source: sources.get(first.sourceId)!, index: 0 }, signal, 1), 'thumbnail', scope, credentials, signal) : null
+  progress?.(total, total)
+  return { schemaVersion: project.schemaVersion, template: project.template, projectName: name,
+    series: project.series, frames, thumbnailAssetId }
+}

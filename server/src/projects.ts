@@ -1,0 +1,204 @@
+import { randomUUID } from 'node:crypto'
+import type { Pool, PoolClient } from 'pg'
+import { validCrop } from '../../src/crop'
+import { CabinetError, conflict, invalid, notFound, uuid, type Kind, type Snapshot } from './contracts'
+import { canonical } from './operations'
+
+type Db = Pool | PoolClient
+export type Head = {
+  projectId: string; revision: number; renderRevision: number; updatedAt: string;
+  status: 'draft' | 'exported' | 'modified'; snapshot: Snapshot
+}
+type ProjectRow = {
+  id: string; head_revision: number; render_revision: number; snapshot: Snapshot; updated_at: Date;
+  last_exported_render_revision: number | null; pending_delete: string | null; page_stamp: string
+}
+type File = {
+  id: string; kind: Kind; mime: 'image/png' | 'image/jpeg'; bytes: number; raw_width: number; raw_height: number;
+  width: number; height: number; object_key: string; sha256: string
+}
+type Scope = { kind: 'project' | 'draft-import' | 'project-fork'; id: string }
+
+const fileUrl = (id: string, revision: number, asset: string) =>
+  `/api/v1/projects/${id}/revisions/${revision}/files/${asset}`
+const projectQuery = `
+  SELECT p.id,p.head_revision,p.last_exported_render_revision,p.updated_at,p.pending_delete,r.render_revision,r.snapshot,
+    to_char(p.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS page_stamp
+  FROM cabinet_projects p JOIN cabinet_revisions r ON r.project_id=p.id AND r.revision=p.head_revision
+  WHERE p.owner_id=$1 AND p.deleted_at IS NULL`
+
+function mapHead(row: ProjectRow): Head {
+  return {
+    projectId: row.id, revision: row.head_revision, renderRevision: row.render_revision,
+    updatedAt: row.updated_at.toISOString(), snapshot: row.snapshot,
+    status: row.last_exported_render_revision === null ? 'draft' :
+      row.last_exported_render_revision === row.render_revision ? 'exported' : 'modified',
+  }
+}
+
+export async function projectRow(db: Db, owner: string, id: string, lock = false): Promise<ProjectRow> {
+  const { rows: [row] } = await db.query<ProjectRow>(projectQuery + ' AND p.id=$2' +
+    (lock ? ' FOR UPDATE OF p' : ''), [owner, id])
+  return row ?? notFound()
+}
+
+export function matchHead(row: ProjectRow, expected: number) {
+  if (row.pending_delete) return conflict('DeletionPending')
+  if (row.head_revision !== expected) {
+    throw new CabinetError(412, 'RevisionConflict', {
+      revision: row.head_revision, renderRevision: row.render_revision, updatedAt: row.updated_at.toISOString(),
+    })
+  }
+}
+
+function decodeCursor(cursor: string): [string, string] {
+  try {
+    const [stamp, id, ...extra] = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'))
+    if (extra.length || typeof stamp !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(stamp) ||
+      !Number.isFinite(Date.parse(stamp)) || !uuid.safeParse(id).success) throw Error()
+    return [stamp, id]
+  } catch { return invalid('InvalidCursor') }
+}
+
+export async function listProjects(db: Db, owner: string, limit: number, cursor?: string) {
+  const [stamp, after] = cursor ? decodeCursor(cursor) : [null, null]
+  const { rows } = await db.query<ProjectRow>(projectQuery + `
+    AND ($2::timestamptz IS NULL OR (p.updated_at,p.id)<($2::timestamptz,$3::uuid))
+    ORDER BY p.updated_at DESC,p.id DESC LIMIT $4`, [owner, stamp, after, limit + 1])
+  const page = rows.slice(0, limit)
+  const last = page.at(-1)
+  return {
+    projects: page.map(row => {
+      const { projectId, revision, renderRevision, updatedAt, status, snapshot } = mapHead(row)
+      return { projectId, revision, renderRevision, updatedAt, status, projectName: snapshot.projectName,
+        template: snapshot.template, frameCount: snapshot.frames.length, deletionPending: Boolean(row.pending_delete),
+        thumbnailUrl: snapshot.thumbnailAssetId ? fileUrl(projectId, revision, snapshot.thumbnailAssetId) : null }
+    }),
+    nextCursor: last && rows.length > limit ? Buffer.from(JSON.stringify([last.page_stamp, last.id])).toString('base64url') : null,
+  }
+}
+
+const filesQuery = `
+ SELECT a.id,a.kind,a.mime,a.raw_width,a.raw_height,a.width,a.height,u.bytes,u.sha256,t.object_key
+ FROM cabinet_revision_assets ra
+ JOIN cabinet_projects p ON p.id=ra.project_id
+ JOIN cabinet_assets a ON a.id=ra.asset_id
+ JOIN cabinet_upload_intents u ON u.id=a.id
+ JOIN cabinet_upload_attempts t ON t.id=a.attempt_id
+ WHERE p.owner_id=$1 AND p.id=$2 AND p.deleted_at IS NULL AND ra.revision=$3 AND a.state='ready'`
+
+export async function readProject(db: Db, owner: string, id: string) {
+  const row = await projectRow(db, owner, id)
+  const { rows } = await db.query<File>(filesQuery, [owner, id, row.head_revision])
+  if (rows.length !== assetIds(row.snapshot).length) throw new CabinetError(503, 'RevisionUnavailable')
+  return {
+    ...mapHead(row),
+    files: rows.map(file => ({ assetId: file.id, kind: file.kind, mime: file.mime, bytes: file.bytes, sha256: file.sha256,
+      rawWidth: file.raw_width, rawHeight: file.raw_height, width: file.width, height: file.height,
+      url: fileUrl(id, row.head_revision, file.id) })),
+  }
+}
+
+export async function readFile(db: Db, owner: string, id: string, revision: number, asset: string) {
+  const { rows: [file] } = await db.query<File>(filesQuery + ' AND a.id=$4', [owner, id, revision, asset])
+  return file ?? notFound()
+}
+
+function assetIds(snapshot: Snapshot) {
+  const ids = new Set(snapshot.frames.map(frame => frame.sourceId))
+  if (snapshot.thumbnailAssetId) ids.add(snapshot.thumbnailAssetId)
+  return [...ids]
+}
+
+async function checkFiles(db: PoolClient, owner: string, snapshot: Snapshot, scope: Scope, previous?: string) {
+  const ids = assetIds(snapshot)
+  if (!ids.length) return
+  const { rows } = await db.query<{ id: string; kind: Kind; width: number; height: number }>(`
+    SELECT a.id,a.kind,a.width,a.height
+    FROM cabinet_assets a JOIN cabinet_upload_intents u ON u.id=a.id
+    WHERE a.owner_id=$1 AND a.state='ready' AND a.id=ANY($2::uuid[]) AND
+      ((u.scope_kind=$3 AND u.scope_id=$4 AND u.state='ready' AND u.expires_at>now()) OR EXISTS(
+        SELECT 1 FROM cabinet_revision_assets ra JOIN cabinet_projects p ON p.id=ra.project_id
+        WHERE ra.asset_id=a.id AND p.id=$5 AND p.owner_id=$1 AND p.deleted_at IS NULL))
+    ORDER BY a.id FOR UPDATE OF a`, [owner, ids, scope.kind, scope.id, previous ?? null])
+  if (rows.length !== ids.length) return conflict('AssetsNotReady')
+  const files = new Map(rows.map(row => [row.id, row]))
+  if (snapshot.thumbnailAssetId && files.get(snapshot.thumbnailAssetId)?.kind !== 'thumbnail') invalid()
+  for (const frame of snapshot.frames) {
+    const file = files.get(frame.sourceId)
+    if (!file || file.kind !== 'source' || (frame.detail && !validCrop(frame.detail.rect, file))) invalid()
+  }
+}
+
+async function checkQuota(db: PoolClient, owner: string, snapshot: Snapshot, replacing?: string) {
+  const { rows: [count] } = await db.query<{ projects: number }>(
+    'SELECT count(*)::int AS projects FROM cabinet_projects WHERE owner_id=$1 AND deleted_at IS NULL', [owner])
+  const { rows: [usage] } = await db.query<{ bytes: string }>(`
+    SELECT coalesce(sum(u.bytes),0)::text AS bytes FROM cabinet_upload_intents u WHERE u.id IN (
+      SELECT ra.asset_id FROM cabinet_revision_assets ra
+      JOIN cabinet_projects p ON p.id=ra.project_id AND p.head_revision=ra.revision
+      WHERE p.owner_id=$1 AND p.deleted_at IS NULL AND p.id IS DISTINCT FROM $2::uuid
+      UNION SELECT unnest($3::uuid[]))`, [owner, replacing ?? null, assetIds(snapshot)])
+  const maxBytes = 1024 ** 3
+  if ((!replacing && count.projects >= 30) || Number(usage.bytes) > maxBytes) {
+    return conflict('QuotaExceeded', { projectLimit: 30, byteLimit: maxBytes, bytes: Number(usage.bytes) })
+  }
+}
+
+async function addRevision(db: PoolClient, owner: string, id: string, revision: number, render: number, snapshot: Snapshot) {
+  await db.query(`
+    INSERT INTO cabinet_revisions(project_id,owner_id,revision,render_revision,project_name,snapshot)
+    VALUES ($1,$2,$3,$4,$5,$6::jsonb)`, [id, owner, revision, render, snapshot.projectName, JSON.stringify(snapshot)])
+  const ids = assetIds(snapshot)
+  if (!ids.length) return
+  await db.query(`
+    INSERT INTO cabinet_revision_assets(project_id,owner_id,revision,asset_id,kind)
+    SELECT $1,$2,$3,id,kind FROM cabinet_assets WHERE id=ANY($4::uuid[])`, [id, owner, revision, ids])
+}
+
+export async function publishNew(db: PoolClient, owner: string, snapshot: Snapshot, scope: Scope, original?: string) {
+  await checkFiles(db, owner, snapshot, scope, original)
+  await checkQuota(db, owner, snapshot)
+  const id = randomUUID()
+  await db.query('INSERT INTO cabinet_projects(id,owner_id,head_revision) VALUES ($1,$2,1)', [id, owner])
+  await addRevision(db, owner, id, 1, 1, snapshot)
+  return mapHead(await projectRow(db, owner, id))
+}
+
+export async function createProject(db: PoolClient, owner: string, input: Pick<Snapshot, 'projectName' | 'template'>) {
+  return publishNew(db, owner, {
+    ...input, schemaVersion: 1, frames: [], thumbnailAssetId: null,
+    series: { appName: '', exportFormat: 'png', gradientOverride: null },
+  }, { kind: 'project', id: randomUUID() })
+}
+
+const renderMetadata = ({ template, frames, series }: Snapshot) => ({ template, frames, series })
+
+export async function publishHead(
+  db: PoolClient, owner: string, row: ProjectRow, proposed: Snapshot,
+) {
+  const changedRender = canonical(renderMetadata(row.snapshot)) !== canonical(renderMetadata(proposed))
+  const snapshot = changedRender ? proposed : { ...proposed, thumbnailAssetId: row.snapshot.thumbnailAssetId }
+  if (!changedRender && snapshot.projectName === row.snapshot.projectName) return mapHead(row)
+  await checkFiles(db, owner, snapshot, { kind: 'project', id: row.id }, row.id)
+  await checkQuota(db, owner, snapshot, row.id)
+  const revision = row.head_revision + 1
+  await addRevision(db, owner, row.id, revision, row.render_revision + Number(changedRender), snapshot)
+  await db.query('UPDATE cabinet_projects SET head_revision=$2,updated_at=clock_timestamp() WHERE id=$1', [row.id, revision])
+  return mapHead(await projectRow(db, owner, row.id))
+}
+
+export async function markExport(db: PoolClient, owner: string, id: string, revision: number, renderRevision: number) {
+  const row = await projectRow(db, owner, id, true)
+  if (row.pending_delete) return conflict('DeletionPending')
+  const { rowCount } = await db.query(`
+    SELECT 1 FROM cabinet_revisions
+    WHERE project_id=$1 AND revision=$2 AND render_revision=$3 AND jsonb_array_length(snapshot->'frames') BETWEEN 3 AND 10`,
+  [id, revision, renderRevision])
+  if (!rowCount) return conflict('ExportRevisionUnavailable')
+  await db.query(`
+    UPDATE cabinet_projects SET last_exported_render_revision=greatest(last_exported_render_revision,$2) WHERE id=$1`,
+  [id, renderRevision])
+  const current = mapHead(await projectRow(db, owner, id))
+  return { status: current.status, renderRevision: current.renderRevision }
+}

@@ -7,18 +7,24 @@ type Record = Snapshot & Head & { schemaVersion: 1; savedAt: number }
 interface Schema extends DBSchema {
   drafts: { key: 'active'; value: Record }
   sources: { key: string; value: Source; indexes: { draftId: string } }
+  imports: { key: string; value: ImportPin }
 }
 export type Draft = { head: Head; snapshot: Snapshot; sources: Map<string, Source>; historyLost: boolean }
+export type ImportPin = { accountId: string; head: Head; project: Project; beginKey: string; commitKey: string; expiresAt: number }
 
 let connection: ReturnType<typeof openDB<Schema>> | undefined
 export const storageEvents = new EventTarget()
 
 function database() {
   if (!connection) {
-    const opened = openDB<Schema>('vitrina', 1, {
-      upgrade(db) {
-        db.createObjectStore('drafts')
-        db.createObjectStore('sources', { keyPath: 'id' }).createIndex('draftId', 'draftId')
+    const importVersion = import.meta.env.DEV && import.meta.env.VITE_CABINET_TEST === '1' ? 2 : undefined
+    const opened = openDB<Schema>('vitrina', importVersion, {
+      upgrade(db, oldVersion, newVersion) {
+        if (oldVersion < 1) {
+          db.createObjectStore('drafts')
+          db.createObjectStore('sources', { keyPath: 'id' }).createIndex('draftId', 'draftId')
+        }
+        if (newVersion === 2) db.createObjectStore('imports')
       },
       blocked() {
         storageEvents.dispatchEvent(new Event('blocked'))
@@ -100,7 +106,9 @@ export async function commitDraft(
   beforeComplete?: (abort: () => void) => void,
 ): Promise<Head> {
   const db = await database()
-  const tx = db.transaction(['drafts', 'sources'], 'readwrite', { durability: 'strict' })
+  const withImports = db.objectStoreNames.contains('imports')
+  const stores = withImports ? ['drafts', 'sources', 'imports'] as const : ['drafts', 'sources'] as const
+  const tx = db.transaction(stores, 'readwrite', { durability: 'strict' })
   // Subscribe before any request can fail, including deliberate aborts in the acceptance harness.
   void tx.done.catch(() => {})
   const drafts = tx.objectStore('drafts')
@@ -112,6 +120,16 @@ export async function commitDraft(
     const draftId = snapshot.project.id
     const head = { draftId, revision: (expected?.revision ?? 0) + 1 }
     const live = references([snapshot.project, ...snapshot.past, ...snapshot.future])
+    const pinned = new Set<string>()
+    const expired = new Set<string>()
+    for (const pin of withImports ? await tx.objectStore('imports').getAll() : []) {
+      if (pin.expiresAt > Date.now()) {
+        for (const id of references([pin.project])) pinned.add(id)
+      } else {
+        for (const id of references([pin.project])) expired.add(id)
+        await tx.objectStore('imports').delete(pin.accountId)
+      }
+    }
     const previousKeys = previous ? await blobs.index('draftId').getAllKeys(previous.draftId) : []
     const old = new Set(previousKeys)
     for (const key of live) {
@@ -120,7 +138,7 @@ export async function commitDraft(
       if (!source || source.draftId !== draftId) throw Error('BrokenReferences')
       await blobs.add(source)
     }
-    for (const key of old) if (!live.has(key)) await blobs.delete(key)
+    for (const key of new Set([...old, ...expired])) if (!live.has(key) && !pinned.has(key)) await blobs.delete(key)
     await drafts.put({ ...snapshot, ...head, schemaVersion: 1, savedAt: Date.now() }, 'active')
     beforeComplete?.(() => tx.abort())
     await tx.done
@@ -130,6 +148,57 @@ export async function commitDraft(
     await tx.done.catch(() => {})
     throw error
   }
+}
+
+export async function readImport(account: string) {
+  const item = await (await database()).get('imports', account)
+  return item && item.expiresAt > Date.now() ? item : undefined
+}
+
+export async function pinImport(account: string, shown: Head) {
+  const existing = await readImport(account)
+  if (existing) return existing
+  const release = await acquireDraftLock()
+  if (!release) throw Error('DraftBusy')
+  try {
+    const current = await readImport(account)
+    if (current) return current
+    const draft = await loadDraft()
+    if (!draft || !sameHead(draft.head, shown)) throw Error('LocalDraftChanged')
+    const pin: ImportPin = { accountId: account, head: draft.head, project: draft.snapshot.project,
+      beginKey: crypto.randomUUID(), commitKey: crypto.randomUUID(), expiresAt: Date.now() + 7 * 86400_000 }
+    const db = await database()
+    const tx = db.transaction('imports', 'readwrite', { durability: 'strict' })
+    await tx.store.put(pin, account)
+    await tx.done
+    return pin
+  } finally { release() }
+}
+
+export async function pinnedSources(pin: ImportPin) {
+  const tx = (await database()).transaction('sources')
+  const sources = await Promise.all([...references([pin.project])].map(id => tx.store.get(id)))
+  await tx.done
+  const result = new Map<string, Source>()
+  for (const source of sources) {
+    if (!source || source.draftId !== pin.head.draftId) throw Error('BrokenReferences')
+    result.set(source.id, source)
+  }
+  return result
+}
+
+export async function releaseImport(account: string) {
+  const tx = (await database()).transaction(['imports', 'sources', 'drafts'], 'readwrite', { durability: 'strict' })
+  const imports = tx.objectStore('imports')
+  const pin = await imports.get(account)
+  if (pin) {
+    const active = await tx.objectStore('drafts').get('active')
+    const others = (await imports.getAll()).filter(item => item.accountId !== account && item.expiresAt > Date.now())
+    const live = references([...others.map(item => item.project), ...(active ? [active.project, ...active.past, ...active.future] : [])])
+    for (const id of references([pin.project])) if (!live.has(id)) await tx.objectStore('sources').delete(id)
+    await imports.delete(account)
+  }
+  await tx.done
 }
 
 export async function acquireDraftLock(): Promise<(() => void) | null> {

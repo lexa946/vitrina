@@ -107,7 +107,7 @@ async function jpegOrientation(blob: Blob) {
   return 1
 }
 
-export async function decodeSource(original: Blob) {
+export async function prepareSource(original: Blob) {
   if (original.size > inputLimits.bytes) throw Error('InputBytes')
   const header = await inspectImage(original)
   const { width, height, mime } = header
@@ -117,15 +117,20 @@ export async function decodeSource(original: Blob) {
   }
   const prepared = mime === 'image/png' ? await preparePng(original) :
     { blob: original, orientation: await jpegOrientation(original) }
+  const swap = prepared.orientation >= 5
+  return { header, blob: prepared.blob, width: swap ? height : width, height: swap ? width : height }
+}
+
+export async function decodeSource(original: Blob) {
+  const prepared = await prepareSource(original)
   const bitmap = await createImageBitmap(prepared.blob, {
     imageOrientation: 'from-image', colorSpaceConversion: 'default',
   }).catch(() => { throw Error('DecodeFailed') })
-  const swap = prepared.orientation >= 5
-  if (bitmap.width !== (swap ? height : width) || bitmap.height !== (swap ? width : height)) {
+  if (bitmap.width !== prepared.width || bitmap.height !== prepared.height) {
     bitmap.close()
     throw Error('OrientationFailed')
   }
-  return { header, bitmap }
+  return { header: prepared.header, bitmap }
 }
 
 export async function validateOutput(blob: Blob, format: Format) {

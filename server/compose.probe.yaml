@@ -1,0 +1,28 @@
+name: vitrina-cabinet-probe
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: vitrina_probe
+      POSTGRES_USER: vitrina_probe
+      POSTGRES_PASSWORD: local-vitrina-probe-db
+    ports:
+      - "127.0.0.1:55443:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "vitrina_probe", "-d", "vitrina_probe"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+    volumes:
+      - database:/var/lib/postgresql/data
+  objects:
+    image: chrislusf/seaweedfs:4.51
+    command: ["mini", "-dir=/data", "-bucket=vitrina-probe,vitrina-probe-journal", "-s3.config=/etc/seaweedfs/probe-iam.json", "-master.telemetry=false", "-webdav=false"]
+    ports:
+      - "127.0.0.1:58335:8333"
+    volumes:
+      - objects:/data
+      - ./probe-iam.json:/etc/seaweedfs/probe-iam.json:ro
+volumes:
+  database:
+  objects:

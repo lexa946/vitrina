@@ -4,7 +4,7 @@ import { work } from './worker-client'
 
 export type Rejected = { id: string; name: string; reason: string; frameId?: string }
 type Status = 'idle' | 'changed' | 'saving' | 'saved' | 'error'
-type State = {
+export type State = {
   snapshot: Snapshot | null
   sources: ReadonlyMap<string, Source>
   rejected: Rejected[]

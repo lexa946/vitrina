@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import logo from '../assets/brand/vitrina-logo.png'
 import punktIcon from '../assets/brand/punkt-icon.png'
@@ -8,12 +8,16 @@ import { demoLabels, demoProject, demoProjects, loadDemo } from './demo'
 import { ExportDialog, saveFile } from './export'
 import { maxFrames, validCount, type Frame, type Project, type Source, type TemplateId } from './model'
 import { emptySources, FramePicture, SourcePicture } from './pictures'
-import * as session from './session'
+import * as session from './editor-session'
+import * as cloud from './cabinet/session'
+import { api, ApiError, cabinetEnabled, errorText, type CloudHead, type Credentials, type Identity } from './cabinet/api'
+import { Login, Logout, Projects, Transfer } from './cabinet/ui'
+import { readHead, readImport } from './storage'
 import { demoScreens, gradientStops, templateFor, templates, two } from './templates'
 import { work } from './worker-client'
 import './style.css'
 
-type View = 'home' | 'catalog' | 'template' | 'upload' | 'editor' | 'preview'
+type View = 'home' | 'catalog' | 'template' | 'upload' | 'editor' | 'preview' | 'projects'
 const descriptions: Record<TemplateId, string> = {
   clean: 'Крупный экран в центре и короткий заголовок над ним.',
   offset: 'Экран смещён к краю, а рядом — отдельный текстовый блок.',
@@ -24,9 +28,11 @@ const statusNames = {
   saved: 'Черновик сохранён', error: 'Черновик не сохранён',
 }
 const initialPrototype = location.hash === '#prototype'
+const accountChannel = cabinetEnabled ? new BroadcastChannel('vitrina:account') : undefined
 
 function App() {
   const state = useSyncExternalStore(session.subscribe, session.getState)
+  const cabinet = useSyncExternalStore(cloud.subscribe, cloud.getState)
   const [view, setView] = useState<View>(initialPrototype ? 'editor' : 'home')
   const [prototype, setPrototype] = useState<Project | null>(initialPrototype ? demoProject : null)
   const [templateId, setTemplateId] = useState<TemplateId>('clean')
@@ -38,15 +44,95 @@ function App() {
   const [checking, setChecking] = useState(true)
   const [selected, setSelected] = useState('')
   const [exporting, setExporting] = useState(false)
+  const [auth, setAuth] = useState<Credentials | null>(null)
+  const authRef = useRef<Credentials | null>(null)
+  const authWork = useRef(new AbortController())
+  const [login, setLogin] = useState(false)
+  const [loginAttempt, setLoginAttempt] = useState(0)
+  const [logout, setLogout] = useState(false)
+  const [transfer, setTransfer] = useState(false)
+  const [cabinetError, setCabinetError] = useState('')
+  const [revision, setRevision] = useState(0)
+  const [creating, setCreating] = useState(false)
+  const createAttempt = useRef<{ template: TemplateId; key: string } | undefined>(undefined)
+  const opening = useRef<AbortController | null>(null)
+  const emailHint = useRef('')
   const fileInput = useRef<HTMLInputElement>(null)
   const fileContext = useRef<{ frame?: string; rejected?: string }>({})
   const project = prototype ?? state.snapshot?.project
   const sources = prototype ? demo : state.sources
   const currentFrame = project?.frames.find(frame => frame.id === selected) ?? project?.frames[0]
   const step = view === 'upload' ? 1 : view === 'editor' ? 2 : view === 'preview' ? 3 : 0
-  const projectLabel = project?.series.appName ? `Проект «${project.series.appName}»` : 'Проект без названия'
+  const hosted = session.isCloud()
+  const projectLabel = hosted ? cabinet.projectName :
+    project?.series.appName ? `Проект «${project.series.appName}»` : 'Проект без названия'
+  const saveLabel = hosted ? { ...statusNames, saved: 'Все изменения сохранены', error: 'Не удалось сохранить' }[state.status] : statusNames[state.status]
+
+  const setCredentials = (value: Credentials | null) => {
+    authWork.current.abort()
+    authWork.current = new AbortController()
+    opening.current?.abort()
+    authRef.current = value
+    setAuth(value)
+    cloud.updateExportAccount(value)
+    if (value) emailHint.current = value.account.email
+    else { setTransfer(false); setExporting(false) }
+  }
+  const onAuthError = useCallback((reason: unknown) => {
+    if (!(reason instanceof ApiError) || (reason.status !== 401 && reason.code !== 'AccountChanged')) return
+    cloud.pause()
+    setCredentials(null)
+    setLogin(true)
+  }, [])
+
+  useEffect(() => {
+    if (!cabinetEnabled) return
+    let active = true
+    let controller: AbortController | undefined
+    const refresh = async (initial: boolean) => {
+      controller?.abort()
+      const request = controller = new AbortController()
+      const previous = authRef.current
+      try {
+        const identity = await api<Identity>('/session', { signal: request.signal })
+        if (!active || request.signal.aborted || authRef.current !== previous) return
+        if (previous && (!identity.account || previous.account.id !== identity.account.id)) {
+          onAuthError(new ApiError(401, 'SignInRequired'))
+        } else if (identity.account && identity.csrf && (!previous || previous.csrf !== identity.csrf) && !cloud.getState().locked) {
+          const current = { account: identity.account, csrf: identity.csrf }
+          setCredentials(current)
+          if (initial && !initialPrototype) setView('projects')
+          if (cloud.owner()) void cloud.resume(current)
+          if (initial && await readImport(current.account.id)) setTransfer(true)
+        }
+      } catch { /* The guest workspace remains usable while the cabinet is offline. */ }
+    }
+    const onFocus = () => void refresh(false)
+    void refresh(true)
+    window.addEventListener('focus', onFocus)
+    accountChannel?.addEventListener('message', onFocus)
+    return () => {
+      active = false
+      controller?.abort()
+      window.removeEventListener('focus', onFocus)
+      accountChannel?.removeEventListener('message', onFocus)
+    }
+  }, [onAuthError])
+
+  useEffect(() => {
+    if (cabinet.locked) {
+      setCredentials(null)
+      setLogin(true)
+    }
+  }, [cabinet.locked])
 
   useEffect(() => { void session.refreshAvailability() }, [])
+  useEffect(() => {
+    if (!cabinetEnabled) return
+    const updated = () => setRevision(value => value + 1)
+    window.addEventListener('vitrina:export-mark', updated)
+    return () => window.removeEventListener('vitrina:export-mark', updated)
+  }, [])
   useEffect(() => {
     let active = true
     void loadDemo().then(data => { if (active) { setDemo(data); setDemoError('') } })
@@ -68,7 +154,40 @@ function App() {
     setView(next)
     window.scrollTo(0, 0)
   }
+  const openProject = async (id: string) => {
+    const current = authRef.current
+    if (!current) throw new ApiError(401, 'SignInRequired')
+    opening.current?.abort()
+    const controller = new AbortController()
+    opening.current = controller
+    await cloud.open(id, current, controller.signal)
+    session.activate('cloud')
+    setSelected('')
+    setCabinetError('')
+    navigate(validCount(cloud.getState().snapshot?.project.frames.length ?? 0) ? 'editor' : 'upload')
+  }
   const start = async (id: TemplateId) => {
+    const current = authRef.current
+    if (current && !creating) {
+      const signal = authWork.current.signal
+      setCreating(true)
+      setCabinetError('')
+      if (createAttempt.current?.template !== id) createAttempt.current = { template: id, key: crypto.randomUUID() }
+      try {
+        const head = await api<CloudHead>('/projects', { method: 'POST', key: createAttempt.current.key,
+          body: { projectName: 'Проект без названия', template: { id, version: 1 } }, signal }, current)
+        signal.throwIfAborted()
+        createAttempt.current = undefined
+        cloud.install(head, new Map(), current)
+        session.activate('cloud')
+        setSelected('')
+        navigate('upload')
+      } catch (error) {
+        if (!signal.aborted) { setCabinetError(errorText(error)); onAuthError(error) }
+      } finally { setCreating(false) }
+      return
+    }
+    if (current) return
     if (await session.start(id)) { setSelected(''); navigate('upload') }
   }
   const restore = async () => {
@@ -83,6 +202,51 @@ function App() {
       history.replaceState(null, '', location.pathname)
     } else if (step && !(await session.leave())) return
     setExporting(false)
+    if (hosted) session.activate('guest')
+    navigate(hosted && authRef.current ? 'projects' : 'home')
+  }
+  const signedIn = async (current: Credentials) => {
+    if (cloud.owner() && cloud.owner() !== current.account.id && cloud.dirty() &&
+      !window.confirm('Войти в другой аккаунт и отказаться от несохранённых правок?')) {
+      await api('/auth/logout', { method: 'POST' }, current).catch(() => {})
+      setLoginAttempt(value => value + 1)
+      return
+    }
+    setCredentials(current)
+    accountChannel?.postMessage('changed')
+    setLogin(false)
+    if (cloud.owner() === current.account.id) {
+      void cloud.resume(current)
+      return
+    }
+    if (cloud.owner()) cloud.discard()
+    session.activate('guest')
+    setPrototype(null)
+    setCabinetError('')
+    navigate('projects')
+    const signal = authWork.current.signal
+    try {
+      const found = (await readImport(current.account.id)) || (await readHead())
+      if (!signal.aborted && found) setTransfer(true)
+    } catch { /* The transfer action remains available. */ }
+  }
+
+  const signOut = async (withSave: boolean) => {
+    const current = authRef.current
+    if (!current) return
+    if (withSave) {
+      await cloud.save(true)
+      if (cloud.dirty()) throw new ApiError(503, 'SaveFailed')
+    }
+    await api('/auth/logout', { method: 'POST' }, current)
+    cloud.discard()
+    cloud.updateExportAccount(null, true)
+    session.activate('guest')
+    createAttempt.current = undefined
+    setCredentials(null)
+    setLogout(false)
+    accountChannel?.postMessage('changed')
+    void session.refreshAvailability()
     navigate('home')
   }
   function choose(frame?: string, rejected?: string) {
@@ -94,10 +258,22 @@ function App() {
   const move = (id: string, to: number) => void session.command({ type: 'move', id, to })
   const template = templateFor(templateId)
   const demoErrorPanel = demoError && <p className="alert">{demoError} <button onClick={() => setDemoAttempt(x => x + 1)}>Повторить</button></p>
+  const loginDialog = login && <Login key={loginAttempt} emailHint={cabinet.locked ? emailHint.current : ''}
+    close={() => setLogin(false)} onSuccess={value => void signedIn(value)} />
+
+  if (hosted && cabinet.locked) return <main className="shell public-page cabinet">
+    <h1>Войдите снова</h1>
+    <p className="lede">Сеанс завершился. Чтобы продолжить работу, войдите в исходный аккаунт.</p>
+    <div className="actions">
+      <button className="primary" onClick={() => setLogin(true)}>Войти</button>
+      <button onClick={() => void home()}>Вернуться на главную</button>
+    </div>{loginDialog}
+  </main>
 
   return <>
     <header className="topbar">
-      <button className="brand plain" aria-label="Витрина, главная" onClick={home}><img src={logo} alt="Витрина" /></button>
+      <div className="brand-group"><button className="brand plain" aria-label="Витрина, главная" onClick={home}><img src={logo} alt="Витрина" /></button>
+        {hosted && step > 0 && <button className="plain" onClick={home}>Мои проекты</button>}</div>
       {step ? <nav className="steps" aria-label="Этапы проекта">
         {(['Загрузка', 'Редактор', 'Предпросмотр'] as const).map((label, index) =>
           <button key={label} aria-current={step === index + 1 ? 'step' : undefined}
@@ -109,14 +285,22 @@ function App() {
         )}
       </nav> : <nav className="nav" aria-label="Навигация">
         <button className={view === 'home' ? 'active' : ''} onClick={() => navigate('home')}>Главная</button>
-        <button className={view !== 'home' ? 'active' : ''} onClick={() => navigate('catalog')}>Шаблоны</button>
+        <button className={view === 'catalog' || view === 'template' ? 'active' : ''} onClick={() => navigate('catalog')}>Шаблоны</button>
+        {auth && <button className={view === 'projects' ? 'active' : ''} onClick={() => navigate('projects')}>Мои проекты</button>}
       </nav>}
       <div className="header-end">
         {step ? view === 'editor' ? <>
-          {prototype ? <small>Демо «Пункт»</small> : <small className={`save-status ${state.status}`} role="status">{statusNames[state.status]}</small>}
+          {prototype ? <small>Демо «Пункт»</small> : <small className={`save-status ${state.status}`} role="status">{saveLabel}</small>}
           <button className="dark" disabled={!project || !validCount(project.frames.length)} onClick={() => { void session.save(); navigate('preview') }}>Предпросмотр</button>
-        </> : <strong>{projectLabel}</strong> :
-          <button disabled={checking || Boolean(capabilityError) || state.busy} onClick={() => start('clean')}>＋ Новый проект</button>}
+        </> : <strong>{projectLabel}</strong> : <>
+          {cabinetEnabled && !auth && <button onClick={() => setLogin(true)}>Войти</button>}
+          {auth && <details className="project-menu account-menu"><summary>{auth.account.email}</summary><div>
+            <button onClick={() => setLogout(true)}>Выйти</button></div></details>}
+          <button className={auth ? 'primary' : undefined} disabled={checking || Boolean(capabilityError) || state.busy || creating}
+            onClick={() => start('clean')}>＋ Новый проект</button>
+        </>}
+        {hosted && step > 0 && <details className="project-menu account-menu"><summary aria-label="Профиль">···</summary><div>
+          <button onClick={() => setLogout(true)}>Выйти</button></div></details>}
       </div>
     </header>
 
@@ -132,10 +316,21 @@ function App() {
     </div>}
     {state.storageError && <div className="alert shell">
       <span role="alert">{state.storageError}</span>
-      {state.status === 'error' && <><button onClick={() => void session.save(true)}>Повторить сохранение</button>
+      {state.status === 'error' && !hosted && <><button onClick={() => void session.save(true)}>Повторить сохранение</button>
         <button onClick={() => void session.clearHistory()}>Очистить историю</button></>}
-      <button onClick={restore}>{state.status === 'error' ? 'Перечитать черновик' : 'Повторить открытие'}</button>
+      {hosted ? cabinet.conflict ? <>
+        <button onClick={() => void restore()}>Открыть сохранённую версию</button>
+        <button disabled={state.busy} onClick={() => void cloud.fork().then(success => {
+          if (success) navigate(validCount(cloud.getState().snapshot?.project.frames.length ?? 0) ? 'editor' : 'upload')
+        })}>Сохранить мои правки как новый проект</button>
+      </> : <button onClick={() => void session.save(true)}>Повторить сохранение</button> :
+        <button onClick={restore}>{state.status === 'error' ? 'Перечитать черновик' : 'Повторить открытие'}</button>}
     </div>}
+    {cabinetError && <p className="alert shell" role="alert">{cabinetError} <button onClick={() => start(createAttempt.current?.template ?? 'clean')}>Повторить</button></p>}
+    {view === 'projects' && auth && <Projects auth={auth} seed={revision} open={openProject} create={() => start('clean')}
+      catalog={() => navigate('catalog')} transfer={() => setTransfer(true)} onAuthError={onAuthError} />}
+    {view === 'projects' && !auth && <main className="shell public-page"><h1>Мои проекты</h1>
+      <button onClick={() => setLogin(true)}>Войти</button></main>}
 
     {view === 'home' && <main className="home shell">
       <div className="home-copy">
@@ -145,7 +340,7 @@ function App() {
         <div className="actions">
           <button className="primary" disabled={checking || Boolean(capabilityError) || state.busy} onClick={() => start('clean')}>Загрузить скриншоты</button>
           <button onClick={() => navigate('catalog')}>Выбрать шаблон</button>
-          {state.available && <button onClick={restore}>Продолжить черновик</button>}
+          {state.available && !auth && <button onClick={restore}>Продолжить черновик</button>}
         </div>
         <p className="workflow">Шаблон → Исходники → Редактор → ZIP</p>
       </div>
@@ -189,7 +384,7 @@ function App() {
     {view === 'template' && <main className="shell public-page">
       <button className="plain back" onClick={() => navigate('catalog')}>← Все шаблоны</button>
       <div className="page-heading"><div><h1>{template.name}</h1><p className="lede">{descriptions[templateId]}</p></div>
-        <button className="primary" disabled={checking || Boolean(capabilityError) || state.busy}
+        <button className="primary" disabled={checking || Boolean(capabilityError) || state.busy || creating}
           onClick={() => start(templateId)}>Использовать шаблон</button>
       </div>
       <section className="demo-board template-board">
@@ -204,10 +399,10 @@ function App() {
       importing={state.importing} choose={choose} move={move}
       onContinue={() => { setSelected(project.frames[0].id); navigate('editor') }}>
       {state.available && state.status === 'idle' && <button onClick={restore}>Вернуться к сохранённому черновику</button>}
-      {statusNames[state.status] && <small className={`save-status ${state.status}`} role="status">{statusNames[state.status]}</small>}
+      {saveLabel && <small className={`save-status ${state.status}`} role="status">{saveLabel}</small>}
     </Upload>}
 
-    {view === 'editor' && project && <Editor project={project} sources={sources} frame={currentFrame}
+    {view === 'editor' && project && <Editor project={project} sources={sources} frame={currentFrame} projectName={hosted ? projectLabel : undefined}
       select={setSelected} prototype={Boolean(prototype)} importing={state.importing} choose={choose} move={move}
       undo={Boolean(state.snapshot?.past.length) || state.status === 'changed'} redo={Boolean(state.snapshot?.future.length)}>
       {state.rejected.length > 0 && <RejectedFiles entries={state.rejected} choose={choose} />}
@@ -228,6 +423,7 @@ function App() {
       onEdit={() => navigate('editor')} onExport={() => { void session.save(); setExporting(true) }} />}
     {view !== 'editor' && <footer className="shell footer"><strong>Витрина</strong><span>{step ? projectLabel : 'Скриншоты для RuStore'}</span></footer>}
     {exporting && project && <ExportDialog project={project} sources={sources} onClose={() => setExporting(false)}
+      unsaved={hosted && cloud.dirty()} onDownload={hosted ? cloud.downloaded : undefined}
       onFormat={format => {
         if (prototype) setPrototype({ ...prototype, series: { ...prototype.series, exportFormat: format } })
         else void session.command({ type: 'format', value: format })
@@ -240,6 +436,9 @@ function App() {
         event.currentTarget.value = ''
         void session.importFiles(frame ? files.slice(0, 1) : files, frame, rejected)
       }} />
+    {loginDialog}
+    {logout && auth && <Logout dirty={cloud.dirty()} run={signOut} close={() => setLogout(false)} />}
+    {transfer && auth && view === 'projects' && <Transfer auth={auth} close={() => setTransfer(false)} open={openProject} onAuthError={onAuthError} />}
   </>
 }
 
@@ -353,9 +552,9 @@ function Upload({ project, sources, importing, rejected, choose, move, onContinu
   </main>
 }
 
-function Editor({ project, sources, frame, select, importing, prototype, choose, move, undo, redo, children }: FrameControls & {
+function Editor({ project, sources, frame, select, importing, prototype, choose, move, undo, redo, projectName, children }: FrameControls & {
   project: Project; sources: ReadonlyMap<string, Source>; frame?: Frame; select: (id: string) => void
-  importing: boolean; prototype: boolean; undo: boolean; redo: boolean; children: ReactNode
+  importing: boolean; prototype: boolean; undo: boolean; redo: boolean; projectName?: string; children: ReactNode
 }) {
   const count = project.frames.length
   const index = frame ? project.frames.indexOf(frame) : -1
@@ -403,7 +602,7 @@ function Editor({ project, sources, frame, select, importing, prototype, choose,
       {!prototype && <button className="add-source" disabled={importing || count >= maxFrames} onClick={() => choose()}>{importing ? 'Проверяем файлы…' : '＋ Добавить файл'}</button>}
     </aside>
     <section className="workspace">
-      <div className="editor-toolbar"><div><h2>{project.series.appName ? `Серия «${project.series.appName}»` : 'Серия без названия'}</h2>
+      <div className="editor-toolbar"><div><h2>{projectName ?? (project.series.appName ? `Серия «${project.series.appName}»` : 'Серия без названия')}</h2>
         <small>{templateFor(project.template.id).name} · {count} кадров</small></div>
         {!prototype && <div className="actions">
           <button className="icon-btn" aria-label="Отменить действие" disabled={importing || !undo} onClick={() => void session.stepHistory('past')}>↶</button>

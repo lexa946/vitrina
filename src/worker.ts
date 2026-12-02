@@ -10,6 +10,7 @@ export type Tasks = {
   source: { input: Source; output: ImageBitmap }
   render: { input: { target: RenderTarget; width: number }; output: { bitmap: ImageBitmap; warnings: string[] } }
   encode: { input: { target: RenderTarget; format: Format }; output: Encoded }
+  projectThumb: { input: RenderTarget; output: Blob }
   archive: { input: { files: { name: string; blob: Blob }[] }; output: Blob }
   release: { input: null; output: null }
 }
@@ -55,6 +56,17 @@ const handlers: { [K in TaskName]: (input: Tasks[K]['input'], check: () => void)
     const small = new OffscreenCanvas(72, 128)
     small.getContext('2d')!.drawImage(canvas, 0, 0, 72, 128)
     return { blob: issue ? null : blob, bytes: blob.size, issue, thumb: await small.convertToBlob() }
+  },
+  async projectThumb(target, check) {
+    const { canvas } = await rasterize(target)
+    const small = new OffscreenCanvas(180, 320)
+    small.getContext('2d')!.drawImage(canvas, 0, 0, 180, 320)
+    for (const quality of [0.86, 0.72, 0.55]) {
+      check()
+      const blob = await small.convertToBlob({ type: 'image/jpeg', quality })
+      if (blob.type === 'image/jpeg' && blob.size <= 128 * 1024) return blob
+    }
+    throw Error('InvalidThumbnail')
   },
   async archive({ files }, check) {
     const parts: Uint8Array<ArrayBuffer>[] = []

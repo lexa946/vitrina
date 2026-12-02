@@ -27,9 +27,10 @@ export function saveFile(blob: Blob, name: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function ExportDialog({ project, sources, onClose, onFormat, onFrame }: {
+export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onDownload, unsaved }: {
   project: Project; sources: ReadonlyMap<string, Source>; onClose: () => void
   onFormat: (format: Format) => void; onFrame: (id: string) => void
+  onDownload?: (project: Project) => void; unsaved?: boolean
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [result, setResult] = useState<Result>()
@@ -137,12 +138,16 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame }: {
       </table>
     </div>
     <div className="export-footer">
+      {unsaved && <p>Статус в кабинете обновляется при скачивании сохранённой версии.</p>}
       <p role="status">{status}</p>
       {preparing && <button onClick={() => { controller.current?.abort(); setResult(undefined); setCancelled(true) }}>Отменить</button>}
       {retry && <button onClick={() => { setCancelled(false); setResult(undefined); setRun(value => value + 1) }}>Подготовить снова</button>}
       <button className="primary" disabled={!current?.zip} onClick={() => {
         if (current?.phase === 'ready' && current.zip && current.key === project &&
-          !controller.current?.signal.aborted) saveFile(current.zip, 'vitrina.zip')
+          !controller.current?.signal.aborted) {
+          saveFile(current.zip, 'vitrina.zip')
+          onDownload?.(project)
+        }
       }}>Скачать ZIP</button>
     </div>
   </dialog>
