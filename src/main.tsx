@@ -546,9 +546,6 @@ function App() {
     {view === 'editor' && project && <Editor project={project} sources={sources} frame={currentFrame} projectName={hosted ? projectLabel : undefined}
       onRename={cloudEditor && auth ? () => setRenaming(true) : undefined}
       onUpload={cloudEditor ? () => { void session.save(); navigate('upload') } : undefined}
-      profileMenu={cloudEditor && auth ? <CabinetMenu className="account-menu editor-account" label="Профиль" summary={<>Профиль <CabinetIcon name="select" /></>}>
-        <p className="profile-email">{auth.account.email}</p><button onClick={() => setLogout(true)}>Выйти</button>
-      </CabinetMenu> : undefined}
       select={setSelected} prototype={Boolean(prototype)} importing={state.importing} choose={choose} move={move}
       undo={Boolean(state.snapshot?.past.length) || state.status === 'changed'} redo={Boolean(state.snapshot?.future.length)}>
       {state.rejected.length > 0 && <RejectedFiles entries={state.rejected} choose={choose} />}
@@ -700,10 +697,10 @@ function Upload({ hosted, project, sources, importing, rejected, choose, move, o
   </main>
 }
 
-function Editor({ project, sources, frame, select, importing, prototype, choose, move, undo, redo, projectName, onRename, onUpload, profileMenu, children }: FrameControls & {
+function Editor({ project, sources, frame, select, importing, prototype, choose, move, undo, redo, projectName, onRename, onUpload, children }: FrameControls & {
   project: Project; sources: ReadonlyMap<string, Source>; frame?: Frame; select: (id: string) => void
   importing: boolean; prototype: boolean; undo: boolean; redo: boolean; projectName?: string; onUpload?: () => void;
-  onRename?: () => void; profileMenu?: ReactNode; children: ReactNode
+  onRename?: () => void; children: ReactNode
 }) {
   const count = project.frames.length
   const index = frame ? project.frames.indexOf(frame) : -1
@@ -754,9 +751,7 @@ function Editor({ project, sources, frame, select, importing, prototype, choose,
         })}
       </div>
       {!prototype && <button className="add-source" disabled={importing || count >= maxFrames} onClick={() => choose()}>{importing ? 'Проверяем файлы…' : '＋ Добавить файл'}</button>}
-      {onUpload && <div className="cabinet-editor-links">
-        <button className="plain" onClick={onUpload}>К загрузке</button>{profileMenu}
-      </div>}
+      {onUpload && <button className="plain cabinet-upload-link" onClick={onUpload}>К загрузке</button>}
     </aside>
     <section className="workspace">
       <div className="editor-toolbar"><div><div className="editor-project-heading">
@@ -782,7 +777,7 @@ function Editor({ project, sources, frame, select, importing, prototype, choose,
               aria-selected={primary} tabIndex={0} onClick={() => select(item.id)}
               onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(item.id) } }}
               {...sort.target(position)} {...(!prototype && !importing ? sort.handle(item.id) : {})}>
-              <FramePicture target={{ project, frame: item, source, index: position }} primary={primary}
+              <FramePicture target={{ project, frame: item, source, index: position }} primary={primary} retain
                 onWarnings={primary ? messages => setWarnings({ id: item.id, messages }) : undefined} />
               <code>{two(position + 1)}</code>
             </div>

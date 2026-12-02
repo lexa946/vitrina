@@ -83,6 +83,8 @@ test('тестовый вход, нулевая серия, ZIP, второе у
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
   await page.getByLabel('Заголовок кадра').fill('Версия для кабинета')
   await expect(page.getByText('Все изменения сохранены')).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.sources-panel').getByLabel('Профиль')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'К загрузке' })).toBeVisible()
   let exportKey = ''
   await page.route('**/api/v1/projects/*/exports', route => {
     exportKey = route.request().headers()['idempotency-key']

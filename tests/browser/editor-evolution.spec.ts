@@ -112,6 +112,100 @@ test('примерка, отмена смены, подгонка, истори�
   await expect(page.getByRole('option').nth(4)).toHaveAttribute('aria-selected', 'true')
 })
 
+test('кадры редактора остаются видимыми при быстром переключении', async ({ page }) => {
+  await page.addInitScript(() => {
+    class SelectionWorker extends Worker {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options)
+        this.addEventListener('message', event => {
+          const dataset = document.documentElement.dataset
+          if (!dataset.holdEditorRender || !event.data.output?.bitmap) return
+          event.stopImmediatePropagation()
+          dataset.editorRenderWaiting = 'true'
+          window.addEventListener('acceptance:release-editor-render', () => {
+            delete dataset.holdEditorRender
+            this.dispatchEvent(new MessageEvent('message', { data: event.data }))
+          }, { once: true })
+        })
+      }
+    }
+    window.Worker = SelectionWorker
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Загрузить скриншоты' }).click()
+  await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
+  await page.getByLabel('Исходные скриншоты').setInputFiles(fixtures.slice(0, 3))
+  await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
+  const cards = page.getByRole('option')
+  const frames = '.editor-frame canvas'
+  await rendered(page, frames, 3)
+  await page.evaluate(() => { document.documentElement.dataset.holdEditorRender = 'true' })
+  await cards.nth(1).click()
+  await expect(page.locator('html')).toHaveAttribute('data-editor-render-waiting', 'true')
+  await cards.nth(2).click()
+  await expect(cards.nth(2)).toHaveAttribute('aria-selected', 'true')
+  await rendered(page, frames, 3)
+  await page.evaluate(() => window.dispatchEvent(new Event('acceptance:release-editor-render')))
+  await expect(cards.nth(2).locator('canvas')).toHaveAttribute('width', '1080')
+  await expect(cards.first().locator('canvas')).toHaveAttribute('width', '270')
+})
+
+test('живое превью подгонки остаётся видимым между обновлениями ползунка', async ({ page }) => {
+  await page.addInitScript(() => {
+    class FitWorker extends Worker {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options)
+        this.addEventListener('message', event => {
+          if (event.data.id !== this.held) return
+          event.stopImmediatePropagation()
+          this.held = undefined
+          document.documentElement.dataset.fitWaiting = 'true'
+          window.addEventListener('acceptance:release-fit', () => {
+            this.dispatchEvent(new MessageEvent('message', { data: event.data }))
+          }, { once: true })
+        })
+      }
+
+      held?: number
+
+      postMessage(message: { id: number; task: string; input?: { target?: { frame: { fit?: {
+        placements?: Record<string, { zoom: number }>
+      } } } } }) {
+        const zoom = message.input?.target?.frame.fit?.placements?.['clean@1']?.zoom
+        if (message.task === 'render' && zoom) {
+          const dataset = document.documentElement.dataset
+          if (!dataset.fitRequests) this.held = message.id
+          dataset.fitRequests = [dataset.fitRequests, zoom].filter(Boolean).join(',')
+        }
+        super.postMessage(message)
+      }
+    }
+    window.Worker = FitWorker
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Загрузить скриншоты' }).click()
+  await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
+  await page.getByLabel('Исходные скриншоты').setInputFiles(fixtures.slice(0, 3))
+  await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
+  await page.getByRole('button', { name: 'Подогнать скриншот' }).click()
+  await rendered(page, '.fit-result canvas', 1)
+  const picture = page.locator('.fit-result canvas')
+  const fingerprint = () => picture.evaluate((canvas: HTMLCanvasElement) =>
+    [...canvas.getContext('2d')!.getImageData(80, 190, 96, 120).data].reduce((hash, pixel) => Math.imul(hash, 31) + pixel | 0, 1))
+  const previous = await fingerprint()
+  const zoom = page.getByRole('slider', { name: 'Масштаб' })
+  const root = page.locator('html')
+  await zoom.press('ArrowRight')
+  await expect(root).toHaveAttribute('data-fit-waiting', 'true')
+  await zoom.press('ArrowRight')
+  await zoom.press('End')
+  await expect(root).toHaveAttribute('data-fit-requests', '1.01')
+  expect(await fingerprint()).toBe(previous)
+  await page.evaluate(() => window.dispatchEvent(new Event('acceptance:release-fit')))
+  await expect(root).toHaveAttribute('data-fit-requests', '1.01,3')
+  await expect.poll(fingerprint).not.toBe(previous)
+})
+
 test('пять шаблонов кодируют серии из 3, 5 и 10 кадров', async ({ page }) => {
   test.setTimeout(180_000)
   if (evidence) await mkdir(evidence, { recursive: true })

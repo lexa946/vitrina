@@ -129,7 +129,7 @@ export function FitDialog({ project, frame, source, close, confirm }: {
               offsetY: freeY ? clamp(start.placement.offsetY + (Math.cos(angle) * dy - Math.sin(angle) * dx) / freeY, -1, 1) : 0 })
             setReset(false)
           }} onLostPointerCapture={() => { pan.current = null }}>
-          <FramePicture target={{ project: candidate, frame: nextFrame, source, index }} width={270} />
+          <FramePicture target={{ project: candidate, frame: nextFrame, source, index }} width={270} priority={6} live />
         </div>
         <p className="caption">Перетащите скриншот в нужное положение.</p>
       </section>

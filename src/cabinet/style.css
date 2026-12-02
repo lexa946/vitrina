@@ -296,9 +296,7 @@
 .cabinet-source-text { display: grid; gap: 6px; min-width: 0; }
 .cabinet-source-text strong, .cabinet-source-text code { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cabinet-source-text code { font-size: 10px; }
-.cabinet-editor-links { margin-top: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.cabinet-editor-links .plain { font-size: 13px; }
-.editor-account > div { left: 0; right: auto; }
+.cabinet-upload-link { margin-top: 12px; color: var(--muted); font-size: 13px; }
 .cabinet-editor .editor-toolbar { min-height: 69px; padding: 8px 23px; }
 .cabinet-editor .editor-toolbar small { font: 12px var(--technical); }
 .cabinet-editor .editor-stage { position: relative; grid-template-rows: 1fr auto; padding-bottom: 26px; }
