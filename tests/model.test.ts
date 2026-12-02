@@ -4,10 +4,32 @@ import { decodeSource, validateOutput } from '../src/images'
 import { compose, contain } from '../src/templates'
 import { wrapText } from '../src/render'
 import { cropAspect, cropRect, validCrop } from '../src/crop'
+import { contrastingInk, luminance, readableInk } from '../src/text-contrast'
 
 const source = (id: string, byteLength = 1): Source => ({
   id, draftId: 'draft', blob: new Blob(['x']), name: id, byteLength, mime: 'image/png',
   rawWidth: 1080, rawHeight: 1920, width: 1080, height: 1920,
+})
+
+describe('VT-01 · контраст по готовому фону', () => {
+  it('подбирает цвет по худшему пикселю и добавляет подложку на смешанном фоне', () => {
+    expect(contrastingInk(luminance(5, 5, 5), luminance(23, 40, 32))).toEqual({ color: '#ffffff', backdrop: null })
+    expect(contrastingInk(luminance(240, 240, 240), luminance(250, 250, 250))).toEqual({ color: '#000000', backdrop: null })
+    expect(contrastingInk(luminance(5, 5, 5), luminance(250, 250, 250))).toEqual({ color: '#ffffff', backdrop: '#17231f' })
+    const ctx = {
+      canvas: { width: 20, height: 20 },
+      getImageData: vi.fn(() => ({ data: new Uint8ClampedArray([5, 5, 5, 255, 250, 250, 250, 255]) })),
+      fillStyle: '', fillRect: vi.fn(),
+    }
+    const clip = { x: 3, y: 4, width: 6, height: 6 }
+    const ink = [{ x: 3, y: 4, width: 2, height: 1 }]
+    const canvas = ctx as unknown as OffscreenCanvasRenderingContext2D
+    expect(readableInk(canvas, '#542818', false, ink, clip, 2)).toBe('#542818')
+    expect(ctx.getImageData).not.toHaveBeenCalled()
+    expect(readableInk(canvas, '#542818', true, ink, clip, 2)).toBe('#ffffff')
+    expect(ctx.getImageData).toHaveBeenCalledWith(3, 4, 2, 1)
+    expect(ctx.fillRect).toHaveBeenCalledWith(3, 4, 4, 3)
+  })
 })
 const project = () => apply(newProject('clean'), { type: 'add', sources: ['a', 'b', 'c'].map(id => source(id)) })
 function png(bytes: number, width = 1080) {

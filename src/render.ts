@@ -1,5 +1,6 @@
 import { decodeSource, exportSize } from './images'
 import { compose, demoId, fonts, fontUrl, typography } from './templates'
+import { inkBounds, readableInk } from './text-contrast'
 import type { Frame, Project, Source } from './model'
 
 const scale = 4
@@ -197,33 +198,45 @@ function drawTextBlock(
   ctx: Canvas, block: {
     x: number; y: number; width: number; bottom: number; text: string; color: string
     fontSize: number; fontWeight: number; lineHeight: number; letterSpacingEm?: number; align?: string
-  }, name: string, warnings: Set<string>,
+  }, name: string, warnings: Set<string>, adapt: boolean,
 ) {
   const { text, bottom, fontSize, fontWeight, color } = block
   const width = scaled(block.width)
   const x = scaled(block.x)
   const y = scaled(block.y)
-  const height = scaled(bottom - block.y)
+  const limit = scaled(bottom)
+  const height = limit - y
   const lineHeight = scaled(fontSize * block.lineHeight)
   const centered = block.align === 'center'
   ctx.save()
-  ctx.beginPath()
-  ctx.rect(x, y, width, height)
-  ctx.clip()
   ctx.font = `${fontWeight} ${scaled(fontSize)}px ${typography.families.sans}`
   ctx.letterSpacing = `${scaled(fontSize * (block.letterSpacingEm ?? 0))}px`
-  ctx.fillStyle = color
   ctx.textAlign = centered ? 'center' : 'left'
   const normalized = fieldText(text, () => warnings.add(`${name} содержит символы, которых нет в шрифте.`))
   const measure = (str: string) => ctx.measureText(str).width
   const lines = wrapText(normalized, width, measure)
-  if (lines.length * lineHeight > height || lines.some(line => measure(line) > width)) {
+  const anchor = centered ? x + width / 2 : x
+  const visible = lines.slice(0, Math.ceil(height / lineHeight)).map((text, i) => {
+    const baseline = y + i * lineHeight
+    const metrics = ctx.measureText(text)
+    return { text, baseline, width: metrics.width, ink: inkBounds(metrics, anchor, baseline) }
+  })
+  if (lines.length * lineHeight > height ||
+    visible.some(line => line.width > width || line.ink.y + line.ink.height > limit)) {
     warnings.add(name === 'Заголовок' ? 'Заголовок не помещается. Сократите его.' : 'Боковая подпись не помещается. Сократите её.')
   }
-  lines.slice(0, Math.ceil(height / lineHeight)).forEach((line, i) => {
-    ctx.fillText(line, centered ? x + width / 2 : x, y + i * lineHeight)
-  })
+  // Keep the approved baseline and line spacing, opening the clip above the
+  // nominal top only where the actual glyph ink extends above it.
+  const top = Math.min(y, ...visible.map(line => Math.floor(line.ink.y) - 1))
+  const clip = { x, y: top, width, height: limit - top }
+  ctx.beginPath()
+  ctx.rect(clip.x, clip.y, clip.width, clip.height)
+  ctx.clip()
+  const foreground = readableInk(ctx, color, adapt, visible.map(line => line.ink), clip, scaled(2))
+  ctx.fillStyle = foreground
+  for (const line of visible) ctx.fillText(line.text, anchor, line.baseline)
   ctx.restore()
+  return foreground
 }
 
 export async function rasterize({ project, frame, source, index }: RenderTarget) {
@@ -233,6 +246,7 @@ export async function rasterize({ project, frame, source, index }: RenderTarget)
   const canvas = surface ??= new OffscreenCanvas(exportSize.width, exportSize.height)
   const ctx = canvas.getContext('2d', { alpha: false, colorSpace: 'srgb', willReadFrequently: true })!
   const warnings = new Set<string>()
+  const adapt = project.series.gradientOverride !== null
   const { gradient, title, header, sideText, callout } = scene
   const angle = gradient.angle * Math.PI / 180
   const dx = Math.sin(angle)
@@ -262,12 +276,16 @@ export async function rasterize({ project, frame, source, index }: RenderTarget)
   ctx.textBaseline = typography.baseline as CanvasTextBaseline
   ctx.textAlign = 'right'
   ctx.letterSpacing = '0px'
-  ctx.fillStyle = header.indexColor
   ctx.font = `${typography.indexWeight} ${scaled(header.indexFontSize)}px ${typography.families.mono}`
   const indexX = scaled(270 - header.insetX)
   const headerY = scaled(header.top)
   const metrics = typography.header
-  const nameRight = indexX - ctx.measureText(header.index).width - scaled(metrics.indexGap)
+  const indexMetrics = ctx.measureText(header.index)
+  const nameRight = indexX - indexMetrics.width - scaled(metrics.indexGap)
+  ctx.fillStyle = readableInk(ctx, header.indexColor, adapt, [inkBounds(indexMetrics, indexX, headerY)], {
+    x: nameRight + scaled(2), y: 0, width: canvas.width - nameRight - scaled(2),
+    height: headerY + scaled(metrics.height),
+  }, scaled(2))
   ctx.fillText(header.index, indexX, headerY)
 
   if (header.appName) {
@@ -275,37 +293,45 @@ export async function rasterize({ project, frame, source, index }: RenderTarget)
     const nameX = x + scaled(metrics.nameOffset)
     const lineY = headerY + scaled(metrics.tickY)
     ctx.save()
+    ctx.font = `${header.labelWeight} ${scaled(header.labelFontSize)}px ${typography.families.sans}`
+    ctx.textAlign = 'left'
+    const name = fieldText(header.appName, () => warnings.add('Имя приложения содержит символы, которых нет в шрифте.'))
+    const firstLine = name.split('\n')[0]
+    const nameMetrics = ctx.measureText(firstLine)
+    if (name.includes('\n') || nameMetrics.width > nameRight - nameX) {
+      warnings.add('Имя приложения не помещается. Сократите его.')
+    }
+    const nameInk = inkBounds(nameMetrics, nameX, headerY)
+    const top = Math.min(headerY, Math.floor(nameInk.y) - 1)
+    const clip = { x, y: top, width: nameRight - x, height: headerY + scaled(metrics.height) - top }
     ctx.beginPath()
-    ctx.rect(x, headerY, nameRight - x, scaled(metrics.height))
+    ctx.rect(clip.x, clip.y, clip.width, clip.height)
     ctx.clip()
-    ctx.strokeStyle = ctx.fillStyle = header.labelColor
+    ctx.strokeStyle = ctx.fillStyle = readableInk(ctx, header.labelColor, adapt, [
+      nameInk, { x, y: lineY - scaled(4), width: scaled(9), height: scaled(8) },
+    ], clip, scaled(2))
     ctx.lineWidth = scaled(metrics.tickStroke)
     ctx.beginPath()
     const [[firstX, firstY], ...rest] = metrics.tickPoints
     ctx.moveTo(x + scaled(firstX), lineY + scaled(firstY))
     for (const [dx, dy] of rest) ctx.lineTo(x + scaled(dx), lineY + scaled(dy))
     ctx.stroke()
-    ctx.font = `${header.labelWeight} ${scaled(header.labelFontSize)}px ${typography.families.sans}`
-    ctx.textAlign = 'left'
-    const name = fieldText(header.appName, () => warnings.add('Имя приложения содержит символы, которых нет в шрифте.'))
-    if (name.includes('\n') || ctx.measureText(name).width > nameRight - nameX) {
-      warnings.add('Имя приложения не помещается. Сократите его.')
-    }
-    ctx.fillText(name.split('\n')[0], nameX, headerY)
+    ctx.fillText(firstLine, nameX, headerY)
     ctx.restore()
   }
 
-  if (title.text) drawTextBlock(ctx, title, 'Заголовок', warnings)
+  if (title.text) drawTextBlock(ctx, title, 'Заголовок', warnings, adapt)
   if (sideText?.text) {
+    const color = drawTextBlock(ctx, { ...sideText, y: sideText.y + sideText.verticalPaddingTop },
+      'Боковая подпись', warnings, adapt)
     ctx.save()
-    ctx.strokeStyle = sideText.lineAboveColor
+    ctx.strokeStyle = adapt ? color : sideText.lineAboveColor
     ctx.lineWidth = scaled(1)
     ctx.beginPath()
     ctx.moveTo(scaled(sideText.x), scaled(sideText.y))
     ctx.lineTo(scaled(sideText.x + sideText.width), scaled(sideText.y))
     ctx.stroke()
     ctx.restore()
-    drawTextBlock(ctx, { ...sideText, y: sideText.y + sideText.verticalPaddingTop }, 'Боковая подпись', warnings)
   }
   return { canvas, warnings: [...warnings] }
 }
