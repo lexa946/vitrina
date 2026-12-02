@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isLegacyTemplate, templateIds, templateKey } from '../../src/template-registry'
 
 export class CabinetError extends Error {
   constructor(readonly status: number, readonly code: string, readonly details?: Record<string, unknown>) {
@@ -12,7 +13,7 @@ export const conflict = (code: string, details?: Record<string, unknown>): never
 export const uuid = z.uuid()
 export const idParams = z.strictObject({ id: uuid })
 export const revision = z.number().int().positive().max(2147483647)
-export const template = z.strictObject({ id: z.enum(['clean', 'offset', 'detail']), version: z.literal(1) })
+export const template = z.strictObject({ id: z.enum(templateIds), version: z.literal(1) })
 const graphemes = new Intl.Segmenter('ru', { granularity: 'grapheme' })
 const sized = (limit: number) => z.string().max(limit * 16).refine(value =>
   [...graphemes.segment(value)].length <= limit)
@@ -26,27 +27,40 @@ const frame = z.strictObject({
   id: uuid, sourceId: uuid, title: sized(500), sideText: sized(500).optional(),
   detail: z.strictObject({ sourceId: uuid, rect }).optional(),
 })
-export const snapshot = z.strictObject({
-  schemaVersion: z.literal(1), projectName, template,
+const snapshotFields = {
+  projectName, template,
   series: z.strictObject({
     appName: sized(80),
     gradientOverride: z.strictObject({ first: hex, last: hex }).nullable(),
+    textColor: hex.optional(),
     exportFormat: z.enum(['png', 'jpg']),
   }),
-  frames: z.array(frame).max(10),
   thumbnailAssetId: uuid.nullable(),
-}).superRefine((value, ctx) => {
+}
+const placement = z.strictObject({ zoom: z.number().min(1).max(3),
+  offsetX: z.number().min(-1).max(1), offsetY: z.number().min(-1).max(1) })
+const fit = z.strictObject({ sourceId: uuid, rect: rect.optional(),
+  placements: z.record(z.string(), placement).optional() })
+const snapshotV1 = z.strictObject({ ...snapshotFields, schemaVersion: z.literal(1), frames: z.array(frame).max(10) })
+const snapshotV2 = z.strictObject({ ...snapshotFields, schemaVersion: z.literal(2),
+  frames: z.array(frame.extend({ fit: fit.optional() })).max(10) })
+export const snapshot = z.discriminatedUnion('schemaVersion', [snapshotV1, snapshotV2]).superRefine((value, ctx) => {
   const fail = (message: string) => ctx.addIssue({ code: 'custom', message })
   if (new Set(value.frames.map(item => item.id)).size !== value.frames.length) fail('Duplicate frame IDs')
   if (Boolean(value.frames.length) !== Boolean(value.thumbnailAssetId)) fail('Thumbnail does not match frame count')
+  if (value.schemaVersion === 1 && !isLegacyTemplate(value.template.id)) fail('Unsupported template for v1')
   if (value.frames.some(item => item.detail &&
-    (value.template.id !== 'detail' || item.detail.sourceId !== item.sourceId ||
+    ((value.schemaVersion === 1 && value.template.id !== 'detail') || item.detail.sourceId !== item.sourceId ||
       item.detail.rect.x + item.detail.rect.width > 1 + 1e-8 ||
       item.detail.rect.y + item.detail.rect.height > 1 + 1e-8))) fail('Invalid crop')
+  if (value.schemaVersion === 2 && value.frames.some(({ sourceId, fit }) => fit &&
+    (fit.sourceId !== sourceId || (fit.rect && (fit.rect.x + fit.rect.width > 1 + 1e-8 ||
+      fit.rect.y + fit.rect.height > 1 + 1e-8)) ||
+      Object.keys(fit.placements ?? {}).some(key => !templateIds.map(templateKey).includes(key))))) fail('InvalidFit')
 })
 export const createProjectBody = z.strictObject({ projectName, template })
 export const renameBody = z.strictObject({ projectName })
-export const scopeKind = z.enum(['project', 'draft-import', 'project-fork'])
+export const scopeKind = z.enum(['project', 'draft-import', 'project-fork', 'project-creation'])
 export const kind = z.enum(['source', 'thumbnail'])
 export const uploadBody = z.strictObject({
   scopeKind, scopeId: uuid, kind,
@@ -65,6 +79,13 @@ export const listQuery = z.strictObject({
 export type Snapshot = z.output<typeof snapshot>
 export type Upload = z.output<typeof uploadBody>
 export type Kind = z.output<typeof kind>
+
+export function parseSnapshot(value: unknown): Snapshot {
+  const parsed = snapshot.safeParse(value)
+  if (parsed.success) return parsed.data
+  const fitIssue = parsed.error.issues.some(issue => issue.message === 'InvalidFit' || issue.path.includes('fit'))
+  return invalid(fitIssue ? 'InvalidFit' : 'InvalidProject')
+}
 
 export function parse<T>(schema: z.ZodType<T>, value: unknown, code?: string): T {
   const data = schema.safeParse(value)

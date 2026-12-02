@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { crc32 } from 'node:zlib'
 import sharp from 'sharp'
 import { canonical } from '../src/operations'
-import { createProjectBody, snapshot } from '../src/contracts'
+import { createProjectBody, parseSnapshot, snapshot } from '../src/contracts'
 import { decode } from '../src/decode'
 
 test('snapshot rejects unknown contracts, repeated frame IDs and mismatched crops', () => {
@@ -24,6 +24,25 @@ test('snapshot rejects unknown contracts, repeated frame IDs and mismatched crop
   assert.equal(snapshot.safeParse({ ...project, template: { id: 'clean', version: 2 } }).success, false)
   assert.equal(canonical({ b: 2, a: ['x', 'y'] }), canonical({ a: ['x', 'y'], b: 2 }))
   assert.notEqual(canonical({ a: ['x', 'y'], b: 2 }), canonical({ a: ['y', 'x'], b: 2 }))
+})
+
+test('v2 reads hidden callouts and validates source and placement references', () => {
+  const sourceId = randomUUID()
+  const rect = { x: .1, y: .1, width: .3, height: .2 }
+  const frame = {
+    id: randomUUID(), sourceId, title: '', sideText: 'Сохранённая подпись',
+    detail: { sourceId, rect },
+    fit: { sourceId, rect, placements: { 'clean@1': { zoom: 2, offsetX: 0, offsetY: -.2 } } },
+  }
+  const project = {
+    schemaVersion: 2, projectName: 'Новый релиз', template: { id: 'frameless', version: 1 },
+    series: { appName: '', gradientOverride: null, exportFormat: 'png' },
+    frames: [frame], thumbnailAssetId: randomUUID(),
+  }
+  assert.deepEqual(parseSnapshot(project).frames[0], frame)
+  assert.throws(() => parseSnapshot({ ...project, frames: [{ ...frame, fit: { ...frame.fit, sourceId: randomUUID() } }] }),
+    { code: 'InvalidFit' })
+  assert.throws(() => parseSnapshot({ ...project, schemaVersion: 1 }))
 })
 
 test('libvips checks actual pixels and server preserves oriented sizes for EXIF 1–8', async () => {

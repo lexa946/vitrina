@@ -98,4 +98,31 @@ const path = new URL('src/templates.v1.json', root)
 const json = JSON.stringify(manifest) + '\n'
 if (process.argv.includes('--write')) writeFileSync(path, json)
 else assert(readFileSync(path, 'utf8').trimEnd() === json.trimEnd(), 'Манифест версии разошёлся с исходниками. Нужна проверка версии.')
-console.log('Проверены 3 шаблона, слои 1080 × 1920 и 3 файла шрифтов.')
+const v2 = JSON.parse(read('assets/templates-v2/layout.json'))
+assert(v2.canvas.width === 1080 && v2.canvas.height === 1920 && v2.canvas.unit === 'px' && v2.canvas.origin === 'top-left', 'Неверный холст v2')
+assert(same(v2.layerOrder, ['background', 'decor', 'screenshot', 'headline', 'metadata']), 'Неверные слои v2')
+assert(same(v2.templates.map(item => item.id), ['frameless', 'title-bottom']), 'Неверные идентификаторы v2')
+assert(v2.demo.titles.length === 5 && same(v2.demo.screens, layout.demo.screens), 'Неверная демонстрация v2')
+v2.templates = v2.templates.map(item => {
+  const { id, screen, title, meta, layers } = item
+  for (const box of [screen, title, { ...meta, height: meta.fontSize }]) {
+    assert(check(box.x, 0, 1080) && check(box.y, 0, 1920) && check(box.width, 1, 1080) && check(box.height, 1, 1920) &&
+      box.x + box.width <= 1080 && box.y + box.height <= 1920, `Геометрия вне холста: ${id}`)
+  }
+  assert(check(title.minFontSize, 1, title.fontSize) && title.maxLines === 2 &&
+    title.align === 'left' && ['top', 'center'].includes(title.verticalAlign) &&
+    title.fontWeight === rules.typography.titleWeight && check(screen.cornerRadius, 0, 100) &&
+    screen.deviceFrame === false && check(screen.shadow.blur, 0, 200) &&
+    /^#[0-9a-f]{8}$/i.test(screen.shadow.color), `Некорректные параметры v2: ${id}`)
+  assert(same(Object.keys(layers), ['background', 'decor']), `Неверные ресурсы v2: ${id}`)
+  const assets = Object.fromEntries(Object.entries(layers).map(([layer, resource]) => {
+    assert(resource === `${id}/${layer}.png`, `Некорректный путь: ${resource}`)
+    return [resource, png(`assets/templates-v2/${resource}`)]
+  }))
+  return { ...item, version: 1, sceneVersion: 2, assets }
+})
+const v2Path = new URL('src/templates.v2.json', root)
+const v2Json = JSON.stringify(v2, null, 2) + '\n'
+if (process.argv.includes('--write')) writeFileSync(v2Path, v2Json)
+else assert(readFileSync(v2Path, 'utf8').replaceAll('\r\n', '\n') === v2Json, 'Манифест v2 расходится с рабочими ресурсами')
+console.log('Проверены 5 шаблонов, слои 1080 × 1920 и 3 файла шрифтов.')

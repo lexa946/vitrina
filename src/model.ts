@@ -1,22 +1,42 @@
 import { validCrop } from './crop'
+import { isLegacyTemplate, templateKey, type TemplateId } from './template-registry'
 
-export type TemplateId = 'clean' | 'offset' | 'detail'
+export type { TemplateId } from './template-registry'
 export type Format = 'png' | 'jpg'
 export type Rect = { x: number; y: number; width: number; height: number }
+export type Placement = { zoom: number; offsetX: number; offsetY: number }
+export type MainFit = { sourceId: string; rect?: Rect; placements?: Record<string, Placement> }
+export const fullRect: Rect = { x: 0, y: 0, width: 1, height: 1 }
+export const defaultPlacement: Placement = { zoom: 1, offsetX: 0, offsetY: 0 }
+export const validPlacement = ({ zoom, offsetX, offsetY }: Placement) =>
+  Number.isFinite(zoom) && zoom >= 1 && zoom <= 3 &&
+  Number.isFinite(offsetX) && Math.abs(offsetX) <= 1 && Number.isFinite(offsetY) && Math.abs(offsetY) <= 1
+export const containsRect = (outer: Rect, inner: Rect) => {
+  const epsilon = 1e-8
+  return inner.x >= outer.x - epsilon && inner.y >= outer.y - epsilon &&
+    inner.x + inner.width <= outer.x + outer.width + epsilon && inner.y + inner.height <= outer.y + outer.height + epsilon
+}
+export function validFitRect(rect: Rect, source: Pick<Source, 'width' | 'height'>) {
+  return Object.values(rect).every(Number.isFinite) && rect.x >= 0 && rect.y >= 0 &&
+    rect.width * source.width >= 1 - 1e-8 && rect.height * source.height >= 1 - 1e-8 &&
+    containsRect(fullRect, rect)
+}
 export type Frame = {
   id: string
   sourceId: string
   title: string
   sideText?: string
   detail?: { sourceId: string; rect: Rect }
+  fit?: MainFit
 }
 export type Series = {
   appName: string
   gradientOverride: { first: string; last: string } | null
+  textColor?: string
   exportFormat: Format
 }
 export type Project = {
-  schemaVersion: 1
+  schemaVersion: 1 | 2
   id: string
   template: { id: TemplateId; version: 1 }
   series: Series
@@ -29,6 +49,7 @@ export type Source = {
   name: string
   mime: 'image/png' | 'image/jpeg'
   byteLength: number
+  sha256?: string
   rawWidth: number
   rawHeight: number
   width: number
@@ -39,9 +60,25 @@ export const minFrames = 3
 export const maxFrames = 10
 export const validCount = (count: number) => count >= minFrames && count <= maxFrames
 
+export function frameComposition(frame: Frame, id: TemplateId) {
+  return {
+    sourceId: frame.sourceId, title: frame.title,
+    sideText: id === 'offset' ? frame.sideText || undefined : undefined,
+    detail: id === 'detail' ? frame.detail : undefined,
+    crop: frame.fit?.rect, placement: frame.fit?.placements?.[templateKey(id)],
+  }
+}
+
+export function thumbnailComposition(project: Pick<Project, 'template' | 'series' | 'frames'>) {
+  const { appName, gradientOverride, textColor } = project.series
+  const frame = project.frames[0]
+  return frame && { template: project.template, appName, gradientOverride, textColor, total: project.frames.length,
+    frame: frameComposition(frame, project.template.id) }
+}
+
 export function newProject(id: TemplateId): Project {
   return {
-    schemaVersion: 1, id: crypto.randomUUID(), template: { id, version: 1 },
+    schemaVersion: isLegacyTemplate(id) ? 1 : 2, id: crypto.randomUUID(), template: { id, version: 1 },
     series: { appName: '', gradientOverride: null, exportFormat: 'png' }, frames: [],
   }
 }
@@ -55,9 +92,24 @@ export type Command =
   | { type: 'crop'; id: string; source: Pick<Source, 'id' | 'width' | 'height'>; rect: Rect | null }
   | { type: 'appName'; value: string }
   | { type: 'gradient'; value: Series['gradientOverride'] }
+  | { type: 'template'; id: TemplateId; base: Project }
+  | { type: 'fit'; id: string; source: Pick<Source, 'id' | 'width' | 'height'>; template: TemplateId;
+      value: { rect: Rect; placement: Placement } | null }
+  | { type: 'textColor'; value: string | null }
   | { type: 'format'; value: Format }
 
 export function apply(project: Project, command: Command): Project {
+  if (command.type === 'template') {
+    if (command.base !== project || command.id === project.template.id) return project
+    return { ...project, schemaVersion: 2, template: { id: command.id, version: 1 } }
+  }
+  if (command.type === 'textColor') {
+    if ((project.series.textColor ?? null) === command.value) return project
+    const series = { ...project.series }
+    if (command.value === null) delete series.textColor
+    else series.textColor = command.value
+    return { ...project, series }
+  }
   if (command.type === 'add') {
     if (!command.sources.length) return project
     if (project.frames.length + command.sources.length > maxFrames) throw Error('SeriesFull')
@@ -88,8 +140,28 @@ export function apply(project: Project, command: Command): Project {
       frames.splice(command.to, 0, frame)
       break
     case 'replace':
-      frames[index] = { ...frame, sourceId: command.source.id, detail: undefined }
+      frames[index] = { ...frame, sourceId: command.source.id, detail: undefined, fit: undefined }
       break
+    case 'fit': {
+      if (frame.sourceId !== command.source.id || command.template !== project.template.id) return project
+      let fit: MainFit | undefined
+      if (command.value) {
+        const { rect, placement } = command.value
+        if (!validFitRect(rect, command.source) || !validPlacement(placement)) return project
+        const placements = { ...frame.fit?.placements }
+        const key = templateKey(command.template)
+        if (placement.zoom === 1 && placement.offsetX === 0 && placement.offsetY === 0) delete placements[key]
+        else placements[key] = placement
+        const cropped = rect.x !== 0 || rect.y !== 0 || rect.width !== 1 || rect.height !== 1
+        if (cropped || Object.keys(placements).length) {
+          fit = { sourceId: frame.sourceId, ...(cropped ? { rect } : {}),
+            ...(Object.keys(placements).length ? { placements } : {}) }
+        }
+      }
+      if (JSON.stringify(frame.fit) === JSON.stringify(fit)) return project
+      frames[index] = { ...frame, fit }
+      return { ...project, schemaVersion: 2, frames }
+    }
     case 'text':
       if ((frame[command.field] ?? '') === command.value) return project
       frames[index] = { ...frame, [command.field]: command.value }
@@ -131,7 +203,7 @@ export function undoRedo(snapshot: Snapshot, direction: 'past' | 'future'): Snap
   const opposite = direction === 'past' ? 'future' : 'past'
   return {
     ...snapshot,
-    project: { ...next, series: { ...next.series, exportFormat: snapshot.project.series.exportFormat } },
+    project: { ...next, schemaVersion: snapshot.project.schemaVersion, series: { ...next.series, exportFormat: snapshot.project.series.exportFormat } },
     [direction]: snapshot[direction].slice(0, -1),
     [opposite]: [...snapshot[opposite], snapshot.project],
   }

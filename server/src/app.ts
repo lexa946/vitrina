@@ -3,10 +3,11 @@ import { type S3Client } from '@aws-sdk/client-s3'
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify'
 import type { Pool } from 'pg'
 import { inputLimits } from '../../src/images'
+import { isLegacyTemplate } from '../../src/template-registry'
 import { checkMutation, checkSession, readSession, sessionCookie, type Session } from './auth'
 import {
   CabinetError, conflict, createProjectBody, draftImportBody, exportBody, fileParams, forkBody, idParams,
-  listQuery, notFound, parse, renameBody, revision, snapshot, uploadBody, uuid,
+  listQuery, notFound, parse, parseSnapshot, renameBody, revision, uploadBody, uuid,
 } from './contracts'
 import { transaction } from './db'
 import { registerTestLogin } from './login'
@@ -19,7 +20,7 @@ import { beginUpload, objectStream, readUpload, storeUpload } from './uploads'
 
 export type CabinetOptions = {
   pool: Pool; client: S3Client; bucket: string; origin: string
-  testLoginSecret?: string; journalBucket?: string
+  testLoginSecret?: string; journalBucket?: string; editorV2Write?: boolean
   afterCommit?: (request: FastifyRequest, reply: FastifyReply) => void
 }
 const accountHeader = 'x-vitrina-account'
@@ -38,6 +39,7 @@ const headResponse = (reply: FastifyReply, head: Head, status = 200) =>
 type Import = { id: string; local_revision: number; result_project_id: string | null }
 const importResult = (row: Import) => ({ importId: row.id, localRevision: row.local_revision, projectId: row.result_project_id })
 type Fork = { id: string; original_id: string; project_name: string; result_project_id: string | null }
+type Creation = Omit<Fork, 'original_id'> & { template: Head['snapshot']['template'] }
 
 export function createCabinet(options: CabinetOptions) {
   const { pool, client, bucket, origin } = options
@@ -103,6 +105,11 @@ export function createCabinet(options: CabinetOptions) {
       const access = (request: FastifyRequest) => sessions.get(request)!
       const id = (request: FastifyRequest) => parse(idParams, request.params, 'InvalidId').id
       const key = (request: FastifyRequest) => parse(uuid, request.headers['idempotency-key'], 'InvalidOperationKey')
+      const ensureSchema = (request: FastifyRequest, version: number, write = false) => {
+        if (version < 2) return
+        if (request.headers['x-vitrina-snapshot-schema'] !== '2') conflict('ClientUpgradeRequired')
+        if (write && options.editorV2Write === false) conflict('EditorWriteDisabled')
+      }
       scoped.addHook('onRequest', async request => {
         const session = await readSession(pool, request)
         if (!session) throw new CabinetError(401, 'SignInRequired')
@@ -110,12 +117,17 @@ export function createCabinet(options: CabinetOptions) {
         if (request.method !== 'GET' && request.method !== 'HEAD') checkMutation(request, session, origin)
         sessions.set(request, session)
       })
-      scoped.get('/projects', request => {
+      scoped.get('/projects', async request => {
         const { limit, cursor } = parse(listQuery, request.query, 'InvalidPage')
-        return listProjects(pool, access(request).accountId, limit, cursor)
+        const page = await listProjects(pool, access(request).accountId, limit, cursor)
+        if (page.projects.some(card => !isLegacyTemplate(card.template.id))) ensureSchema(request, 2)
+        return page
       })
-      scoped.get('/projects/:id', async (request, reply) =>
-        headResponse(reply, await readProject(pool, access(request).accountId, id(request))))
+      scoped.get('/projects/:id', async (request, reply) => {
+        const head = await readProject(pool, access(request).accountId, id(request))
+        ensureSchema(request, head.snapshot.schemaVersion)
+        return headResponse(reply, head)
+      })
       scoped.get('/projects/:id/revisions/:revision/files/:assetId', async (request, reply) => {
         const input = parse(fileParams, request.params, 'InvalidId')
         const file = await readFile(pool, access(request).accountId, input.id, parse(revision, Number(input.revision)), input.assetId)
@@ -124,6 +136,7 @@ export function createCabinet(options: CabinetOptions) {
       scoped.post('/projects', async (request, reply) => {
         const auth = access(request)
         const input = parse(createProjectBody, request.body)
+        if (!isLegacyTemplate(input.template.id)) ensureSchema(request, 2, true)
         const result = await operation(pool, auth, key(request), ['create', input],
           async db => ok(await createProject(db, auth.accountId, input), 201))
         return headResponse(reply, result.body, result.status)
@@ -132,9 +145,12 @@ export function createCabinet(options: CabinetOptions) {
         const auth = access(request)
         const project = id(request)
         const head = expected(request)
-        const input = parse(snapshot, request.body)
+        const input = parseSnapshot(request.body)
+        ensureSchema(request, input.schemaVersion, true)
         const result = await operation(pool, auth, key(request), ['head', project, head, input], async db => {
           const row = await projectRow(db, auth.accountId, project, true)
+          ensureSchema(request, row.snapshot.schemaVersion)
+          if (input.schemaVersion < row.snapshot.schemaVersion) return conflict('ClientUpgradeRequired')
           matchHead(row, head)
           return ok(await publishHead(db, auth.accountId, row, input))
         })
@@ -149,6 +165,7 @@ export function createCabinet(options: CabinetOptions) {
         const { projectName } = parse(renameBody, request.body)
         const result = await operation(pool, auth, key(request), ['rename', project, head, projectName], async db => {
           const row = await projectRow(db, auth.accountId, project, true)
+          ensureSchema(request, row.snapshot.schemaVersion, true)
           matchHead(row, head)
           return ok(await publishHead(db, auth.accountId, row, { ...row.snapshot, projectName }))
         })
@@ -161,6 +178,7 @@ export function createCabinet(options: CabinetOptions) {
         const { projectName } = parse(renameBody, request.body)
         return respond(reply, await operation(pool, auth, key(request), ['duplicate', project, head, projectName], async db => {
           const row = await projectRow(db, auth.accountId, project, true)
+          ensureSchema(request, row.snapshot.schemaVersion, true)
           matchHead(row, head)
           const frames = row.snapshot.frames.map(frame => ({ ...frame, id: randomUUID() }))
           return ok(await publishNew(db, auth.accountId, { ...row.snapshot, projectName, frames },
@@ -194,6 +212,7 @@ export function createCabinet(options: CabinetOptions) {
       scoped.post('/uploads', async (request, reply) => {
         const auth = access(request)
         const input = parse(uploadBody, request.body, 'InvalidUpload')
+        if (input.scopeKind === 'project-creation') ensureSchema(request, 2, true)
         return reply.code(201).send(await accountTransaction(pool, auth, db => beginUpload(db, auth.accountId, input)))
       })
       scoped.get('/uploads/:id', request => readUpload(pool, access(request).accountId, id(request)))
@@ -222,7 +241,8 @@ export function createCabinet(options: CabinetOptions) {
       scoped.post('/draft-imports/:id/commit', async (request, reply) => {
         const auth = access(request)
         const intent = id(request)
-        const input = parse(snapshot, request.body)
+        const input = parseSnapshot(request.body)
+        ensureSchema(request, input.schemaVersion, true)
         return respond(reply, await operation(pool, auth, key(request), ['commit-import', intent, input], async db => {
           const { rows: [row] } = await db.query<Import>(`
             SELECT * FROM cabinet_draft_imports WHERE owner_id=$1 AND id=$2 FOR UPDATE`, [auth.accountId, intent])
@@ -248,7 +268,8 @@ export function createCabinet(options: CabinetOptions) {
       scoped.post('/project-forks/:id/commit', async (request, reply) => {
         const auth = access(request)
         const intent = id(request)
-        const input = parse(snapshot, request.body)
+        const input = parseSnapshot(request.body)
+        ensureSchema(request, input.schemaVersion, true)
         return respond(reply, await operation(pool, auth, key(request), ['commit-fork', intent, input], async db => {
           const { rows: [row] } = await db.query<Fork>(`
             SELECT * FROM cabinet_project_forks WHERE owner_id=$1 AND id=$2 FOR UPDATE`, [auth.accountId, intent])
@@ -258,6 +279,40 @@ export function createCabinet(options: CabinetOptions) {
           const head = await publishNew(db, auth.accountId, input, { kind: 'project-fork', id: intent }, row.original_id)
           await db.query('UPDATE cabinet_project_forks SET result_project_id=$2 WHERE id=$1', [intent, head.projectId])
           return ok({ projectId: head.projectId }, 201)
+        }))
+      })
+      scoped.post('/project-creations', async (request, reply) => {
+        ensureSchema(request, 2, true)
+        const auth = access(request)
+        const input = parse(createProjectBody, request.body)
+        return respond(reply, await operation(pool, auth, key(request), ['create-intent', input], async db => {
+          const creationId = randomUUID()
+          await db.query('INSERT INTO cabinet_project_creations(id,owner_id,project_name,template) VALUES ($1,$2,$3,$4)',
+            [creationId, auth.accountId, input.projectName, JSON.stringify(input.template)])
+          return ok({ creationId, projectId: null }, 201)
+        }))
+      })
+      scoped.get('/project-creations/:id', async request => {
+        ensureSchema(request, 2)
+        const { rows: [row] } = await pool.query<Creation>(
+          'SELECT * FROM cabinet_project_creations WHERE owner_id=$1 AND id=$2', [access(request).accountId, id(request)])
+        return row ? { creationId: row.id, projectId: row.result_project_id } : notFound()
+      })
+      scoped.post('/project-creations/:id/commit', async (request, reply) => {
+        ensureSchema(request, 2, true)
+        const auth = access(request)
+        const intent = id(request)
+        const input = parseSnapshot(request.body)
+        return respond(reply, await operation(pool, auth, key(request), ['commit-creation', intent, input], async db => {
+          const { rows: [row] } = await db.query<Creation>(
+            'SELECT * FROM cabinet_project_creations WHERE owner_id=$1 AND id=$2 FOR UPDATE', [auth.accountId, intent])
+          if (!row) return notFound()
+          if (row.result_project_id) return ok({ creationId: intent, projectId: row.result_project_id })
+          if (!input.frames.length || input.projectName !== row.project_name || input.template.id !== row.template.id ||
+            input.template.version !== row.template.version) return conflict('CreationSnapshotMismatch')
+          const head = await publishNew(db, auth.accountId, input, { kind: 'project-creation', id: intent })
+          await db.query('UPDATE cabinet_project_creations SET result_project_id=$2 WHERE id=$1', [intent, head.projectId])
+          return ok({ creationId: intent, projectId: head.projectId }, 201)
         }))
       })
     })

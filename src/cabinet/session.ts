@@ -1,4 +1,4 @@
-import { apply, maxFrames, references, trimHistory, undoRedo, type Command, type Project, type Snapshot, type Source } from '../model'
+import { apply, maxFrames, references, thumbnailComposition, trimHistory, undoRedo, type Command, type Project, type Snapshot, type Source } from '../model'
 import { messageFor, type State, type Rejected } from '../session'
 import { work } from '../worker-client'
 import { api, ApiError, errorText, file, mapTwo, retry, stage, type CloudDetail, type CloudHead, type CloudSnapshot, type Credentials } from './api'
@@ -18,6 +18,7 @@ function update(delta: Partial<CloudState>) {
 }
 
 let confirmed: CloudHead | null = null
+let confirmedProject: Project | null = null
 let credentials: Credentials | null = null
 let lifetime = new AbortController()
 let sourceMap = new Map<string, string>()
@@ -26,7 +27,8 @@ let storedVersion = 0
 let editBefore: { field: string; snapshot: Snapshot } | null = null
 let timer = 0
 let writing: Promise<void> | null = null
-type Pending = { version: number; expected: number; key: string; project: Project; sources: ReadonlyMap<string, Source>; body?: CloudSnapshot }
+type Pending = { version: number; expected: number; key: string; project: Project; projectName: string;
+  sources: ReadonlyMap<string, Source>; body?: CloudSnapshot }
 let pending: Pending | null = null
 type ExportEvent = { projectId: string; revision: number; renderRevision: number; key: string }
 const queuedExports = new Map<string, ExportEvent>()
@@ -50,6 +52,7 @@ export function discard() {
   lifetime = new AbortController()
   sourceMap = new Map()
   confirmed = credentials = pending = writing = editBefore = null
+  confirmedProject = null
   version = storedVersion = 0
   statusGuard()
   update(initial)
@@ -83,7 +86,7 @@ export async function open(id: string, auth: Credentials, signal: AbortSignal) {
     const blob = await file(ref.url, auth, signal)
     if (blob.size !== ref.bytes || blob.type !== ref.mime) throw Error('BrokenReferences')
     return [id, { id, draftId: head.projectId, rawWidth: ref.rawWidth, rawHeight: ref.rawHeight, width: ref.width,
-      height: ref.height, byteLength: ref.bytes, mime: ref.mime, blob,
+      height: ref.height, byteLength: ref.bytes, mime: ref.mime, blob, sha256: ref.sha256,
       name: `Экран ${String(index + 1).padStart(2, '0')}.${ref.mime === 'image/png' ? 'png' : 'jpg'}` } satisfies Source] as const
   })
   signal.throwIfAborted()
@@ -97,6 +100,7 @@ export function install(head: CloudHead, sources: ReadonlyMap<string, Source>, a
   sourceMap = new Map([...sources.keys()].map(id => [id, id]))
   const { schemaVersion, template, frames, series } = head.snapshot
   const project: Project = { id: head.projectId, schemaVersion, template, frames, series }
+  confirmedProject = project
   update({ snapshot: { project, past: [], future: [] }, sources, projectName: head.snapshot.projectName, status: 'saved' })
 }
 
@@ -160,6 +164,13 @@ export async function command(action: Command, field?: string) {
   return true
 }
 
+export function rename(projectName: string) {
+  const name = projectName.trim()
+  if (!name || name === state.projectName || !state.snapshot || state.locked || state.busy) return
+  finishEdit()
+  changed({ projectName: name }, false)
+}
+
 export async function stepHistory(direction: 'past' | 'future') {
   if (state.locked || state.importing || !state.snapshot) return
   finishEdit()
@@ -204,17 +215,22 @@ export function save(retryFailed = false): Promise<void> {
   const signal = lifetime.signal
   if (!auth || !current || !project || !dirty() || state.locked || state.conflict ||
     (state.status === 'error' && !retryFailed)) return Promise.resolve()
-  const job = pending ??= { version, expected: current.revision, key: crypto.randomUUID(), project, sources: state.sources }
+  const job = pending ??= { version, expected: current.revision, key: crypto.randomUUID(), project,
+    projectName: state.projectName, sources: state.sources }
   update({ status: 'saving', storageError: '' })
   const run = async () => {
     try {
-      job.body ??= await stage(job.project, job.sources, current.snapshot.projectName,
-        { scopeKind: 'project', scopeId: current.projectId }, auth, signal, sourceMap)
+      job.body ??= job.project === confirmedProject ? { ...current.snapshot, projectName: job.projectName } :
+        await stage(job.project, job.sources, job.projectName,
+          { scopeKind: 'project', scopeId: current.projectId }, auth, signal, sourceMap, undefined,
+          confirmedProject && JSON.stringify(thumbnailComposition(confirmedProject)) === JSON.stringify(thumbnailComposition(job.project))
+            ? current.snapshot.thumbnailAssetId : undefined)
       const saved = await retry(() => api<CloudHead>(`/projects/${current.projectId}/head`, {
         method: 'PUT', body: job.body, key: job.key, revision: job.expected, signal,
       }, auth), signal)
       if (signal.aborted) return
       confirmed = saved
+      confirmedProject = job.project
       storedVersion = job.version
       pending = null
       update({ status: dirty() ? 'changed' : 'saved' })
@@ -253,7 +269,7 @@ export async function fork() {
   const project = state.snapshot?.project
   const signal = lifetime.signal
   if (!auth || !project || !current || state.locked || writing) return false
-  const name = window.prompt('Название нового проекта', current.snapshot.projectName + ' · копия')
+  const name = window.prompt('Название нового проекта', state.projectName + ' · копия')
   if (!name?.trim()) return false
   update({ busy: true })
   try {
@@ -270,7 +286,7 @@ export async function fork() {
 }
 
 export async function leave() {
-  if (dirty() && !state.locked && !state.conflict) await save()
+  while (dirty() && !state.locked && !state.conflict && state.status !== 'error') await save()
   if (dirty() && !window.confirm('Выйти из редактора и отказаться от несохранённых правок?')) return false
   discard()
   return true

@@ -154,6 +154,15 @@
             }
           },
           {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
+            }
+          },
+          {
             "name": "Origin",
             "in": "header",
             "required": true,
@@ -198,6 +207,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
             }
           },
           {
@@ -253,6 +271,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
             }
           },
           {
@@ -336,6 +363,15 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
+            }
           }
         ],
         "responses": {
@@ -380,6 +416,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
             }
           },
           {
@@ -469,6 +514,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
             }
           },
           {
@@ -579,6 +633,15 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
+            }
           }
         ],
         "responses": {
@@ -632,6 +695,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
             }
           },
           {
@@ -724,6 +796,15 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
+            }
           }
         ],
         "responses": {
@@ -770,6 +851,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
             }
           },
           {
@@ -864,6 +954,15 @@
             }
           },
           {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
+            }
+          },
+          {
             "name": "Origin",
             "in": "header",
             "required": true,
@@ -934,6 +1033,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
             }
           },
           {
@@ -1008,6 +1116,15 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
+            }
           }
         ],
         "responses": {
@@ -1054,6 +1171,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
             }
           },
           {
@@ -1119,6 +1245,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
             }
           },
           {
@@ -1202,6 +1337,15 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
+            }
           }
         ],
         "responses": {
@@ -1248,6 +1392,15 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
             }
           },
           {
@@ -1334,6 +1487,15 @@
             }
           },
           {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
+            }
+          },
+          {
             "name": "Origin",
             "in": "header",
             "required": true,
@@ -1416,6 +1578,15 @@
             }
           },
           {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
+            }
+          },
+          {
             "name": "Origin",
             "in": "header",
             "required": true,
@@ -1484,193 +1655,709 @@
           }
         }
       }
+    },
+    "/project-creations": {
+      "post": {
+        "operationId": "beginCreation",
+        "parameters": [
+          {
+            "name": "X-Vitrina-Account",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProject"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Успех",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Creation"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Код ошибки и ID запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/project-creations/{id}": {
+      "get": {
+        "operationId": "getCreation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Vitrina-Account",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успех",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Creation"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Код ошибки и ID запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/project-creations/{id}/commit": {
+      "post": {
+        "operationId": "commitCreation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Vitrina-Account",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Vitrina-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Snapshot"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успех",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Creation"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Успех",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Creation"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Код ошибки и ID запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
       "Snapshot": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "type": "object",
-        "properties": {
-          "schemaVersion": {
-            "type": "number",
-            "const": 1
-          },
-          "projectName": {
-            "type": "string",
-            "maxLength": 1920
-          },
-          "template": {
+        "oneOf": [
+          {
             "type": "object",
             "properties": {
-              "id": {
+              "projectName": {
                 "type": "string",
-                "enum": [
-                  "clean",
-                  "offset",
-                  "detail"
-                ]
+                "maxLength": 1920
               },
-              "version": {
-                "type": "number",
-                "const": 1
-              }
-            },
-            "required": [
-              "id",
-              "version"
-            ],
-            "additionalProperties": false
-          },
-          "series": {
-            "type": "object",
-            "properties": {
-              "appName": {
-                "type": "string",
-                "maxLength": 1280
+              "template": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "enum": [
+                      "clean",
+                      "offset",
+                      "detail",
+                      "frameless",
+                      "title-bottom"
+                    ]
+                  },
+                  "version": {
+                    "type": "number",
+                    "const": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "version"
+                ],
+                "additionalProperties": false
               },
-              "gradientOverride": {
+              "series": {
+                "type": "object",
+                "properties": {
+                  "appName": {
+                    "type": "string",
+                    "maxLength": 1280
+                  },
+                  "gradientOverride": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "first": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-f]{6}$"
+                          },
+                          "last": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-f]{6}$"
+                          }
+                        },
+                        "required": [
+                          "first",
+                          "last"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "textColor": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-f]{6}$"
+                  },
+                  "exportFormat": {
+                    "type": "string",
+                    "enum": [
+                      "png",
+                      "jpg"
+                    ]
+                  }
+                },
+                "required": [
+                  "appName",
+                  "gradientOverride",
+                  "exportFormat"
+                ],
+                "additionalProperties": false
+              },
+              "thumbnailAssetId": {
                 "anyOf": [
                   {
-                    "type": "object",
-                    "properties": {
-                      "first": {
-                        "type": "string",
-                        "pattern": "^#[0-9a-f]{6}$"
-                      },
-                      "last": {
-                        "type": "string",
-                        "pattern": "^#[0-9a-f]{6}$"
-                      }
-                    },
-                    "required": [
-                      "first",
-                      "last"
-                    ],
-                    "additionalProperties": false
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                   },
                   {
                     "type": "null"
                   }
                 ]
               },
-              "exportFormat": {
-                "type": "string",
-                "enum": [
-                  "png",
-                  "jpg"
-                ]
-              }
-            },
-            "required": [
-              "appName",
-              "gradientOverride",
-              "exportFormat"
-            ],
-            "additionalProperties": false
-          },
-          "frames": {
-            "maxItems": 10,
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                },
-                "sourceId": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                },
-                "title": {
-                  "type": "string",
-                  "maxLength": 8000
-                },
-                "sideText": {
-                  "type": "string",
-                  "maxLength": 8000
-                },
-                "detail": {
+              "schemaVersion": {
+                "type": "number",
+                "const": 1
+              },
+              "frames": {
+                "maxItems": 10,
+                "type": "array",
+                "items": {
                   "type": "object",
                   "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
                     "sourceId": {
                       "type": "string",
                       "format": "uuid",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                     },
-                    "rect": {
+                    "title": {
+                      "type": "string",
+                      "maxLength": 8000
+                    },
+                    "sideText": {
+                      "type": "string",
+                      "maxLength": 8000
+                    },
+                    "detail": {
                       "type": "object",
                       "properties": {
-                        "x": {
-                          "type": "number",
-                          "minimum": 0,
-                          "maximum": 1
+                        "sourceId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
-                        "y": {
-                          "type": "number",
-                          "minimum": 0,
-                          "maximum": 1
-                        },
-                        "width": {
-                          "type": "number",
-                          "exclusiveMinimum": 0,
-                          "maximum": 1
-                        },
-                        "height": {
-                          "type": "number",
-                          "exclusiveMinimum": 0,
-                          "maximum": 1
+                        "rect": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "y": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "width": {
+                              "type": "number",
+                              "exclusiveMinimum": 0,
+                              "maximum": 1
+                            },
+                            "height": {
+                              "type": "number",
+                              "exclusiveMinimum": 0,
+                              "maximum": 1
+                            }
+                          },
+                          "required": [
+                            "x",
+                            "y",
+                            "width",
+                            "height"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
-                        "x",
-                        "y",
-                        "width",
-                        "height"
+                        "sourceId",
+                        "rect"
                       ],
                       "additionalProperties": false
                     }
                   },
                   "required": [
+                    "id",
                     "sourceId",
-                    "rect"
+                    "title"
                   ],
                   "additionalProperties": false
                 }
-              },
-              "required": [
-                "id",
-                "sourceId",
-                "title"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "thumbnailAssetId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              {
-                "type": "null"
               }
-            ]
+            },
+            "required": [
+              "projectName",
+              "template",
+              "series",
+              "thumbnailAssetId",
+              "schemaVersion",
+              "frames"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "projectName": {
+                "type": "string",
+                "maxLength": 1920
+              },
+              "template": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "enum": [
+                      "clean",
+                      "offset",
+                      "detail",
+                      "frameless",
+                      "title-bottom"
+                    ]
+                  },
+                  "version": {
+                    "type": "number",
+                    "const": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "version"
+                ],
+                "additionalProperties": false
+              },
+              "series": {
+                "type": "object",
+                "properties": {
+                  "appName": {
+                    "type": "string",
+                    "maxLength": 1280
+                  },
+                  "gradientOverride": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "first": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-f]{6}$"
+                          },
+                          "last": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-f]{6}$"
+                          }
+                        },
+                        "required": [
+                          "first",
+                          "last"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "textColor": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-f]{6}$"
+                  },
+                  "exportFormat": {
+                    "type": "string",
+                    "enum": [
+                      "png",
+                      "jpg"
+                    ]
+                  }
+                },
+                "required": [
+                  "appName",
+                  "gradientOverride",
+                  "exportFormat"
+                ],
+                "additionalProperties": false
+              },
+              "thumbnailAssetId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "schemaVersion": {
+                "type": "number",
+                "const": 2
+              },
+              "frames": {
+                "maxItems": 10,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "sourceId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 8000
+                    },
+                    "sideText": {
+                      "type": "string",
+                      "maxLength": 8000
+                    },
+                    "detail": {
+                      "type": "object",
+                      "properties": {
+                        "sourceId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "rect": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "y": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "width": {
+                              "type": "number",
+                              "exclusiveMinimum": 0,
+                              "maximum": 1
+                            },
+                            "height": {
+                              "type": "number",
+                              "exclusiveMinimum": 0,
+                              "maximum": 1
+                            }
+                          },
+                          "required": [
+                            "x",
+                            "y",
+                            "width",
+                            "height"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "sourceId",
+                        "rect"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "fit": {
+                      "type": "object",
+                      "properties": {
+                        "sourceId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "rect": {
+                          "type": "object",
+                          "properties": {
+                            "x": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "y": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "width": {
+                              "type": "number",
+                              "exclusiveMinimum": 0,
+                              "maximum": 1
+                            },
+                            "height": {
+                              "type": "number",
+                              "exclusiveMinimum": 0,
+                              "maximum": 1
+                            }
+                          },
+                          "required": [
+                            "x",
+                            "y",
+                            "width",
+                            "height"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "placements": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                              "zoom": {
+                                "type": "number",
+                                "minimum": 1,
+                                "maximum": 3
+                              },
+                              "offsetX": {
+                                "type": "number",
+                                "minimum": -1,
+                                "maximum": 1
+                              },
+                              "offsetY": {
+                                "type": "number",
+                                "minimum": -1,
+                                "maximum": 1
+                              }
+                            },
+                            "required": [
+                              "zoom",
+                              "offsetX",
+                              "offsetY"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "sourceId"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "sourceId",
+                    "title"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "projectName",
+              "template",
+              "series",
+              "thumbnailAssetId",
+              "schemaVersion",
+              "frames"
+            ],
+            "additionalProperties": false
           }
-        },
-        "required": [
-          "schemaVersion",
-          "projectName",
-          "template",
-          "series",
-          "frames",
-          "thumbnailAssetId"
-        ],
-        "additionalProperties": false
+        ]
       },
       "CreateProject": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1688,7 +2375,9 @@
                 "enum": [
                   "clean",
                   "offset",
-                  "detail"
+                  "detail",
+                  "frameless",
+                  "title-bottom"
                 ]
               },
               "version": {
@@ -1732,7 +2421,8 @@
             "enum": [
               "project",
               "draft-import",
-              "project-fork"
+              "project-fork",
+              "project-creation"
             ]
           },
           "scopeId": {
@@ -2136,7 +2826,9 @@
                       "enum": [
                         "clean",
                         "offset",
-                        "detail"
+                        "detail",
+                        "frameless",
+                        "title-bottom"
                       ]
                     },
                     "version": {
@@ -2286,6 +2978,30 @@
           }
         },
         "required": [
+          "projectId"
+        ]
+      },
+      "Creation": {
+        "type": "object",
+        "properties": {
+          "creationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "creationId",
           "projectId"
         ]
       },

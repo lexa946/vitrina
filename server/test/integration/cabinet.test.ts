@@ -100,6 +100,31 @@ async function login(email: string): Promise<Credentials> {
   return { ...session, cookie: cookie.split(';')[0] }
 }
 
+test('выключение записи v2 оставляет созданный снимок читаемым', async () => {
+  const account = await login(nonce())
+  const extra = { 'X-Vitrina-Snapshot-Schema': '2' }
+  const head = await json('/projects', account, {
+    method: 'POST', expected: 201, key: randomUUID(), extra,
+    body: { projectName: 'Совместимый откат', template: { id: 'frameless', version: 1 } },
+  })
+  const compatible = createCabinet({ ...deps, pool, journalBucket: undefined, editorV2Write: false })
+  try {
+    const url = `/api/v1/projects/${head.projectId}`
+    const headers = { ...extra, Origin: origin, Cookie: account.cookie,
+      'X-Vitrina-Account': account.account.id, 'X-CSRF-Token': account.csrf }
+    const before = await compatible.inject({ method: 'GET', url, headers })
+    assert.equal(before.statusCode, 200)
+    assert.equal(before.json().snapshot.schemaVersion, 2)
+    const blocked = await compatible.inject({ method: 'PUT', url: url + '/head',
+      headers: { ...headers, 'If-Match': '"1"', 'Idempotency-Key': randomUUID() },
+      payload: { ...head.snapshot, projectName: 'Не должен записаться' } })
+    assert.equal(blocked.statusCode, 409)
+    assert.equal(blocked.json().code, 'EditorWriteDisabled')
+    const after = await compatible.inject({ method: 'GET', url, headers })
+    assert.deepEqual(after.json().snapshot, head.snapshot)
+  } finally { await compatible.close() }
+})
+
 test('test code is bound to the browser, cooldown, expiry, attempt limit and revocation', async () => {
   const email = nonce()
   const issued = await challenge(email)

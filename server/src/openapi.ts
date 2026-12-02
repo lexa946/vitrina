@@ -45,6 +45,7 @@ const schemas: Record<string, object> = {
   Deletion: required({ operationId: id, state: { enum: ['pending', 'deleted'] } }),
   ForkIntent: required({ forkId: id }),
   ForkResult: required({ projectId: id }),
+  Creation: required({ creationId: id, projectId: { anyOf: [id, { type: 'null' }] } }),
   ExportResult: required({ status, renderRevision: count }),
 }
 
@@ -73,6 +74,9 @@ const routes: Route[] = [
   { method: 'post', path: '/draft-imports/{id}/commit', operation: 'publishImport', input: 'Snapshot', output: 'Import', codes: [200, 201], key: true },
   { method: 'post', path: '/project-forks', operation: 'beginFork', input: 'Fork', output: 'ForkIntent', codes: [201], key: true },
   { method: 'post', path: '/project-forks/{id}/commit', operation: 'publishFork', input: 'Snapshot', output: 'ForkResult', codes: [200, 201], key: true },
+  { method: 'post', path: '/project-creations', operation: 'beginCreation', input: 'CreateProject', output: 'Creation', codes: [201], key: true },
+  { method: 'get', path: '/project-creations/{id}', operation: 'getCreation', output: 'Creation' },
+  { method: 'post', path: '/project-creations/{id}/commit', operation: 'commitCreation', input: 'Snapshot', output: 'Creation', codes: [200, 201], key: true },
 ]
 
 const header = (name: string, schema: object = { type: 'string' }) => ({ name, in: 'header', required: true, schema })
@@ -84,6 +88,7 @@ for (const route of routes) {
   const parameters = [...path.matchAll(/\{(\w+)\}/g)].map(([, name]) =>
     ({ name, in: 'path', required: true, schema: name === 'revision' ? count : id }))
   if (!route.public) parameters.push(header('X-Vitrina-Account', id) as typeof parameters[number])
+  if (!route.public) parameters.push({ ...header('X-Vitrina-Snapshot-Schema', { type: 'string', const: '2' }), required: false } as typeof parameters[number])
   if (method !== 'get') parameters.push(header('Origin') as typeof parameters[number])
   if (!route.public && method !== 'get') parameters.push(header('X-CSRF-Token') as typeof parameters[number])
   if (route.ifMatch) parameters.push(header('If-Match', { type: 'string', pattern: '^"[1-9][0-9]*"$' }) as typeof parameters[number])

@@ -1,6 +1,6 @@
 import * as guest from './session'
 import * as cloud from './cabinet/session'
-import type { Command } from './model'
+import type { Command, Source } from './model'
 import type { TemplateId } from './model'
 
 let mode: 'guest' | 'cloud' = 'guest'
@@ -18,7 +18,7 @@ export const messageFor = guest.messageFor
 export const refreshAvailability = guest.refreshAvailability
 export const takeEditing = guest.takeEditing
 export const clearHistory = guest.clearHistory
-export const start = (template: TemplateId) => guest.start(template)
+export const start = (template: TemplateId, accepted?: readonly Source[]) => guest.start(template, accepted)
 export const restore = () => mode === 'guest' ? guest.restore() : cloud.loadCurrent()
 export const save = (retry?: boolean) => active().save(retry)
 export const command = (action: Command, field?: string) => active().command(action, field)

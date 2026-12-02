@@ -1,19 +1,99 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { BlobPicture, FramePicture } from '../pictures'
-import { loadDraft, pinImport, pinnedSources, readImport, releaseImport } from '../storage'
-import { templateFor } from '../templates'
-import { api, ApiError, errorText, file, stage, type Card, type Credentials } from './api'
+import { loadDraft, pinImport, pinnedSources, readImport, releaseImport, type ImportPin } from '../storage'
+import { selectableTemplates, templateFor } from '../templates'
+import type { TemplateId } from '../model'
+import { api, ApiError, cabinetOrigin, errorText, file, stage, type Card, type Credentials } from './api'
+import { CabinetIcon, CabinetMenu } from './visual'
 
-function Modal({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
+function Modal({ title, children, close, variant = '', titleIcon }: {
+  title: string; children: ReactNode; close: () => void; variant?: string; titleIcon?: string
+}) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { ref.current?.showModal() }, [])
-  return <dialog className="export-dialog cabinet-dialog" ref={ref} aria-label={title} onCancel={event => {
+  return <dialog className={`export-dialog cabinet-dialog ${variant}`} ref={ref} aria-label={title} onCancel={event => {
     event.preventDefault()
     close()
   }}>
-    <div className="dialog-heading"><h2>{title}</h2><button className="icon-btn" onClick={close} aria-label="Закрыть">×</button></div>
+    <div className="dialog-heading">{titleIcon && <CabinetIcon name={titleIcon} />}<h2>{title}</h2>
+      <button className="icon-btn" type="button" onClick={close} aria-label="Закрыть"><CabinetIcon name="close" /></button></div>
     {children}
   </dialog>
+}
+
+export function NewProject({ initialTemplate, initialName = '', descriptions, preview, submit, tryTemplates, children }: {
+  initialTemplate: TemplateId; initialName?: string; descriptions: Record<TemplateId, string>; preview: (id: TemplateId) => ReactNode
+  submit: (name: string, template: TemplateId) => Promise<void>; tryTemplates?: () => void; children?: ReactNode
+}) {
+  const [name, setName] = useState(initialName)
+  const [template, setTemplate] = useState(initialTemplate)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
+  return <main className="shell public-page new-project" aria-labelledby="new-project-heading">
+    <h1 id="new-project-heading">Новый проект</h1>
+    <form onSubmit={async event => {
+      event.preventDefault()
+      if (busy || !name.trim()) return
+      setProblem('')
+      setBusy(true)
+      try { await submit(name.trim(), template) }
+      catch (reason) { setProblem(errorText(reason)) }
+      finally { setBusy(false) }
+    }}>
+      <div className="new-project-name">
+        <label htmlFor="new-project-name">Название проекта</label>
+        <input id="new-project-name" aria-describedby="new-project-name-help" required maxLength={120} disabled={busy}
+          value={name} onChange={event => setName(event.target.value)} />
+        <p id="new-project-name-help">Это название будет видно в «Моих проектах».</p>
+      </div>
+      <fieldset disabled={busy}>
+        <legend>Выберите шаблон</legend>
+        <div className="new-project-grid">
+          {selectableTemplates.map(item => {
+            const id = item.id as TemplateId
+            return <div key={id} className="template-card">
+              <div className={`template-art ${id}`}>{preview(id)}</div>
+              <label className="new-project-option">
+                <input type="radio" name="template" value={id} checked={template === id}
+                  aria-labelledby={`template-name-${id}`} aria-describedby={`template-description-${id}`} onChange={() => setTemplate(id)} />
+                <strong id={`template-name-${id}`}>{item.name}</strong>
+                <span id={`template-description-${id}`}>{descriptions[id]}</span>
+              </label>
+            </div>
+          })}
+        </div>
+      </fieldset>
+      {children}
+      {problem && <p className="alert" role="alert">{problem}</p>}
+      <div className="actions new-project-next">
+        {tryTemplates && <button className="plain new-project-try" type="button" disabled={busy}
+          onClick={tryTemplates}>Примерить на своих скриншотах</button>}
+        <p>Далее — загрузка скриншотов.</p>
+        <button className="primary" type="submit" disabled={busy || !name.trim()}>
+          {busy ? 'Создаём…' : 'Создать проект'}<CabinetIcon name="arrow-right" />
+        </button>
+      </div>
+    </form>
+  </main>
+}
+
+export function RenameProject({ initialName, close, submit }: {
+  initialName: string; close: () => void; submit: (name: string) => void
+}) {
+  const [name, setName] = useState(initialName)
+  return <Modal title="Переименовать проект" close={close}>
+    <form className="cabinet-form" onSubmit={event => {
+      event.preventDefault()
+      if (name.trim()) submit(name.trim())
+    }}>
+      <label>Название проекта<input autoFocus required maxLength={120} value={name}
+        onChange={event => setName(event.target.value)} /></label>
+      <div className="actions cabinet-form-actions">
+        <button type="button" onClick={close}>Отмена</button>
+        <button className="primary" type="submit" disabled={!name.trim()}>Сохранить</button>
+      </div>
+    </form>
+  </Modal>
 }
 
 type Challenge = { challengeId: string; resendAfter: number; testCode?: string }
@@ -61,6 +141,15 @@ export function Login({ onSuccess, close, emailHint = '' }: {
       setError(errorText(reason))
     } finally { if (!signal.aborted) setBusy(false) }
   }
+  if (location.origin !== cabinetOrigin) return <Modal title="Вход в Витрину" close={close}>
+    <div className="cabinet-form">
+      <p role="alert">Тестовый вход доступен по адресу {cabinetOrigin}.</p>
+      <div className="actions cabinet-form-actions">
+        <button type="button" onClick={close}>Остаться</button>
+        <button type="button" className="primary" onClick={() => location.assign(cabinetOrigin)}>Открыть кабинет</button>
+      </div>
+    </div>
+  </Modal>
   return <Modal title={emailHint ? 'Войдите снова' : 'Вход в Витрину'} close={close}>
     <form className="cabinet-form" onSubmit={event => { event.preventDefault(); void submit(!challenge) }}>
       {!challenge ? <>
@@ -112,13 +201,16 @@ export function Logout({ dirty, run, close }: {
 }
 
 type Listing = { projects: Card[]; nextCursor: string | null }
-const date = new Intl.DateTimeFormat('ru', { dateStyle: 'medium' })
+const date = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', year: 'numeric' })
 const plural = new Intl.PluralRules('ru')
 const quantity = (amount: number, labels: { one: string; few: string; many: string }) =>
   `${amount} ${labels[plural.select(amount) as keyof typeof labels] ?? labels.many}`
 const statusNames = { draft: 'Черновик', exported: 'Экспортирован', modified: 'Изменён после экспорта' }
 
-function PrivateThumbnail({ src, auth }: { src: string | null; auth: Credentials }) {
+const frameCountLabel = (count: number) => quantity(count, { one: 'кадр', few: 'кадра', many: 'кадров' })
+const actions = { rename: 'Переименовать', duplicate: 'Дублировать', delete: 'Удалить' } as const
+
+function PrivateThumbnail({ src, auth, count }: { src: string | null; auth: Credentials; count: number }) {
   const ref = useRef<HTMLDivElement>(null)
   const [blob, setBlob] = useState<Blob>()
   useEffect(() => {
@@ -132,13 +224,16 @@ function PrivateThumbnail({ src, auth }: { src: string | null; auth: Credentials
     observer.observe(ref.current!)
     return () => { observer.disconnect(); abort.abort(); setBlob(undefined) }
   }, [src, auth])
-  return <div className="cabinet-thumb" ref={ref}>{blob ? <BlobPicture blob={blob} /> :
-    <div className="cabinet-no-frame">{src ? '' : 'Нет кадров'}</div>}</div>
+  return <div className={`cabinet-thumb ${blob ? 'has-cover' : ''}`} ref={ref}>
+    {blob ? <BlobPicture blob={blob} /> : <div className="cabinet-no-frame">
+      {count === 0 ? <><CabinetIcon name="empty-frames" />Нет кадров</> : <span>Превью недоступно</span>}
+    </div>}
+  </div>
 }
 
-export function Projects({ auth, seed, open, create, catalog, transfer, onAuthError }: {
+export function Projects({ auth, seed, open, create, catalog, onAuthError }: {
   auth: Credentials; seed: number; open: (id: string) => Promise<void>; create: () => void;
-  catalog: () => void; transfer: () => void; onAuthError: (reason: unknown) => void
+  catalog: () => void; onAuthError: (reason: unknown) => void
 }) {
   const [list, setList] = useState<Listing>()
   const [problem, setProblem] = useState('')
@@ -174,37 +269,45 @@ export function Projects({ auth, seed, open, create, catalog, transfer, onAuthEr
     finally { if (!signal.aborted) setOpening('') }
   }
 
-  return <main className="shell public-page cabinet">
-    <div className="page-heading"><div><h1>Мои проекты</h1><p className="lede">Сохранённые серии для ваших приложений.</p></div>
-      <button onClick={transfer}>Перенести локальный черновик</button></div>
-    {problem && <div className="cabinet-blank" role="alert"><h2>Не удалось открыть кабинет</h2><p>{problem}</p>
-      <button onClick={() => setQuery(value => value + 1)}>Повторить</button></div>}
+  async function openCard(card: Card) {
+    if (opening || card.deletionPending) return
+    setOpening(card.projectId)
+    try { await open(card.projectId) } catch (error) { setProblem(errorText(error)); onAuthError(error) }
+    finally { setOpening('') }
+  }
+
+  return <main className="shell public-page cabinet cabinet-list">
+    <h1>Мои проекты</h1><p className="lede">Сохранённые серии для ваших приложений.</p>
+    {problem && (list ? <p className="alert" role="alert">{problem}</p> :
+      <div className="cabinet-blank" role="alert"><CabinetIcon name="load-error" /><h2>Не удалось загрузить проекты</h2>
+        <button className="primary" onClick={() => setQuery(value => value + 1)}><CabinetIcon name="retry" />Повторить</button></div>)}
     {!problem && !list && <div className="cabinet-blank" role="status">Загружаем проекты…</div>}
-    {list?.projects.length === 0 && <div className="cabinet-blank"><h2>У вас пока нет проектов</h2>
+    {list?.projects.length === 0 && <div className="cabinet-blank"><CabinetIcon name="empty-projects" /><h2>У вас пока нет проектов</h2>
       <p>Здесь появятся серии, которые вы сохраните для своих приложений.</p>
-      <div className="actions"><button className="primary" onClick={create}>Создать проект</button><button onClick={catalog}>Выбрать шаблон</button></div>
+      <div className="actions"><button className="primary" onClick={create}><CabinetIcon name="add" />Создать проект</button>
+        <button className="plain" onClick={catalog}>Выбрать шаблон <CabinetIcon name="arrow-right" /></button></div>
     </div>}
     {list && list.projects.length > 0 && <>
-      <p className="cabinet-count">{quantity(list.projects.length, { one: 'проект', few: 'проекта', many: 'проектов' })} <span>По дате изменения</span></p>
-      <div className="cabinet-grid">{list.projects.map(card => <article className={`cabinet-card ${card.template.id}`} key={card.projectId}>
-        <PrivateThumbnail src={card.thumbnailUrl} auth={auth} />
+      <div className="cabinet-count"><strong>{quantity(list.projects.length, { one: 'проект', few: 'проекта', many: 'проектов' })}</strong>
+        <span className="cabinet-sort">Сортировка <strong>По дате изменения <CabinetIcon name="sort-desc" /></strong></span></div>
+      <div className="cabinet-grid">{list.projects.map(card => <article
+        className={`cabinet-card ${card.template.id}${opening || card.deletionPending ? '' : ' openable'}`} key={card.projectId}
+        onClick={event => {
+          if (event.target instanceof Element && !event.target.closest('button, .project-menu')) void openCard(card)
+        }}>
+        <PrivateThumbnail key={card.thumbnailUrl ?? ''} src={card.thumbnailUrl} auth={auth} count={card.frameCount} />
         <div className="cabinet-card-text">
-          <h2>{card.projectName}</h2><p>{templateFor(card.template.id).name} · {quantity(card.frameCount, { one: 'кадр', few: 'кадра', many: 'кадров' })}</p>
+          <h2 title={card.projectName}>{card.projectName}</h2><p>{templateFor(card.template.id).name} · {frameCountLabel(card.frameCount)}</p>
           <div className="cabinet-card-info"><span className={`project-status ${card.status}`}>{card.deletionPending ? 'Удаляем…' : statusNames[card.status]}</span>
-            <time dateTime={card.updatedAt}>{date.format(new Date(card.updatedAt))}</time></div>
+            <time dateTime={card.updatedAt}>{date.format(new Date(card.updatedAt)).replace(/\sг\.$/, '')}</time></div>
           <div className="cabinet-card-info">
-            <button className="plain" disabled={Boolean(opening) || card.deletionPending} onClick={async () => {
-              setOpening(card.projectId)
-              try { await open(card.projectId) } catch (error) { setProblem(errorText(error)); onAuthError(error) }
-              finally { setOpening('') }
-            }}>{opening === card.projectId ? 'Открываем…' : card.frameCount < 3 ? 'Продолжить загрузку' : 'Открыть в редакторе'}</button>
-            {!card.deletionPending && <details className="project-menu">
-              <summary aria-label={`Действия проекта ${card.projectName}`}>···</summary>
-              <div>{(['rename', 'duplicate', 'delete'] as const).map((type, i) => <button key={type} onClick={event => {
-                event.currentTarget.closest('details')?.removeAttribute('open')
-                setAction({ type, card })
-              }}>{['Переименовать', 'Дублировать', 'Удалить'][i]}</button>)}</div>
-            </details>}
+            <button className="plain" disabled={Boolean(opening) || card.deletionPending} onClick={() => void openCard(card)}>
+              {opening === card.projectId ? 'Открываем…' : card.frameCount < 3 ? 'Продолжить загрузку' : 'Открыть в редакторе'}
+              <CabinetIcon name="arrow-right" /></button>
+            {!card.deletionPending && <CabinetMenu label={`Действия проекта ${card.projectName}`} summary={<CabinetIcon name="more" />}>
+              {(['rename', 'duplicate', 'delete'] as const).map(type => <button className={`project-action-${type}`} key={type}
+                onClick={() => setAction({ type, card })}><CabinetIcon name={type} />{actions[type]}</button>)}
+            </CabinetMenu>}
           </div>
         </div>
       </article>)}</div>
@@ -226,7 +329,7 @@ function ProjectAction({ type, card, auth, close, done, onAuthError }: {
   const key = useRef(crypto.randomUUID())
   const lifetime = useRef(new AbortController())
   useEffect(() => () => lifetime.current.abort(), [])
-  const title = { rename: 'Переименовать проект', duplicate: 'Дублировать проект', delete: 'Удалить проект?' }[type]
+  const title = { rename: 'Переименовать проект', duplicate: 'Дублировать проект', delete: `Удалить «${card.projectName}»?` }[type]
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     setBusy(true)
@@ -257,10 +360,11 @@ function ProjectAction({ type, card, auth, close, done, onAuthError }: {
       }
     } finally { if (!signal.aborted) setBusy(false) }
   }
-  return <Modal title={title} close={busy ? () => {} : close}>
+  return <Modal title={title} variant={`cabinet-${type}-dialog`} titleIcon={type === 'delete' ? 'delete-warning' : undefined} close={busy ? () => {} : close}>
     <form className="cabinet-form" onSubmit={submit}>
-      {type === 'delete' ? <p>Проект «{card.projectName}» исчезнет из кабинета. Исходники останутся доступны в проектах, которые их используют.</p> :
-        <label>Название проекта<input value={name} onChange={event => setName(event.target.value)} required maxLength={120} readOnly={submitted} /></label>}
+      {type === 'delete' ? <p>Проект исчезнет из кабинета. Исходники останутся доступны в проектах, которые их используют.</p> :
+        <>{type === 'duplicate' && <p>Копия сохранит оформление и исходные кадры проекта «{card.projectName}».</p>}
+          <label>Название проекта<input autoFocus value={name} onChange={event => setName(event.target.value)} required maxLength={120} readOnly={submitted} /></label></>}
       {problem && <p className="alert" role="alert">{problem}</p>}
       <div className="actions cabinet-form-actions"><button type="button" disabled={busy} onClick={close}>Отмена</button>
         <button className={type === 'delete' ? 'danger' : 'primary'} type="submit" disabled={busy}>
@@ -275,6 +379,7 @@ export function Transfer({ auth, close, open, onAuthError }: {
   auth: Credentials; close: () => void; open: (id: string) => Promise<void>; onAuthError: (error: unknown) => void
 }) {
   const [draft, setDraft] = useState<TransferData>()
+  const [pinnedPreview, setPinnedPreview] = useState<{ project: ImportPin['project']; sources: Awaited<ReturnType<typeof pinnedSources>> }>()
   const [existing, setExisting] = useState(false)
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
@@ -282,8 +387,14 @@ export function Transfer({ auth, close, open, onAuthError }: {
   const lifetime = useRef(new AbortController())
   useEffect(() => {
     const signal = lifetime.current.signal
-    void Promise.all([loadDraft(), readImport(auth.account.id)]).then(([draft, pin]) => {
-      if (!signal.aborted) { setDraft(draft); setExisting(Boolean(pin)) }
+    void Promise.all([loadDraft(), readImport(auth.account.id)]).then(async ([draft, pin]) => {
+      if (signal.aborted) return
+      setDraft(draft)
+      setExisting(Boolean(pin))
+      if (pin) {
+        const sources = await pinnedSources(pin)
+        if (!signal.aborted) setPinnedPreview({ project: pin.project, sources })
+      }
     }).catch(() => { if (!signal.aborted) setProblem('Не удалось открыть локальный черновик.') })
     return () => lifetime.current.abort()
   }, [auth.account.id])
@@ -321,22 +432,23 @@ export function Transfer({ auth, close, open, onAuthError }: {
       }
     } finally { if (!signal.aborted) setBusy(false) }
   }
-  const project = draft?.snapshot.project
+  const project = pinnedPreview?.project ?? draft?.snapshot.project
   const frame = project?.frames[0]
-  const source = frame && draft?.sources.get(frame.sourceId)
-  return <Modal title="Перенос локального черновика" close={busy ? () => {} : close}>
+  const source = frame && (pinnedPreview?.sources ?? draft?.sources)?.get(frame.sourceId)
+  return <Modal title="Найден локальный черновик" variant="cabinet-transfer-dialog" close={busy ? () => {} : close}>
     <div className="cabinet-form">
       {draft === undefined && !problem ? <p>Проверяем локальный черновик…</p> :
         !draft && !existing ? <p>В этом браузере нет локального черновика.</p> : <>
           <p>Исходники и оформление сохранятся в аккаунте <strong>{auth.account.email}</strong>. Черновик останется в браузере.</p>
-          {existing ? <p>Можно продолжить перенос ранее выбранного снимка.</p> : project && <div className="import-summary">
-            {frame && source && <FramePicture target={{ project, frame, source, index: 0 }} />}
+          {project ? <div className="import-summary">
+            {frame && source ? <FramePicture target={{ project, frame, source, index: 0 }} /> : <CabinetIcon name="empty-frames" />}
             <div><strong>{project.series.appName || 'Проект без названия'}</strong>
-              <p>{templateFor(project.template.id).name} · {project.frames.length} кадров</p></div>
-          </div>}
+              <p>{templateFor(project.template.id).name} · {frameCountLabel(project.frames.length)}</p></div>
+          </div> : existing && <p>Можно продолжить перенос ранее выбранного снимка.</p>}
         </>}
       {busy && <p role="status">{progress || 'Начинаем перенос…'}</p>}
-      {problem && <p className="alert" role="alert">{problem} Локальный черновик доступен.</p>}
+      {problem && <div className="alert import-error" role="alert"><CabinetIcon name="warning" />
+        <div><strong>Не удалось перенести</strong><p>{problem} Черновик доступен в этом браузере.</p></div></div>}
       <div className="actions cabinet-form-actions"><button onClick={close} disabled={busy}>Не сейчас</button>
         <button className="primary" disabled={busy || (!draft && !existing)} onClick={() => void move()}>
           {problem ? 'Повторить' : existing ? 'Продолжить перенос' : 'Сохранить в кабинете'}</button></div>

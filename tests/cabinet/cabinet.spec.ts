@@ -30,6 +30,13 @@ const signIn = async (page: Page) => {
   return email
 }
 
+async function createProject(page: Page, name = 'Проект без названия') {
+  await page.getByRole('button', { name: 'Создать проект' }).click()
+  const form = page.getByRole('main', { name: 'Новый проект' })
+  await form.getByLabel('Название проекта').fill(name)
+  await form.getByRole('button', { name: 'Создать проект' }).click()
+}
+
 async function zip(page: Page) {
   await page.getByRole('button', { name: 'Предпросмотр', exact: true }).click()
   await page.getByRole('button', { name: 'Экспорт', exact: true }).click()
@@ -38,18 +45,41 @@ async function zip(page: Page) {
   const data = unzipSync(await readFile((await (await pending).path())!))
   expect(Object.keys(data)).toEqual(['01-frame.png', '02-frame.png', '03-frame.png'])
   await page.getByRole('button', { name: 'Закрыть экспорт' }).click()
+  return data
 }
 
-test('тестовый вход, нулевая серия, ZIP, второе устройство, копия и удаление', async ({ browser, page }) => {
+test('тестовый вход подсказывает адрес localhost при открытии с 127.0.0.1', async ({ page, baseURL }) => {
+  test.skip(!process.env.VITRINA_CABINET_BASE_URL || !baseURL || new URL(baseURL).hostname !== 'localhost',
+    'Для обоих адресов нужен запущенный Docker Compose.')
+  const origin = new URL(baseURL!)
+  const alias = new URL(origin)
+  alias.hostname = '127.0.0.1'
+  await page.goto(alias.href)
+  await page.getByRole('button', { name: 'Войти', exact: true }).click()
+  const modal = page.getByRole('dialog', { name: 'Вход в Витрину' })
+  await expect(modal.getByRole('alert')).toHaveText(`Тестовый вход доступен по адресу ${origin.origin}.`)
+  await modal.getByRole('button', { name: 'Открыть кабинет' }).click()
+  await page.waitForURL(origin.href)
+  await signIn(page)
+})
+
+test('тестовый вход, нулевая серия, ZIP, второе устройство, копия и удаление', async ({ browser, page, baseURL }) => {
   await page.goto('/')
   await signIn(page)
-  await page.getByRole('button', { name: 'Создать проект' }).click()
+  await createProject(page)
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await page.getByRole('button', { name: 'Мои проекты' }).click()
   await expect(page.getByText('Нет кадров')).toBeVisible()
-  await page.getByRole('button', { name: 'Продолжить загрузку' }).click()
+  await page.getByRole('heading', { name: 'Проект без названия' }).click()
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
-  await page.locator('input[type=file]').setInputFiles(fixtures)
+  await page.locator('input[type=file]').setInputFiles(fixtures.slice(0, 2))
+  await expect(page.getByText('Принято 2 из 10')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Продолжить', exact: true })).toBeDisabled()
+  await page.getByRole('button', { name: 'Мои проекты' }).click()
+  await expect(page.getByText('Чистый фокус · 2 кадра')).toBeVisible()
+  await page.getByRole('button', { name: 'Продолжить загрузку' }).click()
+  await expect(page.getByText('Принято 2 из 10')).toBeVisible()
+  await page.locator('input[type=file]').setInputFiles(fixtures[2])
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
   await page.getByLabel('Заголовок кадра').fill('Версия для кабинета')
   await expect(page.getByText('Все изменения сохранены')).toBeVisible({ timeout: 20_000 })
@@ -68,13 +98,17 @@ test('тестовый вход, нулевая серия, ZIP, второе у
   await expect(page.getByText('Экспортирован', { exact: true })).toBeVisible()
   await expect(page.locator('.cabinet-thumb img')).toBeVisible()
   await evidence(page, 'projects')
+  await page.locator('.cabinet-thumb img').click()
+  await expect(page.getByLabel('Заголовок кадра')).toHaveValue('Версия для кабинета')
+  await page.getByRole('button', { name: 'Мои проекты' }).click()
 
-  const device = await browser.newContext({ storageState: await page.context().storageState(), baseURL: 'http://localhost:5180' })
+  const device = await browser.newContext({ storageState: await page.context().storageState(), baseURL })
   try {
     const remote = await device.newPage()
     await remote.goto('/')
     await expect(remote.getByRole('heading', { name: 'Мои проекты' })).toBeVisible()
     await remote.getByLabel('Действия проекта Проект без названия').click()
+    await expect(remote.getByRole('heading', { name: 'Мои проекты' })).toBeVisible()
     await remote.getByRole('button', { name: 'Дублировать' }).click()
     await remote.getByLabel('Название проекта').fill('Следующий релиз')
     await remote.getByRole('button', { name: 'Создать копию' }).click()
@@ -83,7 +117,7 @@ test('тестовый вход, нулевая серия, ZIP, второе у
     const original = remote.getByRole('article').filter({ hasText: 'Проект без названия' })
     await original.locator('summary').click()
     await original.getByRole('button', { name: 'Удалить' }).click()
-    await remote.getByRole('dialog', { name: 'Удалить проект?' }).getByRole('button', { name: 'Удалить' }).click()
+    await remote.getByRole('dialog', { name: 'Удалить «Проект без названия»?' }).getByRole('button', { name: 'Удалить' }).click()
     await expect(original).toHaveCount(0, { timeout: 10_000 })
     await copy.getByRole('button', { name: 'Открыть в редакторе' }).click()
     await expect(remote.getByLabel('Заголовок кадра')).toHaveValue('Версия для кабинета')
@@ -99,16 +133,18 @@ test('явный перенос гостевого черновика возоб
   await expect(page.getByText('Черновик сохранён')).toBeVisible()
   await page.getByRole('button', { name: 'Витрина, главная' }).click()
   await signIn(page)
-  let modal = page.getByRole('dialog', { name: 'Перенос локального черновика' })
+  let modal = page.getByRole('dialog', { name: 'Найден локальный черновик' })
   await modal.getByRole('button', { name: 'Не сейчас' }).click()
+  await page.locator('.account-menu summary').click()
   await page.getByRole('button', { name: 'Перенести локальный черновик' }).click()
   let uploads = 0
   await page.route('**/api/v1/uploads/*/content', route => ++uploads >= 2 ? route.abort('failed') : route.continue())
   await modal.getByRole('button', { name: 'Сохранить в кабинете' }).click()
-  await expect(modal.getByText(/Локальный черновик доступен/)).toBeVisible({ timeout: 20_000 })
+  await expect(modal.getByText(/Черновик доступен в этом браузере/)).toBeVisible({ timeout: 20_000 })
+  await expect(modal.locator('.import-summary canvas')).toBeVisible()
   await page.unroute('**/api/v1/uploads/*/content')
   await page.reload()
-  modal = page.getByRole('dialog', { name: 'Перенос локального черновика' })
+  modal = page.getByRole('dialog', { name: 'Найден локальный черновик' })
   await modal.getByRole('button', { name: 'Продолжить перенос' }).click()
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText('Принято 1 из 10')).toBeVisible()
@@ -121,15 +157,139 @@ test('явный перенос гостевого черновика возоб
   await expect(page.getByText('Принято 1 из 10')).toBeVisible()
 })
 
-test('конфликт двух открытых редакторов, правки проигравшего сохраняются копией', async ({ browser, page }) => {
+test('логотип, название проекта, шаблон и палитры серии сохраняются', async ({ page }) => {
   await page.goto('/')
   await signIn(page)
+  const profile = page.locator('.account-menu')
+  await profile.locator('summary').click()
+  await expect(profile.getByRole('button', { name: 'Выйти' })).toBeVisible()
+  await expect(profile.getByRole('button', { name: 'Шаблоны', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Новый проект' }).click()
+  await expect(page.getByRole('heading', { name: 'Новый проект' })).toBeVisible()
+  await page.getByRole('button', { name: 'Витрина, главная' }).click()
+  const tab = page.locator('.nav').getByRole('button', { name: 'Мои проекты' })
+  await expect(tab).toHaveAttribute('aria-current', 'page')
+  expect(await tab.evaluate(element => getComputedStyle(element, '::after').width))
+    .toBe(await tab.evaluate(element => getComputedStyle(element).width))
+  await page.getByRole('button', { name: 'Новый проект' }).click()
+  const setup = page.getByRole('main', { name: 'Новый проект' })
+  await expect(setup.getByRole('button', { name: 'Создать проект' })).toBeDisabled()
+  await expect(setup.getByRole('radio', { name: 'Чистый фокус' })).toBeChecked()
+  await expect(setup.getByRole('radio')).toHaveCount(5)
+  await setup.getByLabel('Название проекта').fill('Первый релиз')
+  await setup.getByRole('radio', { name: 'Чистый фокус' }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(setup.getByRole('radio', { name: 'Сдвиг' })).toBeChecked()
+  await setup.getByRole('button', { name: 'Создать проект' }).click()
+  await expect(page.getByText('Сдвиг', { exact: true })).toBeVisible()
+  await page.locator('input[type=file]').setInputFiles(fixtures)
+  await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
+  await page.getByLabel('Заголовок кадра').fill('Новый релиз')
+  await page.getByLabel('Палитра цвета серии').fill('#050505')
+  await page.getByLabel('Цвет текста', { exact: true }).fill('#ff00ff')
+  await expect(page.getByText('Все изменения сохранены')).toBeVisible({ timeout: 20_000 })
+  const images = await zip(page)
+  const hasTextColor = await page.evaluate(async bytes => {
+    const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }))
+    const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!
+    ctx.drawImage(bitmap, 0, 0)
+    bitmap.close()
+    const pixels = ctx.getImageData(80, 252, 950, 200).data
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i] === 255 && pixels[i + 1] === 0 && pixels[i + 2] === 255) return true
+    }
+    return false
+  }, [...images['01-frame.png']])
+  expect(hasTextColor).toBe(true)
+  await page.locator('.steps').getByRole('button', { name: /Редактор/ }).click()
+  await page.getByRole('button', { name: 'Переименовать проект' }).click()
+  const rename = page.getByRole('dialog', { name: 'Переименовать проект' })
+  await rename.getByLabel('Название проекта').fill('Второй релиз')
+  await rename.getByRole('button', { name: 'Сохранить', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Второй релиз' })).toBeVisible()
+  await page.getByRole('button', { name: 'Витрина, главная' }).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Второй релиз' })).toBeVisible()
+  await expect(page.getByText('Экспортирован', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Открыть в редакторе' }).click()
+  await expect(page.getByLabel('Палитра цвета серии')).toHaveValue('#050505')
+  await expect(page.getByLabel('Цвет текста', { exact: true })).toHaveValue('#ff00ff')
+})
+
+test('атомарное создание из примерки, подгонка на втором устройстве и защита схемы', async ({ browser, page, baseURL }) => {
+  await page.goto('/')
+  await signIn(page)
+  await page.getByRole('button', { name: 'Выбрать шаблон' }).click()
+  await page.getByLabel('Скриншоты для примерки').setInputFiles(fixtures)
+  await expect(page.getByText('Загружено · 3 из 10')).toBeVisible()
+  await page.locator('.template-card:has(.template-art.title-bottom)').getByRole('button', { name: 'Открыть в редакторе' }).click()
+  await expect(page.getByRole('radio', { name: 'Заголовок снизу' })).toBeChecked()
+  await page.getByLabel('Название проекта').fill('Из примерки')
+  const identity = await (await page.request.get('/api/v1/session')).json()
+  const headers = { 'X-Vitrina-Account': identity.account.id, 'X-CSRF-Token': identity.csrf,
+    Origin: new URL(baseURL!).origin, 'X-Vitrina-Snapshot-Schema': '2' }
+  const keys: string[] = []
+  await page.route('**/api/v1/project-creations/*/commit', async route => {
+    keys.push(route.request().headers()['idempotency-key'])
+    if (keys.length > 1) return route.continue()
+    const listing = await page.request.get('/api/v1/projects', { headers })
+    expect((await listing.json()).projects).toHaveLength(0)
+    const result = await route.fetch()
+    expect(result.status()).toBe(201)
+    await route.abort('failed')
+  })
   await page.getByRole('button', { name: 'Создать проект' }).click()
+  await expect(page.getByRole('heading', { name: 'Из примерки' })).toBeVisible({ timeout: 30_000 })
+  expect(keys.length).toBe(2)
+  expect(keys[0]).toBe(keys[1])
+  await page.getByRole('button', { name: 'Подогнать скриншот' }).click()
+  const fit = page.getByRole('dialog', { name: 'Подгонка скриншота' })
+  await fit.getByLabel('Масштаб', { exact: true }).press('End')
+  await fit.getByRole('button', { name: 'Применить', exact: true }).click()
+  await expect(page.getByText('Все изменения сохранены')).toBeVisible({ timeout: 20_000 })
+  const listing = await (await page.request.get('/api/v1/projects', { headers })).json()
+  expect(listing.projects).toHaveLength(1)
+  const id = listing.projects[0].projectId
+  const route = `/api/v1/projects/${id}`
+  const legacyRead = await page.request.get(route, { headers: { 'X-Vitrina-Account': headers['X-Vitrina-Account'] } })
+  expect(legacyRead.status()).toBe(409)
+  expect((await legacyRead.json()).code).toBe('ClientUpgradeRequired')
+  const current = await (await page.request.get(route, { headers })).json()
+  expect(current.snapshot.frames[0].fit.placements['title-bottom@1'].zoom).toBe(3)
+
+  const remote = await browser.newContext({ baseURL, storageState: await page.context().storageState() })
+  try {
+    const other = await remote.newPage()
+    await other.goto('/')
+    await other.getByRole('button', { name: 'Открыть в редакторе' }).click()
+    await other.getByRole('button', { name: 'Изменить подгонку' }).click()
+    const dialog = other.getByRole('dialog', { name: 'Подгонка скриншота' })
+    await expect(dialog.getByLabel('Масштаб', { exact: true })).toHaveValue('3')
+    await dialog.getByRole('button', { name: 'Отмена' }).click()
+    await other.getByRole('button', { name: 'Сменить шаблон' }).click()
+    await other.getByLabel('Выбранный шаблон').selectOption('clean')
+    await other.getByRole('button', { name: 'Применить шаблон' }).click()
+    await expect(other.getByText('Все изменения сохранены')).toBeVisible({ timeout: 20_000 })
+    const clean = await (await page.request.get(route, { headers })).json()
+    const v1 = { ...clean.snapshot, schemaVersion: 1,
+      frames: clean.snapshot.frames.map(({ fit, ...frame }: Record<string, unknown>) => frame) }
+    const oldWrite = await page.request.put(route + '/head', { data: v1,
+      headers: { ...headers, 'If-Match': `"${clean.revision}"`, 'Idempotency-Key': randomUUID() } })
+    expect(oldWrite.status()).toBe(409)
+    expect((await oldWrite.json()).code).toBe('ClientUpgradeRequired')
+    await zip(other)
+  } finally { await remote.close() }
+})
+
+test('конфликт двух открытых редакторов, правки проигравшего сохраняются копией', async ({ browser, page, baseURL }) => {
+  await page.goto('/')
+  await signIn(page)
+  await createProject(page)
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await page.locator('input[type=file]').setInputFiles(fixtures)
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
   await expect(page.getByText('Все изменения сохранены')).toBeVisible({ timeout: 20_000 })
-  const device = await browser.newContext({ storageState: await page.context().storageState(), baseURL: 'http://localhost:5180' })
+  const device = await browser.newContext({ storageState: await page.context().storageState(), baseURL })
   try {
     const remote = await device.newPage()
     await remote.goto('/')
@@ -151,9 +311,10 @@ test('конфликт двух открытых редакторов, прав�
 })
 
 test('редактор скрывается при отзыве сессии и повторяет подтверждённую запись после входа', async ({ page }) => {
+  test.skip(Boolean(process.env.VITRINA_CABINET_BASE_URL), 'Управление временем кода требует отдельного тестового PostgreSQL.')
   await page.goto('/')
   const email = await signIn(page)
-  await page.getByRole('button', { name: 'Создать проект' }).click()
+  await createProject(page)
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await page.locator('input[type=file]').setInputFiles(fixtures)
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
@@ -222,7 +383,7 @@ if (profileRuns > 0) {
       const saved = () => expect(page.getByText('Все изменения сохранены')).toBeVisible({ timeout: 125_000 })
       for (let iteration = 0; iteration < profileRuns; iteration++) {
         const newFiles = Array.from({ length: 10 }, (_, i) => fixture(`измерение-${i + 1}.png`))
-        await page.getByRole('button', { name: 'Создать проект' }).click()
+        await createProject(page)
         await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
         let start = performance.now()
         await page.locator('input[type=file]').setInputFiles(newFiles)
@@ -245,7 +406,7 @@ if (profileRuns > 0) {
         await page.getByRole('button', { name: 'Мои проекты' }).click()
         await page.getByLabel('Действия проекта Проект без названия').click()
         await page.getByRole('button', { name: 'Удалить' }).click()
-        await page.getByRole('dialog', { name: 'Удалить проект?' }).getByRole('button', { name: 'Удалить' }).click()
+        await page.getByRole('dialog', { name: /Удалить «/ }).getByRole('button', { name: 'Удалить' }).click()
         await expect(page.getByText('У вас пока нет проектов')).toBeVisible()
       }
       const p95 = (values: number[]) => [...values].sort((a, b) => a - b)[Math.ceil(values.length * .95) - 1]

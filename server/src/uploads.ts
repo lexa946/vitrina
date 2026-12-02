@@ -30,6 +30,7 @@ async function assertScope(db: PoolClient, owner: string, input: Upload) {
     project: 'SELECT 1 FROM cabinet_projects WHERE owner_id=$1 AND id=$2 AND deleted_at IS NULL AND pending_delete IS NULL',
     'draft-import': 'SELECT 1 FROM cabinet_draft_imports WHERE owner_id=$1 AND id=$2 AND result_project_id IS NULL',
     'project-fork': 'SELECT 1 FROM cabinet_project_forks WHERE owner_id=$1 AND id=$2 AND result_project_id IS NULL',
+    'project-creation': 'SELECT 1 FROM cabinet_project_creations WHERE owner_id=$1 AND id=$2 AND result_project_id IS NULL',
   }[input.scopeKind]
   if (!(await db.query(sql, [owner, input.scopeId])).rowCount) notFound()
 }

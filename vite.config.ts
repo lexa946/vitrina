@@ -4,7 +4,7 @@ export default defineConfig({
   build: { assetsInlineLimit: 0 },
   server: process.env.VITE_CABINET_TEST === '1' ? {
     host: 'localhost', port: 5180, strictPort: true,
-    proxy: { '/api/v1': { target: 'http://127.0.0.1:5181' } },
+    proxy: { '/api/v1': { target: process.env.CABINET_PROXY_TARGET ?? 'http://127.0.0.1:5181' } },
   } : undefined,
   preview: {
     headers: {

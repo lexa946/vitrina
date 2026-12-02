@@ -24,7 +24,7 @@ async function waitForPictures(locator: Locator, count: number) {
 async function useTemplate(page: Page, title: string) {
   await page.goto('/')
   await page.getByRole('button', { name: 'Выбрать шаблон' }).click()
-  await waitForPictures(page.locator('.template-art canvas'), 9)
+  await waitForPictures(page.locator('.template-art canvas'), 15)
   await screenshot(page, 'catalog')
   await page.getByRole('article').filter({ has: page.getByRole('heading', { name: title }) }).getByRole('button').click()
   await waitForPictures(page.locator('.template-board canvas'), 5)

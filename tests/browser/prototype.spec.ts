@@ -55,9 +55,58 @@ test('A: образец в редакторе, ленте и PNG', async ({ page
   }
 })
 
+test('лента телефона листается мышью, касанием и с клавиатуры', async ({ page }) => {
+  await page.goto('/#prototype')
+  await page.getByRole('button', { name: 'Предпросмотр', exact: true }).last().click()
+  const rail = page.locator('.phone-rail')
+  const thumbnail = (frame: string) => page.getByRole('button', { name: `Показать кадр ${frame}` })
+  const aligned = (index: number) => expect.poll(() => rail.evaluate((node, i) =>
+    Math.abs(node.scrollLeft - (node.children[i] as HTMLElement).offsetLeft), index)).toBeLessThan(2)
+  await expect(rail).toBeVisible()
+  const box = (await rail.boundingBox())!
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x - 70, y, { steps: 6 })
+  expect(await rail.evaluate(node => node.scrollLeft)).toBeGreaterThan(30)
+  await page.mouse.up()
+  await expect(thumbnail('02')).toHaveAttribute('aria-current', 'true')
+  await aligned(1)
+
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 70, y, { steps: 6 })
+  await page.mouse.up()
+  await expect(thumbnail('01')).toHaveAttribute('aria-current', 'true')
+  await aligned(0)
+
+  await rail.press('End')
+  await expect(thumbnail('05')).toHaveAttribute('aria-current', 'true')
+  await aligned(4)
+  await rail.press('Home')
+  await aligned(0)
+  await thumbnail('05').click()
+  await expect(thumbnail('05')).toHaveAttribute('aria-current', 'true')
+  await aligned(4)
+  await rail.press('Home')
+  await aligned(0)
+
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x + 80, y }] })
+  for (const distance of [25, 55, 100, 145]) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 80 - distance, y }] })
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect(thumbnail('01')).not.toHaveAttribute('aria-current', 'true')
+  await cdp.detach()
+})
+
 test('A: дополнительные строки, замена глифа и переполнение', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Загрузить скриншоты' }).click()
+  await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await page.locator('input[type=file]').setInputFiles([
     '01-today', '02-calendar', '03-projects', '04-focus', '05-progress',
   ].map(name => path.resolve(`assets/punkt-screens/${name}.png`)))

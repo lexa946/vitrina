@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { createHash } from 'node:crypto'
-import { readFile, readdir } from 'node:fs/promises'
+import { mkdir, readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { unzipSync } from 'fflate'
 import { inspectImage } from '../../src/images'
@@ -279,6 +279,11 @@ test('B/D: проблемная строка блокирует ZIP и возв�
   await expect(failed).toContainText('02-frame.png')
   await expect(failed.locator('td').last()).toHaveAttribute('title', '3000001 байт')
   await expect(downloadButton(page)).toBeDisabled()
+  const evidence = process.env.VITRINA_EDITOR_EVIDENCE
+  if (evidence) {
+    await mkdir(evidence, { recursive: true })
+    await page.screenshot({ path: path.join(evidence, '18-export-blocked.png') })
+  }
   await failed.getByRole('button', { name: 'Перейти к кадру' }).click()
   await expect(page.locator('.source-name')).toHaveText('01-today.png')
   await preview(page)

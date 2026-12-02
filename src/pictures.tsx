@@ -29,8 +29,8 @@ export function SourcePicture({ source, onReady }: { source: Source; onReady?: (
   return <canvas ref={ref} aria-label={source.name} />
 }
 
-export function FramePicture({ target, primary = false, onWarnings }: {
-  target: RenderTarget; primary?: boolean; onWarnings?: (warnings: string[]) => void
+export function FramePicture({ target, primary = false, width = primary ? 1080 : 270, priority = primary ? 4 : 0, onWarnings }: {
+  target: RenderTarget; primary?: boolean; width?: number; priority?: number; onWarnings?: (warnings: string[]) => void
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const callback = useRef(onWarnings)
@@ -39,11 +39,12 @@ export function FramePicture({ target, primary = false, onWarnings }: {
   const [attempt, setAttempt] = useState(0)
   const { project, frame, source, index } = target
   const { template, series, frames } = project
-  const { appName, gradientOverride } = series
+  const { appName, gradientOverride, textColor } = series
   useEffect(() => {
     const controller = new AbortController()
     setError('')
-    void work('render', { target, width: primary ? 1080 : 270 }, controller.signal, primary ? 4 : 0)
+    if (ref.current) ref.current.width = ref.current.width
+    void work('render', { target, width }, controller.signal, priority)
       .then(({ bitmap, warnings }) => {
         if (ref.current && !controller.signal.aborted) {
           draw(ref.current, bitmap)
@@ -53,7 +54,7 @@ export function FramePicture({ target, primary = false, onWarnings }: {
         if (!controller.signal.aborted) setError(messageFor(failure))
       })
     return () => controller.abort()
-  }, [appName, gradientOverride, frames.length, template, frame, source, index, primary, attempt])
+  }, [appName, gradientOverride, textColor, frames.length, template, frame, source, index, priority, width, attempt])
   return <>
     <canvas className="frame-picture" ref={ref} width={270} height={480} aria-label={frame.title || `Кадр ${index + 1}`} hidden={Boolean(error)} />
     {error && <span className="render-error">{error}

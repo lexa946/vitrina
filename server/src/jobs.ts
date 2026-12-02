@@ -72,6 +72,7 @@ async function collect(pool: Pool, client: S3Client, bucket: string) {
     if (!rowCount) break
   }
   await pool.query("DELETE FROM cabinet_operations WHERE status<>202 AND created_at<now()-interval '30 days'")
+  await pool.query("DELETE FROM cabinet_project_creations WHERE created_at<now()-interval '30 days'")
   await pool.query("DELETE FROM cabinet_login_challenges WHERE created_at<now()-interval '1 day'")
   const assets = await transaction(pool, async db => {
     const { rows } = await db.query<{ id: string; attempt_id: string; object_key: string }>(`

@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
 import { validCrop } from '../../src/crop'
+import { frameComposition, thumbnailComposition, validFitRect, type Frame } from '../../src/model'
+import { isLegacyTemplate } from '../../src/template-registry'
 import { CabinetError, conflict, invalid, notFound, uuid, type Kind, type Snapshot } from './contracts'
 import { canonical } from './operations'
 
@@ -17,7 +19,7 @@ type File = {
   id: string; kind: Kind; mime: 'image/png' | 'image/jpeg'; bytes: number; raw_width: number; raw_height: number;
   width: number; height: number; object_key: string; sha256: string
 }
-type Scope = { kind: 'project' | 'draft-import' | 'project-fork'; id: string }
+type Scope = { kind: 'project' | 'draft-import' | 'project-fork' | 'project-creation'; id: string }
 
 const fileUrl = (id: string, revision: number, asset: string) =>
   `/api/v1/projects/${id}/revisions/${revision}/files/${asset}`
@@ -124,9 +126,10 @@ async function checkFiles(db: PoolClient, owner: string, snapshot: Snapshot, sco
   if (rows.length !== ids.length) return conflict('AssetsNotReady')
   const files = new Map(rows.map(row => [row.id, row]))
   if (snapshot.thumbnailAssetId && files.get(snapshot.thumbnailAssetId)?.kind !== 'thumbnail') invalid()
-  for (const frame of snapshot.frames) {
+  for (const frame of snapshot.frames as Frame[]) {
     const file = files.get(frame.sourceId)
-    if (!file || file.kind !== 'source' || (frame.detail && !validCrop(frame.detail.rect, file))) invalid()
+    if (!file || file.kind !== 'source' || (frame.detail && !validCrop(frame.detail.rect, file))) return invalid()
+    if (frame.fit?.rect && !validFitRect(frame.fit.rect, file)) invalid('InvalidFit')
   }
 }
 
@@ -167,19 +170,21 @@ export async function publishNew(db: PoolClient, owner: string, snapshot: Snapsh
 
 export async function createProject(db: PoolClient, owner: string, input: Pick<Snapshot, 'projectName' | 'template'>) {
   return publishNew(db, owner, {
-    ...input, schemaVersion: 1, frames: [], thumbnailAssetId: null,
+    ...input, schemaVersion: isLegacyTemplate(input.template.id) ? 1 : 2, frames: [], thumbnailAssetId: null,
     series: { appName: '', exportFormat: 'png', gradientOverride: null },
   }, { kind: 'project', id: randomUUID() })
 }
 
-const renderMetadata = ({ template, frames, series }: Snapshot) => ({ template, frames, series })
+const renderMetadata = ({ template, frames, series }: Snapshot) =>
+  ({ template, frames: frames.map(frame => frameComposition(frame, template.id)), series })
 
 export async function publishHead(
   db: PoolClient, owner: string, row: ProjectRow, proposed: Snapshot,
 ) {
   const changedRender = canonical(renderMetadata(row.snapshot)) !== canonical(renderMetadata(proposed))
-  const snapshot = changedRender ? proposed : { ...proposed, thumbnailAssetId: row.snapshot.thumbnailAssetId }
-  if (!changedRender && snapshot.projectName === row.snapshot.projectName) return mapHead(row)
+  const changedThumbnail = canonical(thumbnailComposition(row.snapshot) ?? null) !== canonical(thumbnailComposition(proposed) ?? null)
+  const snapshot = changedThumbnail ? proposed : { ...proposed, thumbnailAssetId: row.snapshot.thumbnailAssetId }
+  if (canonical(snapshot) === canonical(row.snapshot)) return mapHead(row)
   await checkFiles(db, owner, snapshot, { kind: 'project', id: row.id }, row.id)
   await checkQuota(db, owner, snapshot, row.id)
   const revision = row.head_revision + 1

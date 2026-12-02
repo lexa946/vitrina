@@ -3,11 +3,12 @@ import { decodeSource, validateOutput } from './images'
 import { clearSource, loadFonts, rasterize, releaseRenderer, sourceBitmap, thumbnail, type RenderTarget } from './render'
 import type { Format, Source } from './model'
 
-export type Encoded = { blob: Blob | null; bytes: number; issue: string | null; thumb: Blob }
+export type Encoded = { blob: Blob | null; bytes: number; issue: string | null; thumb: Blob; warnings?: string[] }
 export type Tasks = {
   probe: { input: null; output: null }
   import: { input: { file: File; draftId: string }; output: Source }
   source: { input: Source; output: ImageBitmap }
+  hash: { input: Blob; output: string }
   render: { input: { target: RenderTarget; width: number }; output: { bitmap: ImageBitmap; warnings: string[] } }
   encode: { input: { target: RenderTarget; format: Format }; output: Encoded }
   projectThumb: { input: RenderTarget; output: Blob }
@@ -42,20 +43,29 @@ const handlers: { [K in TaskName]: (input: Tasks[K]['input'], check: () => void)
     const bitmap = await sourceBitmap(source)
     return thumbnail(bitmap, Math.min(216, Math.max(1, Math.floor(384 * bitmap.width / bitmap.height))))
   },
+  async hash(blob) {
+    const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))
+    return Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('')
+  },
   async render({ target, width }) {
     const { canvas, warnings } = await rasterize(target)
     return { bitmap: width === canvas.width ? await createImageBitmap(canvas) : thumbnail(canvas, width), warnings }
   },
   async encode({ target, format }, check) {
-    const { canvas } = await rasterize(target)
+    const { canvas, warnings } = await rasterize(target)
     check()
     const blob = await canvas.convertToBlob(format === 'png'
-      ? { type: 'image/png' } : { type: 'image/jpeg', quality: 0.92 })
+      ? { type: 'image/png' } : { type: 'image/jpeg', quality: 0.92 }).catch(() => { throw Error('ExportEncodeFailed') })
     check()
     const issue = await validateOutput(blob, format)
+    if (!issue) {
+      const verified = await createImageBitmap(blob).catch(() => { throw Error('ExportEncodeFailed') })
+      verified.close()
+      check()
+    }
     const small = new OffscreenCanvas(72, 128)
     small.getContext('2d')!.drawImage(canvas, 0, 0, 72, 128)
-    return { blob: issue ? null : blob, bytes: blob.size, issue, thumb: await small.convertToBlob() }
+    return { blob: issue ? null : blob, bytes: blob.size, issue, thumb: await small.convertToBlob(), warnings }
   },
   async projectThumb(target, check) {
     const { canvas } = await rasterize(target)
@@ -107,7 +117,7 @@ worker.onmessage = async ({ data }: MessageEvent<Request | { cancel: number }>) 
     const run = handlers[task] as (input: Request['input'], check: () => void) => Promise<Tasks[TaskName]['output']>
     const output = await run(input, check)
     const bitmap = output instanceof ImageBitmap ? output :
-      output && 'bitmap' in output ? output.bitmap : null
+      output && typeof output === 'object' && 'bitmap' in output ? output.bitmap : null
     if (cancelled.has(id)) {
       bitmap?.close()
       check()

@@ -63,6 +63,28 @@ describe('Модель', () => {
     expect(undoRedo(undo, 'future').project).toEqual(formatted)
   })
 
+  it('переносит обрезку исходника между сценами, хранит размещение и очищает его при замене', () => {
+    const rect = { x: .125, y: .25, width: .5, height: .4 }
+    const placement = { zoom: 2, offsetX: .25, offsetY: -.3 }
+    for (const [width, height] of [[1080, 1920], [2000, 2000], [2200, 1100], [1920, 1080]]) {
+      const current = { ...source('a'), width, height }
+      const original = apply(project(), { type: 'text', id: 'a', field: 'title', value: 'Сохраняется' })
+      const fitted = apply(original, { type: 'fit', template: 'clean', id: 'a', source: current, value: { rect, placement } })
+      const first = compose(fitted.template, fitted.frames[0], current, fitted.series, 0, 3)
+      expect(first.sourceRect).toEqual({ x: width / 8, y: height / 4, width: width / 2, height: height * .4 })
+      expect(first.image.width).toBeCloseTo(contain(first.box, width * .5, height * .4).width * 2)
+      for (const id of ['offset', 'detail', 'frameless', 'title-bottom'] as const) {
+        const switched = apply(fitted, { type: 'template', id, base: fitted })
+        const scene = compose(switched.template, switched.frames[0], current, switched.series, 0, 3)
+        expect(switched.frames).toBe(fitted.frames)
+        expect(scene.sourceRect).toEqual(first.sourceRect)
+        expect(scene.image).toEqual(contain(scene.box, width * .5, height * .4))
+        expect(undoRedo({ project: switched, past: [fitted], future: [] }, 'past').project).toEqual(fitted)
+      }
+      expect(apply(fitted, { type: 'replace', id: 'a', source: source('new') }).frames[0].fit).toBeUndefined()
+    }
+  })
+
   it('ограничивает число снимков и вес Blob истории без учёта текущей серии', () => {
     const active = project()
     const past: Project[] = Array.from({ length: 22 }, () => active)
@@ -146,6 +168,6 @@ describe('Границы файлов B', () => {
   it('принимает ровно 3 000 000 байт и отклоняет следующий байт', async () => {
     await expect(validateOutput(png(3_000_000), 'png')).resolves.toBeNull()
     await expect(validateOutput(png(3_000_001), 'png')).resolves.toBe('OverLimit')
-    await expect(validateOutput(png(3_000_000), 'jpg')).resolves.toBe('InvalidOutput')
+    await expect(validateOutput(png(3_000_000), 'jpg')).resolves.toBe('WRONG_FORMAT')
   })
 })

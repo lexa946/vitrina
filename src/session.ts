@@ -127,7 +127,7 @@ async function lock() {
   }
 }
 
-export async function start(template: TemplateId) {
+export async function start(template: TemplateId, accepted: readonly Source[] = []) {
   if (state.busy || state.importing || exiting) return false
   const hadLock = Boolean(release)
   update({ busy: true })
@@ -138,14 +138,18 @@ export async function start(template: TemplateId) {
     const head = await readHead()
     if ((head || changesPending()) &&
       !window.confirm('Начать новый проект? Сохранённый черновик будет заменён после записи первого файла.')) return false
-    expected = head
+    const blank = newProject(template)
+    const files = accepted.map(source => ({ ...source, draftId: blank.id }))
+    const snapshot = { project: apply(blank, { type: 'add', sources: files }), past: [], future: [] }
+    const sources = new Map(files.map(source => [source.id, source]))
+    expected = files.length ? await commitDraft(head, snapshot, sources) : head
     revision = savedRevision = 0
     group = null
     writeConflict = false
     updateUnload()
     update({
-      snapshot: { project: newProject(template), past: [], future: [] }, sources: new Map(),
-      status: 'idle', storageError: '', rejected: [], notice: '', available: Boolean(head),
+      snapshot, sources,
+      status: files.length ? 'saved' : 'idle', storageError: '', rejected: [], notice: '', available: Boolean(expected),
     })
     started = true
     return true

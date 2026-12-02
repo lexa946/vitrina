@@ -1,0 +1,143 @@
+{
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "unit": "px",
+    "origin": "top-left"
+  },
+  "fonts": {
+    "title": "Segoe UI",
+    "brand": "Segoe UI",
+    "index": "Consolas",
+    "indexSize": 40,
+    "indexWeight": 400
+  },
+  "layerOrder": [
+    "background",
+    "decor",
+    "screenshot",
+    "headline",
+    "metadata"
+  ],
+  "titleOverflow": {
+    "wordWrap": true,
+    "allowManualLineBreak": true,
+    "maxLines": 2,
+    "fit": "reduce-font-to-minimum",
+    "atMinimum": "mark-overflow-as-warning",
+    "ellipsis": false
+  },
+  "demo": {
+    "app": "Пункт",
+    "screens": [
+      "../punkt-screens/01-today.png",
+      "../punkt-screens/02-calendar.png",
+      "../punkt-screens/03-projects.png",
+      "../punkt-screens/04-focus.png",
+      "../punkt-screens/05-progress.png"
+    ],
+    "titles": [
+      "День под\nконтролем",
+      "Планы как\nна ладони",
+      "Все проекты",
+      "Время для\nфокуса",
+      "Ваш прогресс"
+    ]
+  },
+  "templates": [
+    {
+      "id": "frameless",
+      "name": "Экран без рамки",
+      "cssGradient": "linear-gradient(154deg, #F4FBDF 14%, #D4EBAD 65%, #A7D5A5 100%)",
+      "screen": {
+        "x": 124,
+        "y": 408,
+        "width": 832,
+        "height": 1479.111,
+        "cornerRadius": 28,
+        "deviceFrame": false,
+        "shadow": {
+          "x": 0,
+          "y": 32,
+          "blur": 92,
+          "color": "#25422A26"
+        }
+      },
+      "title": {
+        "x": 80,
+        "y": 136,
+        "width": 920,
+        "height": 248,
+        "align": "left",
+        "verticalAlign": "top",
+        "fontSize": 124,
+        "minFontSize": 100,
+        "fontWeight": 800,
+        "lineHeight": 1,
+        "letterSpacingEm": -0.055,
+        "color": "#1B3C2B",
+        "maxLines": 2
+      },
+      "meta": {
+        "x": 80,
+        "y": 48,
+        "width": 920,
+        "fontSize": 40,
+        "brandWeight": 800,
+        "color": "#1B3C2B",
+        "indexColor": "#385D45"
+      },
+      "layers": {
+        "background": "frameless/background.png",
+        "decor": "frameless/decor.png"
+      }
+    },
+    {
+      "id": "title-bottom",
+      "name": "Заголовок снизу",
+      "cssGradient": "linear-gradient(161deg, #F6D4AF 3%, #E49C87 47%, #BD6F79 100%)",
+      "screen": {
+        "x": 192,
+        "y": 80,
+        "width": 696,
+        "height": 1237.333,
+        "cornerRadius": 44,
+        "deviceFrame": false,
+        "shadow": {
+          "x": 0,
+          "y": 32,
+          "blur": 88,
+          "color": "#44223065"
+        }
+      },
+      "title": {
+        "x": 80,
+        "y": 1460,
+        "width": 920,
+        "height": 280,
+        "align": "left",
+        "verticalAlign": "center",
+        "fontSize": 140,
+        "minFontSize": 112,
+        "fontWeight": 800,
+        "lineHeight": 0.98,
+        "letterSpacingEm": -0.055,
+        "color": "#FFF3EC",
+        "maxLines": 2
+      },
+      "meta": {
+        "x": 80,
+        "y": 1800,
+        "width": 920,
+        "fontSize": 44,
+        "brandWeight": 800,
+        "color": "#FFF3EC",
+        "indexColor": "#FFE1D4"
+      },
+      "layers": {
+        "background": "title-bottom/background.png",
+        "decor": "title-bottom/decor.png"
+      }
+    }
+  ]
+}

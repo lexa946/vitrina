@@ -4,9 +4,24 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
+FROM node:22-bookworm-slim AS cabinet-api
+WORKDIR /app/server
+COPY server/package.json server/package-lock.json ./
+RUN npm ci
+COPY package.json /app/package.json
+COPY src/ /app/src/
+COPY assets/templates/render-v1.json /app/assets/templates/render-v1.json
+COPY server/tsconfig.json ./
+COPY server/src/ ./src/
+COPY server/migrations/ ./migrations/
+CMD ["npm", "run", "probe"]
+
 FROM development AS build
+ARG VITE_EDITOR_V2_WRITE=1
+ENV VITE_EDITOR_V2_WRITE=$VITE_EDITOR_V2_WRITE
 COPY index.html tsconfig.json vite.config.ts ./
 COPY assets/ ./assets/
+COPY cabinet-handoff/ui/ ./cabinet-handoff/ui/
 COPY public/ ./public/
 COPY scripts/ ./scripts/
 COPY src/ ./src/

@@ -1,0 +1,34 @@
+[
+  {
+    "name": "Пункт",
+    "template": "clean",
+    "frameCount": 5,
+    "modifiedAt": "2026-12-02",
+    "status": "modified",
+    "cover": "covers/punkt.png"
+  },
+  {
+    "name": "Тропа",
+    "template": "offset",
+    "frameCount": 6,
+    "modifiedAt": "2026-12-01",
+    "status": "exported",
+    "cover": "covers/tropa.png"
+  },
+  {
+    "name": "Полка",
+    "template": "detail",
+    "frameCount": 4,
+    "modifiedAt": "2026-11-27",
+    "status": "draft",
+    "cover": "covers/polka.png"
+  },
+  {
+    "name": "Полка — зимняя серия",
+    "template": "detail",
+    "frameCount": 0,
+    "modifiedAt": "2026-11-23",
+    "status": "draft",
+    "cover": null
+  }
+]

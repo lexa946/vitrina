@@ -1,9 +1,10 @@
 import { openDB, type DBSchema } from 'idb'
 import { validCrop } from './crop'
-import { maxFrames, references, type Project, type Snapshot, type Source } from './model'
+import { maxFrames, references, validFitRect, validPlacement, type Project, type Snapshot, type Source } from './model'
+import { isLegacyTemplate, templateIds, templateKey } from './template-registry'
 
 export type Head = { draftId: string; revision: number }
-type Record = Snapshot & Head & { schemaVersion: 1; savedAt: number }
+type Record = Snapshot & Head & { schemaVersion: 1 | 2; savedAt: number }
 interface Schema extends DBSchema {
   drafts: { key: 'active'; value: Record }
   sources: { key: string; value: Source; indexes: { draftId: string } }
@@ -48,16 +49,20 @@ export function sameHead(a: Head | null | undefined, b: Head | null | undefined)
 }
 
 function validateProject(project: Project, id: string) {
-  if (project?.schemaVersion !== 1 || project.template?.version !== 1 ||
-    !['clean', 'offset', 'detail'].includes(project.template.id)) throw Error('UnsupportedVersion')
+  if ((project?.schemaVersion !== 1 && project?.schemaVersion !== 2) || project.template?.version !== 1 ||
+    !templateIds.includes(project.template.id) ||
+    (project.schemaVersion === 1 && !isLegacyTemplate(project.template.id))) throw Error('UnsupportedVersion')
   const hex = (color: string) => /^#[0-9a-f]{6}$/i.test(color)
   const gradient = project.series?.gradientOverride
   if (project.id !== id || !Array.isArray(project.frames) ||
     project.frames.length > maxFrames || new Set(project.frames.map(frame => frame.id)).size !== project.frames.length ||
     typeof project.series?.appName !== 'string' || !['png', 'jpg'].includes(project.series.exportFormat) ||
     (gradient !== null && (!gradient || !hex(gradient.first) || !hex(gradient.last))) ||
+    (project.series.textColor !== undefined && !hex(project.series.textColor)) ||
     project.frames.some(frame => !frame.id || !frame.sourceId || typeof frame.title !== 'string' ||
-      (frame.sideText !== undefined && typeof frame.sideText !== 'string'))) {
+      (frame.sideText !== undefined && typeof frame.sideText !== 'string') ||
+      (frame.fit && (project.schemaVersion !== 2 || frame.fit.sourceId !== frame.sourceId ||
+        Object.entries(frame.fit.placements ?? {}).some(([key, p]) => !templateIds.map(templateKey).includes(key) || !validPlacement(p)))))) {
     throw Error('BrokenReferences')
   }
 }
@@ -76,7 +81,7 @@ export async function loadDraft(): Promise<Draft | null> {
   const record = await tx.objectStore('drafts').get('active')
   if (!record) return null
   const { project, past, future, draftId, schemaVersion } = record
-  if (schemaVersion !== 1) throw Error('UnsupportedVersion')
+  if (schemaVersion !== 1 && schemaVersion !== 2) throw Error('UnsupportedVersion')
   validateProject(project, draftId)
   const list = await tx.objectStore('sources').index('draftId').getAll(draftId)
   await tx.done
@@ -85,8 +90,9 @@ export async function loadDraft(): Promise<Draft | null> {
     const source = sources.get(id)
     return source?.blob instanceof Blob && source.blob.size === source.byteLength &&
       source.width > 0 && source.height > 0
-  }) && projects.every(({ frames }) => frames.every(frame => frame.detail?.sourceId !== frame.sourceId ||
-    (Boolean(frame.detail.rect) && validCrop(frame.detail.rect, sources.get(frame.sourceId)!))))
+  }) && projects.every(({ frames }) => frames.every(frame =>
+    (!frame.detail || (frame.detail.sourceId === frame.sourceId && validCrop(frame.detail.rect, sources.get(frame.sourceId)!))) &&
+    (!frame.fit?.rect || validFitRect(frame.fit.rect, sources.get(frame.sourceId)!))))
   if (!hasSources([project])) throw Error('BrokenReferences')
   let historyLost = false
   try {
@@ -115,7 +121,7 @@ export async function commitDraft(
   const blobs = tx.objectStore('sources')
   try {
     const previous = await drafts.get('active')
-    if (previous?.schemaVersion !== undefined && previous.schemaVersion !== 1) throw Error('UnsupportedVersion')
+    if (previous?.schemaVersion !== undefined && previous.schemaVersion !== 1 && previous.schemaVersion !== 2) throw Error('UnsupportedVersion')
     if (!sameHead(headOf(previous), expected)) throw Error('HeadConflict')
     const draftId = snapshot.project.id
     const head = { draftId, revision: (expected?.revision ?? 0) + 1 }
@@ -139,7 +145,7 @@ export async function commitDraft(
       await blobs.add(source)
     }
     for (const key of new Set([...old, ...expired])) if (!live.has(key) && !pinned.has(key)) await blobs.delete(key)
-    await drafts.put({ ...snapshot, ...head, schemaVersion: 1, savedAt: Date.now() }, 'active')
+    await drafts.put({ ...snapshot, ...head, schemaVersion: snapshot.project.schemaVersion, savedAt: Date.now() }, 'active')
     beforeComplete?.(() => tx.abort())
     await tx.done
     return head

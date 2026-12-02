@@ -135,20 +135,37 @@ type Scene = ReturnType<typeof compose>
 type Canvas = OffscreenCanvasRenderingContext2D
 const scaled = (n: number) => n * scale
 
-function drawPhone(ctx: Canvas, scene: Scene, bitmap: ImageBitmap, frame: ImageBitmap) {
-  const { box, image, rotation } = scene
+function drawPhone(ctx: Canvas, scene: Scene, bitmap: ImageBitmap, frame?: ImageBitmap) {
+  const { box, image, rotation, sourceRect, shadow } = scene
   ctx.save()
   if (rotation.degrees) {
     ctx.translate(scaled(rotation.x), scaled(rotation.y))
     ctx.rotate(rotation.degrees * Math.PI / 180)
     ctx.translate(-scaled(rotation.x), -scaled(rotation.y))
   }
+  if (shadow) {
+    ctx.save()
+    ctx.shadowColor = shadow.color
+    ctx.shadowOffsetX = shadow.x
+    ctx.shadowOffsetY = shadow.y
+    ctx.shadowBlur = shadow.blur
+    const x = Math.max(box.x, image.x), y = Math.max(box.y, image.y)
+    const width = Math.min(box.x + box.width, image.x + image.width) - x
+    const height = Math.min(box.y + box.height, image.y + image.height) - y
+    ctx.beginPath()
+    ctx.roundRect(scaled(x), scaled(y), scaled(width), scaled(height), scaled(box.radius))
+    ctx.fillStyle = shadow.color
+    ctx.fill()
+    ctx.restore()
+  }
   ctx.beginPath()
   ctx.roundRect(scaled(box.x), scaled(box.y), scaled(box.width), scaled(box.height), scaled(box.radius))
   ctx.clip()
-  ctx.drawImage(bitmap, scaled(image.x), scaled(image.y), scaled(image.width), scaled(image.height))
+  if (sourceRect) ctx.drawImage(bitmap, sourceRect.x, sourceRect.y, sourceRect.width, sourceRect.height,
+    scaled(image.x), scaled(image.y), scaled(image.width), scaled(image.height))
+  else ctx.drawImage(bitmap, scaled(image.x), scaled(image.y), scaled(image.width), scaled(image.height))
   ctx.restore()
-  ctx.drawImage(frame, 0, 0)
+  if (frame) ctx.drawImage(frame, 0, 0)
 }
 
 async function drawCallout(ctx: Canvas, bitmap: ImageBitmap, callout: NonNullable<Scene['callout']>) {
@@ -198,30 +215,43 @@ function drawTextBlock(
   ctx: Canvas, block: {
     x: number; y: number; width: number; bottom: number; text: string; color: string
     fontSize: number; fontWeight: number; lineHeight: number; letterSpacingEm?: number; align?: string
-  }, name: string, warnings: Set<string>, adapt: boolean,
+    minFontSize?: number; maxLines?: number; verticalAlign?: string
+  }, name: string, warnings: Set<string>, adapt: boolean, preferred?: string,
 ) {
-  const { text, bottom, fontSize, fontWeight, color } = block
+  const { text, bottom, fontWeight, color } = block
   const width = scaled(block.width)
   const x = scaled(block.x)
   const y = scaled(block.y)
   const limit = scaled(bottom)
   const height = limit - y
-  const lineHeight = scaled(fontSize * block.lineHeight)
+  let fontSize = block.fontSize
   const centered = block.align === 'center'
   ctx.save()
-  ctx.font = `${fontWeight} ${scaled(fontSize)}px ${typography.families.sans}`
-  ctx.letterSpacing = `${scaled(fontSize * (block.letterSpacingEm ?? 0))}px`
   ctx.textAlign = centered ? 'center' : 'left'
   const normalized = fieldText(text, () => warnings.add(`${name} содержит символы, которых нет в шрифте.`))
   const measure = (str: string) => ctx.measureText(str).width
-  const lines = wrapText(normalized, width, measure)
+  const layout = () => {
+    ctx.font = `${fontWeight} ${scaled(fontSize)}px ${typography.families.sans}`
+    ctx.letterSpacing = `${scaled(fontSize * (block.letterSpacingEm ?? 0))}px`
+    return wrapText(normalized, width, measure)
+  }
+  let lines = layout()
+  while (block.minFontSize !== undefined && fontSize > block.minFontSize &&
+    (lines.length > (block.maxLines ?? Infinity) || lines.length * scaled(fontSize * block.lineHeight) > height ||
+      lines.some(line => measure(line) > width))) {
+    fontSize = Math.max(block.minFontSize, fontSize - 0.5)
+    lines = layout()
+  }
+  const lineHeight = scaled(fontSize * block.lineHeight)
+  const visibleCount = Math.min(block.maxLines ?? Infinity, Math.ceil(height / lineHeight))
+  const offset = block.verticalAlign === 'center' ? Math.max(0, (height - Math.min(visibleCount, lines.length) * lineHeight) / 2) : 0
   const anchor = centered ? x + width / 2 : x
-  const visible = lines.slice(0, Math.ceil(height / lineHeight)).map((text, i) => {
-    const baseline = y + i * lineHeight
+  const visible = lines.slice(0, visibleCount).map((text, i) => {
+    const baseline = y + offset + i * lineHeight
     const metrics = ctx.measureText(text)
     return { text, baseline, width: metrics.width, ink: inkBounds(metrics, anchor, baseline) }
   })
-  if (lines.length * lineHeight > height ||
+  if (lines.length > visibleCount || lines.length * lineHeight > height ||
     visible.some(line => line.width > width || line.ink.y + line.ink.height > limit)) {
     warnings.add(name === 'Заголовок' ? 'Заголовок не помещается. Сократите его.' : 'Боковая подпись не помещается. Сократите её.')
   }
@@ -232,7 +262,7 @@ function drawTextBlock(
   ctx.beginPath()
   ctx.rect(clip.x, clip.y, clip.width, clip.height)
   ctx.clip()
-  const foreground = readableInk(ctx, color, adapt, visible.map(line => line.ink), clip, scaled(2))
+  const foreground = readableInk(ctx, color, adapt, visible.map(line => line.ink), clip, scaled(2), preferred)
   ctx.fillStyle = foreground
   for (const line of visible) ctx.fillText(line.text, anchor, line.baseline)
   ctx.restore()
@@ -247,6 +277,7 @@ export async function rasterize({ project, frame, source, index }: RenderTarget)
   const ctx = canvas.getContext('2d', { alpha: false, colorSpace: 'srgb', willReadFrequently: true })!
   const warnings = new Set<string>()
   const adapt = project.series.gradientOverride !== null
+  const preferred = project.series.textColor
   const { gradient, title, header, sideText, callout } = scene
   const angle = gradient.angle * Math.PI / 180
   const dx = Math.sin(angle)
@@ -259,8 +290,9 @@ export async function rasterize({ project, frame, source, index }: RenderTarget)
   bg.addColorStop(gradient.end, gradient.last)
   ctx.fillStyle = bg
   ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.drawImage(await loadArt(scene.decoration), 0, 0)
-  const phoneFrame = await loadArt(scene.phoneFrame)
+  if (scene.background) ctx.drawImage(await loadArt(scene.background), 0, 0)
+  if (scene.decoration) ctx.drawImage(await loadArt(scene.decoration), 0, 0)
+  const phoneFrame = scene.phoneFrame ? await loadArt(scene.phoneFrame) : undefined
   if (scene.phoneOpacity < 1) {
     phoneSurface ??= new OffscreenCanvas(canvas.width, canvas.height)
     const phone = phoneSurface.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true })!
@@ -272,6 +304,7 @@ export async function rasterize({ project, frame, source, index }: RenderTarget)
     ctx.restore()
   } else drawPhone(ctx, scene, bitmap, phoneFrame)
   if (callout && (callout.crop || callout.demoText)) await drawCallout(ctx, bitmap, callout)
+  if (scene.detailOutside) warnings.add('Выноска выходит за основную обрезку и показывает фрагмент оригинала.')
 
   ctx.textBaseline = typography.baseline as CanvasTextBaseline
   ctx.textAlign = 'right'
@@ -285,7 +318,7 @@ export async function rasterize({ project, frame, source, index }: RenderTarget)
   ctx.fillStyle = readableInk(ctx, header.indexColor, adapt, [inkBounds(indexMetrics, indexX, headerY)], {
     x: nameRight + scaled(2), y: 0, width: canvas.width - nameRight - scaled(2),
     height: headerY + scaled(metrics.height),
-  }, scaled(2))
+  }, scaled(2), preferred)
   ctx.fillText(header.index, indexX, headerY)
 
   if (header.appName) {
@@ -309,7 +342,7 @@ export async function rasterize({ project, frame, source, index }: RenderTarget)
     ctx.clip()
     ctx.strokeStyle = ctx.fillStyle = readableInk(ctx, header.labelColor, adapt, [
       nameInk, { x, y: lineY - scaled(4), width: scaled(9), height: scaled(8) },
-    ], clip, scaled(2))
+    ], clip, scaled(2), preferred)
     ctx.lineWidth = scaled(metrics.tickStroke)
     ctx.beginPath()
     const [[firstX, firstY], ...rest] = metrics.tickPoints
@@ -320,10 +353,10 @@ export async function rasterize({ project, frame, source, index }: RenderTarget)
     ctx.restore()
   }
 
-  if (title.text) drawTextBlock(ctx, title, 'Заголовок', warnings, adapt)
+  if (title.text) drawTextBlock(ctx, title, 'Заголовок', warnings, adapt, preferred)
   if (sideText?.text) {
     const color = drawTextBlock(ctx, { ...sideText, y: sideText.y + sideText.verticalPaddingTop },
-      'Боковая подпись', warnings, adapt)
+      'Боковая подпись', warnings, adapt, preferred)
     ctx.save()
     ctx.strokeStyle = adapt ? color : sideText.lineAboveColor
     ctx.lineWidth = scaled(1)

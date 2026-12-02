@@ -1,8 +1,11 @@
 import layout from './templates.v1.json'
+import additional from './templates.v2.json'
 import type { Frame, Project, Rect, Series, Source } from './model'
+import { containsRect, defaultPlacement, fullRect } from './model'
+import { templateKey } from './template-registry'
 import { validCrop } from './crop'
 
-const artwork = import.meta.glob<string>('../assets/templates/**/*.png', {
+const artwork = import.meta.glob<string>(['../assets/templates/**/*.png', '../assets/templates-v2/**/*.png'], {
   eager: true, import: 'default', query: '?url',
 })
 const screens = import.meta.glob<string>('../assets/punkt-screens/*.png', {
@@ -15,7 +18,31 @@ export const demoScreens = layout.demo.screens.map(path => screens[`../assets/${
 export const demoTitles = layout.demo.headlines
 export const demoName = layout.demo.app
 export const demoId = 'punkt'
-export const templates = layout.templates
+export const templates = [...layout.templates.map(template => ({
+  ...template, background: undefined as string | undefined, shadow: undefined as typeof additional.templates[number]['screen']['shadow'] | undefined,
+  title: { ...template.title, minFontSize: undefined as number | undefined, maxLines: undefined as number | undefined, verticalAlign: 'top' },
+})), ...additional.templates.map(input => {
+  const { screen, title, meta, layers } = input
+  const colors = input.cssGradient.match(/#[0-9A-F]{6}/g)!
+  return {
+    id: input.id, version: input.version, sceneVersion: input.sceneVersion, name: input.name,
+    gradient: { angle: Number(input.cssGradient.match(/\d+/)![0]), first: colors[0], last: colors.at(-1)!, end: 1 },
+    screen: { x: screen.x / 4, y: screen.y / 4, width: screen.width / 4, height: screen.height / 4,
+      radius: screen.cornerRadius / 4, rotationDeg: 0 },
+    shadow: screen.shadow,
+    background: artwork[`../assets/templates-v2/${layers.background}`],
+    art: { decorations: [`../assets/templates-v2/${layers.decor}`], phoneFrame: undefined, calloutSurface: undefined, calloutExample: undefined },
+    title: { ...title, x: title.x / 4, y: title.y / 4, width: title.width / 4,
+      fontSize: title.fontSize / 4, minFontSize: title.minFontSize / 4 },
+    titleBottom: (title.y + title.height) / 4,
+    header: { top: meta.y / 4, insetX: meta.x / 4, labelFontSize: meta.fontSize / 4, labelWeight: meta.brandWeight,
+      indexFontSize: additional.fonts.indexSize / 4, labelColor: meta.color, indexColor: meta.indexColor },
+    phoneGroupOpacity: 1, sideText: undefined, callout: undefined,
+  }
+})]
+export const additionalDemoTitles = additional.demo.titles
+export const editorV2Write = import.meta.env.VITE_EDITOR_V2_WRITE !== '0'
+export const selectableTemplates = editorV2Write ? templates : templates.filter(template => template.sceneVersion === 1)
 export const fonts = layout.fonts
 export const typography = layout.typography
 export const fontUrl = (font: keyof typeof fonts) => fontUrls[`../${fonts[font].path}`]
@@ -46,17 +73,31 @@ export function compose(
 ) {
   const template = templateFor(ref.id)
   if (ref.version !== template.version) throw Error('TemplateUnavailable')
-  const { screen, title, header, art, sideText, callout } = template
+  const { screen, title, header, art, sideText, callout, shadow } = template
   const rotation = {
     degrees: screen.rotationDeg, x: screen.x + screen.width / 2, y: screen.y + screen.height / 2,
   }
   const demoText = demo ? callout?.demoContents[index] : undefined
   const crop = frame.detail?.sourceId === frame.sourceId && validCrop(frame.detail.rect, source) ? frame.detail.rect : null
+  const fit = frame.fit?.sourceId === frame.sourceId ? frame.fit : undefined
+  const rect = fit?.rect ?? fullRect
+  const sourceRect = { x: rect.x * source.width, y: rect.y * source.height, width: rect.width * source.width, height: rect.height * source.height }
+  const placement = fit?.placements?.[templateKey(ref.id)] ?? defaultPlacement
+  const contained = contain(screen, sourceRect.width, sourceRect.height)
+  const width = contained.width * placement.zoom
+  const height = contained.height * placement.zoom
+  const image = placement === defaultPlacement ? contained : {
+    x: screen.x + (screen.width - width + placement.offsetX * Math.abs(screen.width - width)) / 2,
+    y: screen.y + (screen.height - height + placement.offsetY * Math.abs(screen.height - height)) / 2, width, height,
+  }
+  const decor = art.decorations[index % art.decorations.length]
   return {
     gradient: { ...gradientStops(ref.id), ...series.gradientOverride },
-    decoration: artUrl(art.decorations[index % art.decorations.length]),
-    phoneFrame: artUrl(art.phoneFrame),
-    box: screen, image: contain(screen, source.width, source.height), rotation,
+    background: series.gradientOverride ? undefined : template.background,
+    decoration: decor ? (template.sceneVersion === 2 ? artwork[decor] : artUrl(decor)) : undefined,
+    phoneFrame: art.phoneFrame ? artUrl(art.phoneFrame) : undefined,
+    box: screen, image, rotation, shadow, sourceRect: fit?.rect ? sourceRect : undefined,
+    detailOutside: Boolean(callout && crop && fit?.rect && !containsRect(rect, crop)),
     phoneOpacity: template.phoneGroupOpacity ?? 1,
     title: { ...title, text: frame.title, bottom: template.titleBottom },
     header: { ...header, appName: series.appName, index: `${two(index + 1)} / ${two(total)}` },

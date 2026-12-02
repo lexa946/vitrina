@@ -136,8 +136,8 @@ export async function decodeSource(original: Blob) {
 export async function validateOutput(blob: Blob, format: Format) {
   const mime = format === 'png' ? 'image/png' : 'image/jpeg'
   const header = await inspectImage(blob).catch(() => null)
-  if (!header || blob.type !== mime || header.mime !== mime ||
-    header.width !== exportSize.width || header.height !== exportSize.height) return 'InvalidOutput'
+  if (!header || blob.type !== mime || header.mime !== mime) return 'WRONG_FORMAT'
+  if (header.width !== exportSize.width || header.height !== exportSize.height) return 'WRONG_DIMENSIONS'
   if (blob.size > outputLimit) return 'OverLimit'
   return null
 }
