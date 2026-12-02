@@ -17,8 +17,9 @@ const invalidCode = () => new CabinetError(422, 'InvalidOrExpiredCode')
 
 export function registerTestLogin(app: FastifyInstance, pool: Pool, origin: string, secret: string) {
   const parsed = new URL(origin)
-  if (!['http:', 'https:'].includes(parsed.protocol) || !['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname) || secret.length < 32) {
-    throw Error('Test login requires a loopback origin and a 32-byte secret')
+  if (!['http:', 'https:'].includes(parsed.protocol) ||
+      (parsed.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname)) || secret.length < 32) {
+    throw Error('Test login requires HTTPS outside localhost and a 32-byte secret')
   }
   const hmac = (id: string, code: string) => createHmac('sha256', secret).update(id).update(':').update(code).digest('hex')
   const requireOrigin = (request: FastifyRequest) => {

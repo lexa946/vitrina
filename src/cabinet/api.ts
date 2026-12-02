@@ -1,8 +1,9 @@
 import type { Frame, Project, Source, TemplateId } from '../model'
 import { work } from '../worker-client'
 
-export const cabinetEnabled = import.meta.env.DEV && import.meta.env.VITE_CABINET_TEST === '1'
-export const cabinetOrigin = import.meta.env.VITE_CABINET_ORIGIN ?? 'http://localhost:5180'
+export const cabinetEnabled = import.meta.env.VITE_CABINET_ENABLED === '1' ||
+  (import.meta.env.DEV && import.meta.env.VITE_CABINET_TEST === '1')
+export const cabinetOrigin = import.meta.env.VITE_CABINET_ORIGIN ?? location.origin
 export type Account = { id: string; email: string }
 export type Identity = { account: Account | null; csrf?: string; testMode: boolean }
 export type Credentials = { account: Account; csrf: string }

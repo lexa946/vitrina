@@ -18,7 +18,11 @@ CMD ["npm", "run", "probe"]
 
 FROM development AS build
 ARG VITE_EDITOR_V2_WRITE=1
+ARG VITE_CABINET_ENABLED=0
+ARG VITE_CABINET_ORIGIN
 ENV VITE_EDITOR_V2_WRITE=$VITE_EDITOR_V2_WRITE
+ENV VITE_CABINET_ENABLED=$VITE_CABINET_ENABLED
+ENV VITE_CABINET_ORIGIN=$VITE_CABINET_ORIGIN
 COPY index.html tsconfig.json vite.config.ts ./
 COPY assets/ ./assets/
 COPY cabinet-handoff/ui/ ./cabinet-handoff/ui/
