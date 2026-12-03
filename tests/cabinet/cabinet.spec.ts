@@ -273,6 +273,50 @@ test('перезагрузка восстанавливает опубликов
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('vitrina:pending-creation'))).toBeNull()
 })
 
+test('запоздалое восстановление после смены аккаунта не открывает старый проект и не очищает новую попытку', async ({ browser, page, baseURL }) => {
+  await page.goto('/')
+  await signIn(page)
+  const { account: previous } = await (await page.request.get('/api/v1/session')).json()
+  const device = await browser.newContext({ baseURL })
+  try {
+    const other = await device.newPage()
+    await other.goto('/')
+    await signIn(other)
+    const { account: next } = await (await other.request.get('/api/v1/session')).json()
+    const old = { account: previous.id, id: randomUUID(), project: randomUUID() }
+    const pending = { account: next.id, id: randomUUID() }
+    await page.addInitScript(({ id, project }) => {
+      const request = window.fetch
+      window.fetch = (...args) => {
+        const [input] = args
+        if (String(input).endsWith(`/projects/${project}`)) {
+          document.documentElement.setAttribute('data-old-project-requested', 'true')
+        }
+        if (!String(input).endsWith(`/project-creations/${id}`)) return request(...args)
+        document.documentElement.setAttribute('data-recovery-waiting', 'true')
+        return new Promise(resolve => {
+          window.addEventListener('acceptance:release-recovery', () => resolve(Response.json({ creationId: id, projectId: project })),
+            { once: true })
+        })
+      }
+    }, old)
+    await page.evaluate(({ account, id }) => sessionStorage.setItem('vitrina:pending-creation', JSON.stringify({ account, id })), old)
+    await page.reload()
+    await expect(page.locator('html')).toHaveAttribute('data-recovery-waiting', 'true')
+    await page.context().addCookies(await device.cookies())
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await expect(page.getByRole('dialog', { name: 'Вход в Витрину' })).toBeVisible()
+    const [opened, stored] = await page.evaluate(async pending => {
+      sessionStorage.setItem('vitrina:pending-creation', JSON.stringify(pending))
+      window.dispatchEvent(new Event('acceptance:release-recovery'))
+      await new Promise(resolve => setTimeout(resolve, 0))
+      return [document.documentElement.hasAttribute('data-old-project-requested'), sessionStorage.getItem('vitrina:pending-creation')]
+    }, pending)
+    expect(opened).toBe(false)
+    expect(stored).toBe(JSON.stringify(pending))
+  } finally { await device.close() }
+})
+
 test('атомарное создание из примерки, подгонка на втором устройстве и защита схемы', async ({ browser, page, baseURL }) => {
   await page.goto('/')
   await signIn(page)
