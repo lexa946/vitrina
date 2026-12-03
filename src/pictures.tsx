@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Source } from './model'
 import type { RenderTarget } from './render'
+import { renderWarningMessage } from './render-warning'
 import { messageFor } from './session'
 import { work } from './worker-client'
 
@@ -56,7 +57,7 @@ export function FramePicture({ target, primary = false, width = primary ? 1080 :
         if (ref.current && !signal.aborted) {
           draw(ref.current, bitmap)
           setError('')
-          callback.current?.(warnings)
+          callback.current?.(warnings.map(renderWarningMessage))
         } else bitmap.close()
       } catch (failure) {
         if (!signal.aborted && !pending.current) setError(messageFor(failure))

@@ -1,14 +1,15 @@
 import { messageFor } from './error-message'
 import { validCount, type Project, type Source } from './model'
+import type { RenderWarning } from './render-warning'
 import { two } from './templates'
 import type { Encoded } from './worker'
 import { work } from './worker-client'
 
-type Row = Omit<Encoded, 'blob' | 'thumb'> & { id: string; name: string; index: number; thumb?: Blob }
-type Issue = {
+type Row = Omit<Encoded, 'blob' | 'thumb' | 'warnings'> & { id: string; name: string; index: number; thumb?: Blob }
+type Issue = (RenderWarning & { severity: 'warning'; stage: 'compose'; frameId: string }) | {
   code: string
   severity: 'warning' | 'error'
-  stage: 'compose' | 'series' | 'encode' | 'archive'
+  stage: 'render' | 'series' | 'encode' | 'archive'
   frameId: string | null
   params: Record<string, string | number>
   message: string
@@ -65,7 +66,7 @@ export async function prepareExport(
         message: `Повтор исходника кадра ${two(prior + 1)}.`,
       })
       else seen.set(digest, index)
-      const { blob, ...metadata } = await work('encode', { target: { project, frame, source, index }, format }, signal, 1)
+      const { blob, warnings, ...metadata } = await work('encode', { target: { project, frame, source, index }, format }, signal, 1)
       if (signal.aborted) return null
       if (blob) files.push({ name, blob })
       rows.push({ ...metadata, id: frame.id, name, index })
@@ -74,9 +75,8 @@ export async function prepareExport(
         severity: 'error', stage: 'encode', frameId, params: { name, bytes: metadata.bytes },
         message: outputMessages[metadata.issue ?? ''] ?? 'Не удалось подготовить файл.',
       })
-      for (const warning of metadata.warnings ?? []) issues.push({
-        code: warning.startsWith('Выноска') ? 'DETAIL_OUTSIDE_CROP' : warning.startsWith('Заголовок не помещается') ? 'TITLE_CLIPPED' : 'TEXT_WARNING',
-        severity: 'warning', stage: 'compose', frameId, params: {}, message: warning,
+      for (const warning of warnings ?? []) issues.push({
+        ...warning, severity: 'warning', stage: 'compose', frameId,
       })
       onProgress({ ...report(), phase: 'preparing' })
     }
@@ -99,7 +99,7 @@ export async function prepareExport(
     const message = missing ? 'Исходник кадра недоступен.' : encoding ? 'Не удалось закодировать кадр.' : messageFor(error)
     issues.push({
       code: missing ? 'MISSING_SOURCE' : encoding ? 'ENCODE_FAILED' : frameId ? 'RENDER_FAILED' : 'ARCHIVE_FAILED',
-      severity: 'error', stage: missing ? 'series' : encoding ? 'encode' : frameId ? 'compose' : 'archive', frameId: frameId ?? null,
+      severity: 'error', stage: missing ? 'series' : encoding ? 'encode' : frameId ? 'render' : 'archive', frameId: frameId ?? null,
       params: name ? { name } : {}, message,
     })
     if (frameId && !rows.some(row => row.id === frameId)) rows.push({

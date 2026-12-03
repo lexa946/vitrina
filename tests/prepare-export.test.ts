@@ -35,7 +35,7 @@ it('archives in project order and keeps composition and duplicate warnings attac
   project.series.exportFormat = 'jpg'
   project.frames.reverse()
   sources.get('a')!.sha256 = 'c'
-  worker.mockResolvedValueOnce({ ...encoded, warnings: ['Заголовок не помещается. Сократите его.'] })
+  worker.mockResolvedValueOnce({ ...encoded, warnings: [{ code: 'TEXT_CLIPPED', params: { field: 'title' } }] })
     .mockResolvedValueOnce(encoded).mockResolvedValueOnce(encoded).mockResolvedValueOnce(zip)
 
   const result = await prepareExport(project, sources, controller.signal, progress)
@@ -48,7 +48,7 @@ it('archives in project order and keeps composition and duplicate warnings attac
       { id: 'frame-a', name: '03-frame.jpg' },
     ],
     issues: [
-      { code: 'TITLE_CLIPPED', severity: 'warning', frameId: 'frame-c' },
+      { code: 'TEXT_CLIPPED', severity: 'warning', frameId: 'frame-c', params: { field: 'title' } },
       { code: 'DUPLICATE_SOURCE', severity: 'warning', frameId: 'frame-a', params: { firstFrame: 'frame-c' } },
     ],
   })

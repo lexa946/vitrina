@@ -2,6 +2,7 @@ import { decodeSource, exportSize } from './images'
 import { compose, demoId, fonts, fontUrl, typography } from './templates'
 import { inkBounds, readableInk } from './text-contrast'
 import type { Frame, Project, Source } from './model'
+import type { RenderWarning, TextField } from './render-warning'
 
 const scale = 4
 const latin = fonts['noto-sans-latin'].codepoints
@@ -62,11 +63,14 @@ export function wrapText(text: string, width: number, measure: (text: string) =>
 
 const normalize = (text: string) => text.replace(/\r\n?/g, '\n').normalize('NFC')
 function fieldText(text: string, warn: () => void) {
-  return graphemes(normalize(text)).map(item => {
+  let unsupported = false
+  const result = graphemes(normalize(text)).map(item => {
     if ([...item].every(char => supported.has(char.codePointAt(0)!))) return item
-    warn()
+    unsupported = true
     return typography.unsupportedGlyph
   }).join('')
+  if (unsupported) warn()
+  return result
 }
 
 let surface: OffscreenCanvas | undefined
@@ -216,7 +220,7 @@ function drawTextBlock(
     x: number; y: number; width: number; bottom: number; text: string; color: string
     fontSize: number; fontWeight: number; lineHeight: number; letterSpacingEm?: number; align?: string
     minFontSize?: number; maxLines?: number; verticalAlign?: string
-  }, name: string, warnings: Set<string>, adapt: boolean, preferred?: string,
+  }, field: TextField, warnings: RenderWarning[], adapt: boolean, preferred?: string,
 ) {
   const { text, bottom, fontWeight, color } = block
   const width = scaled(block.width)
@@ -228,7 +232,7 @@ function drawTextBlock(
   const centered = block.align === 'center'
   ctx.save()
   ctx.textAlign = centered ? 'center' : 'left'
-  const normalized = fieldText(text, () => warnings.add(`${name} содержит символы, которых нет в шрифте.`))
+  const normalized = fieldText(text, () => warnings.push({ code: 'MISSING_GLYPHS', params: { field } }))
   const measure = (str: string) => ctx.measureText(str).width
   const layout = () => {
     ctx.font = `${fontWeight} ${scaled(fontSize)}px ${typography.families.sans}`
@@ -253,7 +257,7 @@ function drawTextBlock(
   })
   if (lines.length > visibleCount || lines.length * lineHeight > height ||
     visible.some(line => line.width > width || line.ink.y + line.ink.height > limit)) {
-    warnings.add(name === 'Заголовок' ? 'Заголовок не помещается. Сократите его.' : 'Боковая подпись не помещается. Сократите её.')
+    warnings.push({ code: 'TEXT_CLIPPED', params: { field } })
   }
   // Keep the approved baseline and line spacing, opening the clip above the
   // nominal top only where the actual glyph ink extends above it.
@@ -275,7 +279,7 @@ export async function rasterize({ project, frame, source, index }: RenderTarget)
   const bitmap = await sourceBitmap(source)
   const canvas = surface ??= new OffscreenCanvas(exportSize.width, exportSize.height)
   const ctx = canvas.getContext('2d', { alpha: false, colorSpace: 'srgb', willReadFrequently: true })!
-  const warnings = new Set<string>()
+  const warnings: RenderWarning[] = []
   const adapt = project.series.gradientOverride !== null
   const preferred = project.series.textColor
   const { gradient, title, header, sideText, callout } = scene
@@ -304,7 +308,7 @@ export async function rasterize({ project, frame, source, index }: RenderTarget)
     ctx.restore()
   } else drawPhone(ctx, scene, bitmap, phoneFrame)
   if (callout && (callout.crop || callout.demoText)) await drawCallout(ctx, bitmap, callout)
-  if (scene.detailOutside) warnings.add('Выноска выходит за основную обрезку и показывает фрагмент оригинала.')
+  if (scene.detailOutside) warnings.push({ code: 'DETAIL_OUTSIDE_CROP', params: {} })
 
   ctx.textBaseline = typography.baseline as CanvasTextBaseline
   ctx.textAlign = 'right'
@@ -328,11 +332,11 @@ export async function rasterize({ project, frame, source, index }: RenderTarget)
     ctx.save()
     ctx.font = `${header.labelWeight} ${scaled(header.labelFontSize)}px ${typography.families.sans}`
     ctx.textAlign = 'left'
-    const name = fieldText(header.appName, () => warnings.add('Имя приложения содержит символы, которых нет в шрифте.'))
+    const name = fieldText(header.appName, () => warnings.push({ code: 'MISSING_GLYPHS', params: { field: 'appName' } }))
     const firstLine = name.split('\n')[0]
     const nameMetrics = ctx.measureText(firstLine)
     if (name.includes('\n') || nameMetrics.width > nameRight - nameX) {
-      warnings.add('Имя приложения не помещается. Сократите его.')
+      warnings.push({ code: 'TEXT_CLIPPED', params: { field: 'appName' } })
     }
     const nameInk = inkBounds(nameMetrics, nameX, headerY)
     const top = Math.min(headerY, Math.floor(nameInk.y) - 1)
@@ -353,10 +357,10 @@ export async function rasterize({ project, frame, source, index }: RenderTarget)
     ctx.restore()
   }
 
-  if (title.text) drawTextBlock(ctx, title, 'Заголовок', warnings, adapt, preferred)
+  if (title.text) drawTextBlock(ctx, title, 'title', warnings, adapt, preferred)
   if (sideText?.text) {
     const color = drawTextBlock(ctx, { ...sideText, y: sideText.y + sideText.verticalPaddingTop },
-      'Боковая подпись', warnings, adapt, preferred)
+      'sideText', warnings, adapt, preferred)
     ctx.save()
     ctx.strokeStyle = adapt ? color : sideText.lineAboveColor
     ctx.lineWidth = scaled(1)
@@ -366,5 +370,5 @@ export async function rasterize({ project, frame, source, index }: RenderTarget)
     ctx.stroke()
     ctx.restore()
   }
-  return { canvas, warnings: [...warnings] }
+  return { canvas, warnings }
 }
