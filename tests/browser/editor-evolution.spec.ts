@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { unzipSync } from 'fflate'
+import { delayImport } from '../delayed-import'
 
 const fixtures = ['01-today', '02-calendar', '03-projects', '04-focus', '05-progress']
   .map(name => path.resolve(`assets/punkt-screens/${name}.png`))
@@ -110,6 +111,47 @@ test('примерка, отмена смены, подгонка, истори�
   await capture(page, '18-export-warnings')
   await warnings.getByRole('button', { name: 'Перейти к кадру' }).last().click()
   await expect(page.getByRole('option').nth(4)).toHaveAttribute('aria-selected', 'true')
+})
+
+test('примерка добавляет валидные файлы до лимита, сохраняет набор при ошибке замены и отменяет импорт при сбросе', async ({ page }) => {
+  const delayed = await delayImport(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Выбрать шаблон' }).click()
+  const trial = page.locator('.trial-controls')
+  const input = page.getByLabel('Скриншоты для примерки')
+  const broken = { name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('broken') }
+  await input.setInputFiles([...fixtures, ...fixtures.slice(0, 4)])
+  await expect(trial.getByText('Загружено · 9 из 10')).toBeVisible()
+  const frames = await Promise.all(fixtures.slice(0, 2).map(async (path, index) => ({
+    name: `added-${index}.png`, mimeType: 'image/png', buffer: await readFile(path),
+  })))
+  const [add] = await Promise.all([page.waitForEvent('filechooser'), trial.getByRole('button', { name: 'Добавить' }).click()])
+  await add.setFiles([broken, ...frames])
+  await expect(trial.getByText('Загружено · 10 из 10')).toBeVisible()
+  await expect(trial.getByRole('button', { name: 'Добавить' })).toBeDisabled()
+  await expect(trial.getByLabel('added-0.png')).toBeVisible()
+  await expect(page.getByRole('alert').getByText(/broken\.png/)).toBeVisible()
+  await expect(page.getByRole('alert').getByText(/added-1\.png.*максимум 10/)).toBeVisible()
+  const [replace] = await Promise.all([
+    page.waitForEvent('filechooser'), trial.getByRole('button', { name: 'Заменить исходники' }).click(),
+  ])
+  await replace.setFiles([frames[1], broken])
+  await expect(page.getByRole('alert').getByText(/broken\.png/)).toBeVisible()
+  await expect(trial.getByText('Загружено · 10 из 10')).toBeVisible()
+  await expect(trial.getByLabel('added-0.png')).toBeVisible()
+
+  await delayed.hold()
+  const [pending] = await Promise.all([
+    page.waitForEvent('filechooser'), trial.getByRole('button', { name: 'Заменить исходники' }).click(),
+  ])
+  await pending.setFiles([frames[1]])
+  await delayed.waiting()
+  await trial.getByRole('button', { name: 'Сбросить примерку' }).click()
+  await delayed.release()
+  await input.setInputFiles([frames[0]])
+  await expect(trial.getByText('Загружено · 1 из 10')).toBeVisible()
+  await expect(trial.getByLabel('added-0.png')).toBeVisible()
+  await expect(trial.getByLabel('added-1.png')).toHaveCount(0)
 })
 
 test('кадры редактора остаются видимыми при быстром переключении', async ({ page }) => {

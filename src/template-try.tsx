@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { messageFor } from './error-message'
+import { prepareImport } from './import-batch'
 import { apply, newProject, maxFrames, type Project, type Source, type TemplateId } from './model'
 import { FramePicture, SourcePicture } from './pictures'
-import { messageFor } from './session'
 import { two } from './templates'
 import { work } from './worker-client'
 
@@ -25,21 +26,13 @@ export function useTemplateTry() {
     if (!input.length) return
     request.current?.abort()
     const operation = request.current = new AbortController()
-    const accepted: Source[] = []
-    const errors: string[] = []
-    const draftId = crypto.randomUUID()
+    const capacity = maxFrames - (replace ? 0 : files.length)
     setBusy(true)
     try {
-      for (const file of input) {
-        try {
-          if (accepted.length + (replace ? 0 : files.length) >= maxFrames) throw Error('SeriesFull')
-          accepted.push(await work('import', { file, draftId }, operation.signal, 2))
-        } catch (reason) {
-          if (operation.signal.aborted) return
-          errors.push(`${file.name} · ${messageFor(reason)}`)
-        }
-      }
-      if (operation.signal.aborted) return
+      const batch = await prepareImport(input, crypto.randomUUID(), capacity, operation.signal, messageFor)
+      if (!batch || operation.signal.aborted) return
+      const { accepted, rejected } = batch
+      const errors = rejected.map(({ name, reason }) => `${name} · ${reason}`)
       if (accepted.length && (!replace || !errors.length)) setFiles(replace ? accepted : [...files, ...accepted])
       setRejected(errors)
     } finally { if (!operation.signal.aborted) setBusy(false) }
