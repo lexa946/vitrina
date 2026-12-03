@@ -3,6 +3,7 @@ import type { Format, Project, Source } from './model'
 import { validCount } from './model'
 import { BlobPicture } from './pictures'
 import { prepareExport, type ExportOutcome, type ExportProgress } from './prepare-export'
+import { renderWarningMessage } from './render-warning'
 import { templateFor, two } from './templates'
 
 type Result = (ExportProgress | ExportOutcome) & {
@@ -94,7 +95,7 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onD
     {warnings.length > 0 && <section className="export-warnings" aria-label="Предупреждения">
       <strong>Предупреждения · {warnings.length}</strong>
       <ul>{warnings.map((issue, i) => <li key={i}>
-        Кадр {two(project.frames.findIndex(frame => frame.id === issue.frameId) + 1)} · {issue.message}
+        Кадр {two(project.frames.findIndex(frame => frame.id === issue.frameId) + 1)} · {issue.stage === 'compose' ? renderWarningMessage(issue) : issue.message}
         {issue.frameId && <button className="plain" onClick={() => onFrame(issue.frameId!)}>Перейти к кадру</button>}
       </li>)}</ul>
     </section>}
@@ -105,6 +106,8 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onD
           {project.frames.map((frame, index) => {
             const row = current?.rows[index]
             const failed = current?.phase === 'error' && current.frameId === frame.id
+            const failure = current?.issues.find(issue => issue.frameId === frame.id && issue.severity === 'error')
+            const failureMessage = failure && failure.stage !== 'compose' ? failure.message : 'Ошибка обработки'
             const name = `${two(index + 1)}-frame.${format}`
             return <tr key={frame.id} className={row?.issue || failed ? 'failed' : ''}>
               <td><code>{two(index + 1)}</code></td>
@@ -112,7 +115,7 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onD
                 {row?.thumb && <BlobPicture blob={row.thumb} />}
                 <div><strong>{name}</strong>
                   {(row?.issue || failed) && <div>
-                    <span>{current?.issues.find(issue => issue.frameId === frame.id && issue.severity === 'error')?.message ?? 'Ошибка обработки'} · </span>
+                    <span>{failureMessage} · </span>
                     <button className="plain" onClick={() => onFrame(frame.id)}>Перейти к кадру</button>
                   </div>}
                 </div>

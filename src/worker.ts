@@ -2,14 +2,15 @@ import { Zip, ZipPassThrough } from 'fflate'
 import { decodeSource, validateOutput } from './images'
 import { clearSource, loadFonts, rasterize, releaseRenderer, sourceBitmap, thumbnail, type RenderTarget } from './render'
 import type { Format, Source } from './model'
+import type { RenderWarning } from './render-warning'
 
-export type Encoded = { blob: Blob | null; bytes: number; issue: string | null; thumb: Blob; warnings?: string[] }
+export type Encoded = { blob: Blob | null; bytes: number; issue: string | null; thumb: Blob; warnings?: RenderWarning[] }
 export type Tasks = {
   probe: { input: null; output: null }
   import: { input: { file: File; draftId: string }; output: Source }
   source: { input: Source; output: ImageBitmap }
   hash: { input: Blob; output: string }
-  render: { input: { target: RenderTarget; width: number }; output: { bitmap: ImageBitmap; warnings: string[] } }
+  render: { input: { target: RenderTarget; width: number }; output: { bitmap: ImageBitmap; warnings: RenderWarning[] } }
   encode: { input: { target: RenderTarget; format: Format }; output: Encoded }
   projectThumb: { input: RenderTarget; output: Blob }
   archive: { input: { files: { name: string; blob: Blob }[] }; output: Blob }

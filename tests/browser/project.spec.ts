@@ -261,6 +261,26 @@ test('D: поздний ZIP после отмены и перестановки,
   expect(sha(zip['03-frame.jpg'])).toBe(sha(inverse['03-frame.jpg']))
 })
 
+test('предупреждение компоновки открывает тот же кадр после перестановки', async ({ page }) => {
+  await page.goto('/')
+  await start(page)
+  await fileInput(page).setInputFiles(screenshotPaths.slice(0, 3))
+  await continueUpload(page).click()
+  await page.getByLabel('Заголовок кадра').fill('Кадр 𠮷𠮷')
+  await expect(page.getByRole('status').filter({ hasText: 'Заголовок содержит символы' })).toHaveCount(1)
+  await page.getByRole('button', { name: 'Кадр 01 позже' }).click()
+  await preview(page)
+  await openExport(page)
+  const warning = page.getByRole('region', { name: 'Предупреждения' }).getByRole('listitem')
+    .filter({ hasText: 'Заголовок содержит символы' })
+  await expect(warning).toHaveCount(1)
+  await expect(warning).toContainText('Кадр 02')
+  await expect(downloadButton(page)).toBeEnabled()
+  await warning.getByRole('button', { name: 'Перейти к кадру' }).click()
+  await expect(page.getByLabel('Заголовок кадра')).toHaveValue('Кадр 𠮷𠮷')
+  await expect(page.getByRole('option').nth(1)).toHaveAttribute('aria-selected', 'true')
+})
+
 test('B/D: проблемная строка блокирует ZIP и возвращает к кадру после перестановки', async ({ page }) => {
   await page.addInitScript(() => {
     class LimitWorker extends Worker {
