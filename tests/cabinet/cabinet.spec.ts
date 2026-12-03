@@ -235,6 +235,44 @@ test('логотип, название проекта, шаблон и пали�
   await expect(page.getByLabel('Цвет текста', { exact: true })).toHaveValue('#ff00ff')
 })
 
+test('перезагрузка восстанавливает опубликованный проект из примерки и сообщает о незавершённой попытке', async ({ page, baseURL }) => {
+  await page.goto('/')
+  await signIn(page)
+  const { account, csrf } = await (await page.request.get('/api/v1/session')).json()
+  const intent = await page.request.post('/api/v1/project-creations', {
+    headers: {
+      'X-Vitrina-Account': account.id, 'X-CSRF-Token': csrf, 'X-Vitrina-Snapshot-Schema': '2',
+      'Idempotency-Key': randomUUID(), Origin: new URL(baseURL!).origin,
+    },
+    data: { projectName: 'Незавершённая серия', template: { id: 'clean', version: 1 } },
+  })
+  expect(intent.status()).toBe(201)
+  const { creationId } = await intent.json()
+  await page.evaluate(({ account, id }) => sessionStorage.setItem('vitrina:pending-creation', JSON.stringify({ account, id })),
+    { account: account.id, id: creationId })
+  await page.reload()
+  await expect(page.getByText('Незавершённый проект не опубликован.', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: 'Вернуться к примерке' }).click()
+  await page.getByLabel('Скриншоты для примерки').setInputFiles(fixtures)
+  await expect(page.getByText('Загружено · 3 из 10')).toBeVisible()
+  await page.locator('.template-card:has(.template-art.clean)').getByRole('button', { name: 'Открыть в редакторе' }).click()
+  await page.getByLabel('Название проекта').fill('Восстановленная серия')
+  const commitPath = '**/api/v1/project-creations/*/commit'
+  let published!: () => void
+  const committed = new Promise<void>(resolve => { published = resolve })
+  await page.route(commitPath, async route => {
+    const result = await route.fetch()
+    expect(result.status()).toBe(201)
+    published()
+  })
+  await page.getByRole('button', { name: 'Создать проект' }).click()
+  await committed
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Восстановленная серия' })).toBeVisible()
+  await expect(page.getByRole('option')).toHaveCount(3)
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('vitrina:pending-creation'))).toBeNull()
+})
+
 test('атомарное создание из примерки, подгонка на втором устройстве и защита схемы', async ({ browser, page, baseURL }) => {
   await page.goto('/')
   await signIn(page)

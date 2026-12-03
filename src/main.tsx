@@ -8,7 +8,8 @@ import { validCount, type Project, type Source, type TemplateId } from './model'
 import { emptySources, FramePicture } from './pictures'
 import * as session from './editor-session'
 import * as cloud from './cabinet/session'
-import { api, ApiError, cabinetEnabled, cabinetOrigin, retry, stage, type CloudHead, type CloudSnapshot, type Credentials, type Identity } from './cabinet/api'
+import { api, ApiError, cabinetEnabled, cabinetOrigin, type Credentials, type Identity } from './cabinet/api'
+import { useProjectCreation } from './cabinet/project-creation'
 import { Login, Logout, NewProject, Projects, RenameProject, Transfer } from './cabinet/ui'
 import { CabinetIcon, CabinetMenu } from './cabinet/visual'
 import cabinetLogo from '../cabinet-handoff/ui/brand/vitrina-logo.png'
@@ -37,19 +38,6 @@ const statusNames = {
 }
 const initialPrototype = location.hash === '#prototype'
 const accountChannel = cabinetEnabled ? new BroadcastChannel('vitrina:account') : undefined
-type Creation = { creationId: string; projectId: string | null }
-type CreationAttempt = {
-  template: TemplateId; name: string; key: string; account: string; files: readonly Source[]
-  project: Project; commitKey: string; staged?: CloudSnapshot
-}
-const creationStorage = 'vitrina:pending-creation'
-function rememberCreation(value?: { account: string; id: string }) {
-  try {
-    if (value) sessionStorage.setItem(creationStorage, JSON.stringify(value))
-    else sessionStorage.removeItem(creationStorage)
-  } catch { /* The current tab can still retry with its operation key. */ }
-}
-
 function App() {
   const state = useSyncExternalStore(session.subscribe, session.getState)
   const cabinet = useSyncExternalStore(cloud.subscribe, cloud.getState)
@@ -75,12 +63,11 @@ function App() {
   const [setupTemplate, setSetupTemplate] = useState<TemplateId>('clean')
   const [renaming, setRenaming] = useState(false)
   const [revision, setRevision] = useState(0)
-  const [creating, setCreating] = useState(false)
   const trial = useTemplateTry()
   const trialProjects = useMemo(() => new Map(trial.files.length ? selectableTemplates.map(({ id }) =>
     [id as TemplateId, trialProject(id as TemplateId, trial.files)] as const) : []), [trial.files])
-  const createAttempt = useRef<CreationAttempt | undefined>(undefined)
-  const [creationNotice, setCreationNotice] = useState('')
+  const creation = useProjectCreation()
+  const { creating } = creation
   const opening = useRef<AbortController | null>(null)
   const emailHint = useRef('')
   const fileInput = useRef<HTMLInputElement>(null)
@@ -103,6 +90,8 @@ function App() {
     authWork.current.abort()
     authWork.current = new AbortController()
     opening.current?.abort()
+    const { hasFiles, discardedFiles } = creation.accountChanged(value?.account.id)
+    if (discardedFiles || (!value && !hasFiles)) trial.reset()
     authRef.current = value
     setAuth(value)
     cloud.updateExportAccount(value)
@@ -111,7 +100,6 @@ function App() {
       setTransfer(false)
       setExporting(false)
       setRenaming(false)
-      if (!createAttempt.current?.files.length) { createAttempt.current = undefined; trial.reset() }
       setView(current => current === 'new-project' ? 'home' : current)
     }
   }
@@ -138,12 +126,14 @@ function App() {
         } else if (identity.account && identity.csrf && (!previous || previous.csrf !== identity.csrf) && !cloud.getState().locked) {
           const current = { account: identity.account, csrf: identity.csrf }
           setCredentials(current)
+          const signal = authWork.current.signal
           if (initial && !initialPrototype) {
             setView('projects')
-            await recoverCreation(current)
+            await creation.recover(current, signal, openProject)
           }
+          if (signal.aborted) return
           if (cloud.owner()) void cloud.resume(current)
-          if (initial && !session.isCloud() && await readImport(current.account.id)) setTransfer(true)
+          if (initial && !session.isCloud() && await readImport(current.account.id) && !signal.aborted) setTransfer(true)
         }
       } catch { /* The guest workspace remains usable while the cabinet is offline. */ }
     }
@@ -204,76 +194,36 @@ function App() {
     setView(next)
     window.scrollTo(0, 0)
   }
-  const openProject = async (id: string) => {
+  const openProject = async (id: string, parentSignal?: AbortSignal) => {
+    parentSignal?.throwIfAborted()
     const current = authRef.current
     if (!current) throw new ApiError(401, 'SignInRequired')
     opening.current?.abort()
     const controller = new AbortController()
     opening.current = controller
-    await cloud.open(id, current, controller.signal)
+    const signal = parentSignal ? AbortSignal.any([parentSignal, controller.signal]) : controller.signal
+    await cloud.open(id, current, signal)
+    signal.throwIfAborted()
     session.activate('cloud')
     setSelected('')
     navigate(validCount(cloud.getState().snapshot?.project.frames.length ?? 0) ? 'editor' : 'upload')
   }
-  async function recoverCreation(current: Credentials) {
-    const signal = authWork.current.signal
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(creationStorage) ?? 'null') as { account: string; id: string } | null
-      if (!saved) return
-      if (saved.account !== current.account.id) { rememberCreation(); return }
-      const result = await api<Creation>(`/project-creations/${saved.id}`, { signal }, current)
-      if (signal.aborted) return
-      if (result.projectId) {
-        await openProject(result.projectId)
-        rememberCreation()
-      } else setCreationNotice('Незавершённый проект не опубликован. Выберите исходники снова, чтобы начать создание.')
-    } catch { /* The projects list remains available when recovery cannot reach the API. */ }
-  }
   const createProject = async (name: string, id: TemplateId) => {
     const current = authRef.current
-    if (!current || creating) return
+    if (!current) return
     const signal = authWork.current.signal
-    setCreating(true)
-    if (createAttempt.current?.template !== id || createAttempt.current.name !== name ||
-      createAttempt.current.files !== trial.files || createAttempt.current.account !== current.account.id) {
-      createAttempt.current = { template: id, name, key: crypto.randomUUID(), account: current.account.id, files: trial.files,
-        project: trialProject(id, trial.files), commitKey: crypto.randomUUID() }
-    }
-    const attempt = createAttempt.current
     try {
-      if (attempt.files.length) {
-        const intent = await retry(() => api<Creation>('/project-creations', { method: 'POST', key: attempt.key,
-          body: { projectName: name, template: attempt.project.template }, signal }, current), signal)
-        rememberCreation({ account: current.account.id, id: intent.creationId })
-        let { projectId } = await api<Creation>(`/project-creations/${intent.creationId}`, { signal }, current)
-        if (!projectId) {
-          attempt.staged ??= await stage(attempt.project, new Map(attempt.files.map(source => [source.id, source])), name,
-            { scopeKind: 'project-creation', scopeId: intent.creationId }, current, signal)
-          const result = await retry(() => api<Creation>(`/project-creations/${intent.creationId}/commit`,
-            { method: 'POST', body: attempt.staged, key: attempt.commitKey, signal }, current), signal)
-          projectId = result.projectId
-        }
-        if (!projectId) throw Error('CreationUnavailable')
-        signal.throwIfAborted()
-        await openProject(projectId)
-        rememberCreation()
-        createAttempt.current = undefined
-        setCreationNotice('')
-        return
-      }
-      const head = await api<CloudHead>('/projects', { method: 'POST', key: createAttempt.current.key,
-        body: { projectName: name, template: { id, version: 1 } }, signal }, current)
-      signal.throwIfAborted()
-      createAttempt.current = undefined
-      cloud.install(head, new Map(), current)
-      session.activate('cloud')
-      setSelected('')
-      navigate('upload')
+      await creation.create(name, trialProject(id, trial.files), trial.files, current, signal, async (result, signal) => {
+        if ('projectId' in result) return openProject(result.projectId, signal)
+        cloud.install(result.head, new Map(), current)
+        session.activate('cloud')
+        setSelected('')
+        navigate('upload')
+      })
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'AssetsNotReady') attempt.staged = undefined
       if (!signal.aborted) onAuthError(error)
       throw error
-    } finally { setCreating(false) }
+    }
   }
 
   const start = async (id: TemplateId) => {
@@ -318,15 +268,15 @@ function App() {
     if (cloud.owner()) cloud.discard()
     session.activate('guest')
     setPrototype(null)
-    if (createAttempt.current?.account === current.account.id && createAttempt.current.files.length) {
-      setSetupTemplate(createAttempt.current.template)
+    const pending = creation.pending(current.account.id)
+    if (pending?.hasFiles) {
+      setSetupTemplate(pending.template)
       navigate('new-project')
       return
     }
-    createAttempt.current = undefined
     navigate('projects')
     const signal = authWork.current.signal
-    await recoverCreation(current)
+    await creation.recover(current, signal, openProject)
     if (session.isCloud() || signal.aborted) return
     try {
       const found = (await readImport(current.account.id)) || (await readHead())
@@ -345,9 +295,7 @@ function App() {
     cloud.discard()
     cloud.updateExportAccount(null, true)
     session.activate('guest')
-    createAttempt.current = undefined
-    rememberCreation()
-    setCreationNotice('')
+    creation.reset()
     setCredentials(null)
     setLogout(false)
     accountChannel?.postMessage('changed')
@@ -452,11 +400,11 @@ function App() {
       catalog={() => navigate('catalog')} onAuthError={onAuthError} />}
     {view === 'projects' && !auth && <main className="shell public-page"><h1>Мои проекты</h1>
       <button className="primary" onClick={() => setLogin(true)}>Войти</button></main>}
-    {creationNotice && cabinetPage && <div className="notice shell">
-      <span role="status">{creationNotice}</span>
-      <button onClick={() => { setCreationNotice(''); navigate('catalog') }}>Вернуться к примерке</button>
+    {creation.notice && cabinetPage && <div className="notice shell">
+      <span role="status">{creation.notice}</span>
+      <button onClick={() => { creation.dismissNotice(); navigate('catalog') }}>Вернуться к примерке</button>
     </div>}
-    {setupPage && <NewProject initialTemplate={setupTemplate} initialName={createAttempt.current?.name} descriptions={descriptions} submit={createProject}
+    {setupPage && auth && <NewProject initialTemplate={setupTemplate} initialName={creation.pending(auth.account.id)?.name} descriptions={descriptions} submit={createProject}
       tryTemplates={editorV2Write ? () => navigate('catalog') : undefined}
       preview={id => trialProjects.has(id) ? <TrialFrames project={trialProjects.get(id)!} files={trial.files} count={1} />
         : <DemoFrames project={demoProjects[id]} sources={demo} count={3} />}>
