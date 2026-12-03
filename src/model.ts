@@ -197,6 +197,23 @@ export function trimHistory(snapshot: Snapshot, sources: ReadonlyMap<string, Sou
   return { project, past, future }
 }
 
+export function compactSnapshot(snapshot: Snapshot, sources: ReadonlyMap<string, Source>) {
+  const next = trimHistory(snapshot, sources)
+  const live = references([next.project, ...next.past, ...next.future])
+  return { snapshot: next, sources: new Map([...sources].filter(([id]) => live.has(id))) }
+}
+
+export function recordEdit(before: Snapshot, project: Project): Snapshot {
+  return { project, past: [...before.past, before.project], future: [] }
+}
+
+export function sourcesAfterCommand(sources: ReadonlyMap<string, Source>, command: Command) {
+  const next = new Map(sources)
+  if (command.type === 'add') for (const source of command.sources) next.set(source.id, source)
+  if (command.type === 'replace') next.set(command.source.id, command.source)
+  return next
+}
+
 export function undoRedo(snapshot: Snapshot, direction: 'past' | 'future'): Snapshot {
   const next = snapshot[direction].at(-1)
   if (!next) return snapshot

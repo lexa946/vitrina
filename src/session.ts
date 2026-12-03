@@ -1,6 +1,10 @@
-import { apply, maxFrames, newProject, references, trimHistory, undoRedo, type Command, type Snapshot, type Source, type TemplateId } from './model'
+import { messageFor } from './error-message'
+import { prepareImport } from './import-batch'
+import { apply, maxFrames, newProject, compactSnapshot, recordEdit, sourcesAfterCommand, undoRedo, type Command, type Snapshot, type Source, type TemplateId } from './model'
 import { acquireDraftLock, commitDraft, loadDraft, readHead, sameHead, storageEvents, type Draft, type Head } from './storage'
 import { work } from './worker-client'
+
+export { messageFor } from './error-message'
 
 export type Rejected = { id: string; name: string; reason: string; frameId?: string }
 type Status = 'idle' | 'changed' | 'saving' | 'saved' | 'error'
@@ -52,26 +56,6 @@ const unload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.ret
 const updateUnload = () => {
   window.removeEventListener('beforeunload', unload)
   if (changesPending()) window.addEventListener('beforeunload', unload)
-}
-
-export const messageFor = (error: unknown) => {
-  const code = error instanceof Error ? error.message : ''
-  switch (code) {
-    case 'UnsupportedFormat': return 'Поддерживаются только PNG и JPEG.'
-    case 'InputBytes': return 'Файл превышает 12 000 000 байт.'
-    case 'InputDimensions': return 'Изображение превышает 16 Мп или 8192 px по одной из сторон.'
-    case 'OrientationFailed': return 'Не удалось нормализовать ориентацию файла.'
-    case 'DecodeFailed': return 'Файл повреждён или не читается.'
-    case 'SeriesFull': return 'В серии может быть максимум 10 кадров.'
-    case 'UnsupportedVersion': return 'Для открытия черновика нужна совместимая версия Витрины.'
-    case 'BrokenReferences': return 'Не удалось восстановить исходники черновика.'
-    case 'HeadConflict': return 'Сохранённая серия обновилась. Перечитайте черновик.'
-    case 'FontUnavailable': return 'Не удалось загрузить шрифт кадра.'
-    case 'AssetUnavailable': return 'Не удалось загрузить слой шаблона.'
-    case 'TemplateUnavailable': return 'Шаблон пока недоступен.'
-    case 'WorkerFailed': return 'Обработка изображения прервалась. Повторите попытку.'
-    default: return 'Операцию не удалось завершить. Повторите попытку.'
-  }
 }
 
 function install(draft: Draft | null) {
@@ -186,12 +170,6 @@ async function editing(explicit = false) {
 
 export const takeEditing = () => editing(true)
 
-function clean(snapshot: Snapshot, sources: ReadonlyMap<string, Source>) {
-  const next = trimHistory(snapshot, sources)
-  const live = references([next.project, ...next.past, ...next.future])
-  return { snapshot: next, sources: new Map([...sources].filter(([id]) => live.has(id))) }
-}
-
 export function flushGroup() {
   window.clearTimeout(timer)
   if (!group || !state.snapshot) return
@@ -203,7 +181,7 @@ export function flushGroup() {
     update({ snapshot: { ...current, past: previous.past, future: previous.future } })
     return
   }
-  update(clean({ ...current, past: [...previous.past, previous.project], future: [] }, state.sources))
+  update(compactSnapshot(recordEdit(previous, current.project), state.sources))
 }
 
 export function save(retry = false): Promise<void> {
@@ -266,17 +244,15 @@ function applyCommand(action: Command, field?: string) {
   const previous = state.snapshot
   const project = apply(previous.project, action)
   if (project === previous.project) return false
-  const sources = new Map(state.sources)
-  if (action.type === 'add') for (const source of action.sources) sources.set(source.id, source)
-  if (action.type === 'replace') sources.set(action.source.id, action.source)
+  const sources = sourcesAfterCommand(state.sources, action)
   if (field) {
     group ??= { field, previous }
     changed({ snapshot: { ...previous, project }, sources }, true)
   } else {
     const next = action.type === 'format' ? { ...previous, project } :
-      { project, past: [...previous.past, previous.project], future: [] }
+      recordEdit(previous, project)
     const rejected = action.type === 'remove' ? state.rejected.filter(item => item.frameId !== action.id) : state.rejected
-    changed({ ...clean(next, sources), rejected }, false)
+    changed({ ...compactSnapshot(next, sources), rejected }, false)
   }
   return true
 }
@@ -285,13 +261,13 @@ export async function stepHistory(direction: 'past' | 'future') {
   if (!(await editing()) || !state.snapshot || state.importing) return
   flushGroup()
   const next = undoRedo(state.snapshot, direction)
-  if (next !== state.snapshot) changed(clean(next, state.sources), false)
+  if (next !== state.snapshot) changed(compactSnapshot(next, state.sources), false)
 }
 
 export async function clearHistory() {
   if (!release || !state.snapshot || !window.confirm('Удалить историю отмены и повтора?')) return
   flushGroup()
-  changed(clean({ project: state.snapshot.project, past: [], future: [] }, state.sources), false)
+  changed(compactSnapshot({ project: state.snapshot.project, past: [], future: [] }, state.sources), false)
 }
 
 export async function importFiles(files: File[], frameId?: string, rejectedId?: string) {
@@ -301,25 +277,16 @@ export async function importFiles(files: File[], frameId?: string, rejectedId?: 
   const controller = new AbortController()
   importRequest = controller
   const capacity = frameId ? 1 : maxFrames - starting.frames.length
-  const accepted: Source[] = []
   const rejected: Rejected[] = state.rejected.filter(item => item.id !== rejectedId &&
     !(frameId && item.frameId === frameId))
   update({ importing: true })
   try {
-    for (const file of files) {
-      if (controller.signal.aborted) return
-      try {
-        if (accepted.length >= capacity) throw Error('SeriesFull')
-        accepted.push(await work('import', { file, draftId: starting.id }, controller.signal, 2))
-      } catch (error) {
-        if (controller.signal.aborted) return
-        rejected.push({ id: crypto.randomUUID(), name: file.name, reason: messageFor(error), frameId })
-      }
-    }
-    if (!controller.signal.aborted && state.snapshot?.project.id === starting.id) {
+    const batch = await prepareImport(files, starting.id, capacity, controller.signal, messageFor, frameId)
+    if (batch && !controller.signal.aborted && state.snapshot?.project.id === starting.id) {
+      const { accepted } = batch
       if (frameId && accepted[0]) applyCommand({ type: 'replace', id: frameId, source: accepted[0] })
       else if (!frameId && accepted.length) applyCommand({ type: 'add', sources: accepted })
-      update({ rejected })
+      update({ rejected: [...rejected, ...batch.rejected] })
     }
   } finally {
     importRequest = null

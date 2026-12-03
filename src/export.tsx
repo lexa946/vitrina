@@ -2,29 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import type { Format, Project, Source } from './model'
 import { validCount } from './model'
 import { BlobPicture } from './pictures'
-import { messageFor } from './session'
+import { prepareExport, type ExportOutcome, type ExportProgress } from './prepare-export'
 import { templateFor, two } from './templates'
-import { work } from './worker-client'
-import type { Encoded } from './worker'
 
-type Row = Omit<Encoded, 'blob' | 'thumb'> & { id: string; name: string; index: number; thumb?: Blob }
-type Issue = { code: string; severity: 'warning' | 'error'; stage: 'compose' | 'series' | 'encode' | 'archive';
-  frameId: string | null; params: Record<string, string | number>; message: string }
-const OutputIssues: Record<string, string> = {
-  OverLimit: 'Превышен лимит', WRONG_FORMAT: 'Неверный формат файла', WRONG_DIMENSIONS: 'Неверные размеры кадра',
-}
-type Result = {
+type Result = (ExportProgress | ExportOutcome) & {
   key: Project
   sources: ReadonlyMap<string, Source>
   run: number
-  phase: 'preparing' | 'packing' | 'ready' | 'invalid' | 'error'
-  rows: Row[]
-  zip?: Blob
-  error?: string
-  frameId?: string
-  issues: Issue[]
 }
-const hashes = new WeakMap<Blob, string>()
 
 export function saveFile(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob)
@@ -57,64 +42,19 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onD
     controller.current = abort
     const id = ++generation.current
     const active = () => !abort.signal.aborted && generation.current === id
-    const rows: Row[] = []
-    const issues: Issue[] = []
-    let frameId: string | undefined
-    const publish = (phase: Result['phase'], extra?: Partial<Result>) => {
-      if (active()) setResult({ key: project, sources, run, phase, rows: [...rows], issues: [...issues], ...extra })
+    const publish = (next: ExportProgress | ExportOutcome) => {
+      if (active()) setResult({ ...next, key: project, sources, run })
     }
-    const prepare = async () => {
-      const files: { name: string; blob: Blob }[] = []
-      const seen = new Map<string, number>()
-      publish('preparing')
-      for (const [index, frame] of project.frames.entries()) {
-        frameId = frame.id
-        const source = sources.get(frame.sourceId)
-        if (!source) throw Error('MissingExportSource')
-        const name = `${two(index + 1)}-frame.${format}`
-        const digest = source.sha256 ?? hashes.get(source.blob) ?? await work('hash', source.blob, abort.signal, 1)
-        hashes.set(source.blob, digest)
-        const prior = seen.get(digest)
-        if (prior !== undefined) issues.push({ code: 'DUPLICATE_SOURCE', severity: 'warning', stage: 'series', frameId,
-          params: { firstFrame: project.frames[prior].id },
-          message: `Повтор исходника кадра ${two(prior + 1)}.` })
-        else seen.set(digest, index)
-        const { blob, ...metadata } = await work('encode', { target: { project, frame, source, index }, format }, abort.signal, 1)
-        if (!active()) return
-        if (blob) files.push({ name, blob })
-        rows.push({ ...metadata, id: frame.id, name, index })
-        if (metadata.issue || !blob) issues.push({ code: metadata.issue === 'OverLimit' ? 'OVER_LIMIT' : metadata.issue ?? 'ENCODE_FAILED',
-          severity: 'error', stage: 'encode', frameId, params: { name, bytes: metadata.bytes },
-          message: OutputIssues[metadata.issue ?? ''] ?? 'Не удалось подготовить файл.' })
-        for (const warning of metadata.warnings ?? []) issues.push({
-          code: warning.startsWith('Выноска') ? 'DETAIL_OUTSIDE_CROP' : warning.startsWith('Заголовок не помещается') ? 'TITLE_CLIPPED' : 'TEXT_WARNING',
-          severity: 'warning', stage: 'compose', frameId, params: {}, message: warning,
-        })
-        publish('preparing')
-      }
-      if (issues.some(issue => issue.severity === 'error')) { publish('invalid'); return }
-      frameId = undefined
-      publish('packing')
-      const zip = await work('archive', { files }, abort.signal, 1)
-      publish('ready', { zip })
-    }
-    void prepare().catch(error => {
-      if (!active()) return
-      const code = error instanceof Error ? error.message : ''
-      const missing = code === 'MissingExportSource'
-      const encoding = code === 'ExportEncodeFailed'
-      const index = project.frames.findIndex(frame => frame.id === frameId)
-      const name = index >= 0 ? `${two(index + 1)}-frame.${format}` : ''
-      const message = missing ? 'Исходник кадра недоступен.' : encoding ? 'Не удалось закодировать кадр.' : messageFor(error)
-      issues.push({ code: missing ? 'MISSING_SOURCE' : encoding ? 'ENCODE_FAILED' : frameId ? 'RENDER_FAILED' : 'ARCHIVE_FAILED',
-        severity: 'error', stage: missing ? 'series' : encoding ? 'encode' : frameId ? 'compose' : 'archive', frameId: frameId ?? null,
-        params: name ? { name } : {}, message })
-      if (frameId && !rows.some(row => row.id === frameId)) rows.push({ id: frameId, index, name, bytes: 0,
-        issue: missing ? 'MISSING_SOURCE' : 'RENDER_FAILED' })
-      publish('error', { error: message, frameId })
+    void prepareExport(project, sources, abort.signal, publish).then(outcome => {
+      if (outcome) publish(outcome)
     })
     return () => { abort.abort(); generation.current++ }
-  }, [project, sources, run, cancelled, total, format])
+  }, [project, sources, run, cancelled, total])
+
+  const close = () => {
+    controller.current?.abort()
+    onClose()
+  }
 
   const changeFormat = (next: Format) => {
     if (next === format) return
@@ -135,13 +75,13 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onD
   const retry = cancelled || current?.phase === 'error'
   const warnings = current?.issues.filter(issue => issue.severity === 'warning') ?? []
 
-  return <dialog className="export-dialog" ref={dialog} onCancel={event => { event.preventDefault(); onClose() }}>
+  return <dialog className="export-dialog" ref={dialog} onCancel={event => { event.preventDefault(); close() }}>
     <div className="dialog-heading">
       <div>
         <h2>Экспорт серии</h2>
         <p>{project.series.appName || 'Без названия'} · {templateFor(project.template.id).name} · {total} кадр{total === 1 ? '' : total < 5 ? 'а' : 'ов'}</p>
       </div>
-      <button className="icon-btn" aria-label="Закрыть экспорт" onClick={onClose}>×</button>
+      <button className="icon-btn" aria-label="Закрыть экспорт" onClick={close}>×</button>
     </div>
     <div className="export-settings">
       <div><strong>Формат файлов</strong><div className="segments">
@@ -164,7 +104,7 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onD
         <tbody>
           {project.frames.map((frame, index) => {
             const row = current?.rows[index]
-            const failed = current?.frameId === frame.id
+            const failed = current?.phase === 'error' && current.frameId === frame.id
             const name = `${two(index + 1)}-frame.${format}`
             return <tr key={frame.id} className={row?.issue || failed ? 'failed' : ''}>
               <td><code>{two(index + 1)}</code></td>
@@ -189,8 +129,8 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onD
       <p role="status">{status}</p>
       {preparing && <button onClick={() => { controller.current?.abort(); setResult(undefined); setCancelled(true) }}>Отменить</button>}
       {retry && <button onClick={() => { setCancelled(false); setResult(undefined); setRun(value => value + 1) }}>Подготовить снова</button>}
-      <button className="primary" disabled={!current?.zip} onClick={() => {
-        if (current?.phase === 'ready' && current.zip && current.key === project &&
+      <button className="primary" disabled={current?.phase !== 'ready'} onClick={() => {
+        if (current?.phase === 'ready' && current.key === project && current.sources === sources && current.run === run &&
           !controller.current?.signal.aborted) {
           saveFile(current.zip, 'vitrina.zip')
           onDownload?.(project)

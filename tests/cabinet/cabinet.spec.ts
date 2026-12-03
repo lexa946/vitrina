@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { unzipSync } from 'fflate'
+import { delayImport } from '../delayed-import'
 
 const fixtures = ['01-today', '02-calendar', '03-projects'].map(name =>
   path.resolve(`assets/punkt-screens/${name}.png`))
@@ -47,6 +48,22 @@ async function zip(page: Page) {
   await page.getByRole('button', { name: 'Закрыть экспорт' }).click()
   return data
 }
+
+test('выход из облачного проекта отбрасывает запоздавший импорт', async ({ page }) => {
+  const delayed = await delayImport(page)
+  await page.goto('/')
+  await signIn(page)
+  await createProject(page)
+  await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
+  await delayed.hold()
+  await page.getByLabel('Исходные скриншоты').setInputFiles(fixtures[0])
+  await delayed.waiting()
+  await page.getByRole('button', { name: 'Мои проекты' }).click()
+  await expect(page.getByText('Нет кадров')).toBeVisible()
+  await delayed.release()
+  await page.reload()
+  await expect(page.getByText('Нет кадров')).toBeVisible()
+})
 
 test('тестовый вход подсказывает адрес localhost при открытии с 127.0.0.1', async ({ page, baseURL }) => {
   test.skip(!process.env.VITRINA_CABINET_BASE_URL || !baseURL || new URL(baseURL).hostname !== 'localhost',

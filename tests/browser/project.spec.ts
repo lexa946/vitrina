@@ -4,6 +4,7 @@ import { mkdir, readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { unzipSync } from 'fflate'
 import { inspectImage } from '../../src/images'
+import { delayImport } from '../delayed-import'
 
 const screenshotPaths = [
   '01-today', '02-calendar', '03-projects', '04-focus', '05-progress',
@@ -17,6 +18,23 @@ const openExport = (page: Page) => page.getByRole('button', { name: 'Экспо�
 const resume = (page: Page) => page.getByRole('button', { name: 'Продолжить черновик' }).click()
 const downloadButton = (page: Page) => page.getByRole('button', { name: 'Скачать ZIP' })
 const sha = (data: Uint8Array) => createHash('sha256').update(data).digest('hex')
+
+test('выход гостя отбрасывает запоздавший импорт', async ({ page }) => {
+  const delayed = await delayImport(page)
+  await page.goto('/')
+  await start(page)
+  await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
+  await fileInput(page).setInputFiles(screenshotPaths[0])
+  await waitSaved(page)
+  await delayed.hold()
+  await fileInput(page).setInputFiles(screenshotPaths[1])
+  await delayed.waiting()
+  await page.getByRole('button', { name: 'Витрина, главная' }).click()
+  await expect(page.getByRole('heading', { name: 'Скриншоты для RuStore' })).toBeVisible()
+  await delayed.release()
+  await resume(page)
+  await expect(page.getByText('Принято 1 из 10')).toBeVisible()
+})
 
 async function download(page: Page) {
   const pending = page.waitForEvent('download')

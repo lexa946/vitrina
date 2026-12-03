@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { apply, newProject, trimHistory, undoRedo, type Project, type Source } from '../src/model'
+import { apply, compactSnapshot, newProject, recordEdit, sourcesAfterCommand, trimHistory, undoRedo, type Project, type Source } from '../src/model'
 import { decodeSource, validateOutput } from '../src/images'
 import { compose, contain } from '../src/templates'
 import { wrapText } from '../src/render'
@@ -42,6 +42,18 @@ function png(bytes: number, width = 1080) {
 }
 
 describe('Модель', () => {
+  it('удерживает исходники для undo и redo и освобождает их после очистки истории', () => {
+    const before = project()
+    const snapshot = { project: before, past: [], future: [] }
+    const files = new Map(['a', 'b', 'c', 'unused'].map(id => [id, source(id)]))
+    const replacement = { type: 'replace' as const, id: 'a', source: source('new') }
+    const edited = recordEdit(snapshot, apply(before, replacement))
+    const retained = compactSnapshot(edited, sourcesAfterCommand(files, replacement))
+    expect([...retained.sources.keys()]).toEqual(['a', 'b', 'c', 'new'])
+    expect(compactSnapshot(undoRedo(retained.snapshot, 'past'), retained.sources).sources.has('new')).toBe(true)
+    expect([...compactSnapshot({ ...edited, past: [] }, retained.sources).sources.keys()]).toEqual(['b', 'c', 'new'])
+  })
+
   it('сохраняет ID, заголовок и подпись при переносе и замене, очищает выноску', () => {
     const a = project()
     a.frames[1] = {
