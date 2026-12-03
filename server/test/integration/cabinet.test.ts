@@ -195,6 +195,22 @@ test('real PostgreSQL and S3 keep one full revision across lost response, race, 
   }
   const sourceId = await upload('source', original)
   const thumbId = await upload('thumbnail', thumb)
+  const sourceUpload = `/uploads/${sourceId}`
+  const sourceMetadata = { scopeKind: 'project', scopeId: project, kind: 'source', bytes: original.length, sha256: hash(original) }
+  assert.equal((await json(sourceUpload, owner)).uploadId, sourceId)
+  await json(sourceUpload, other, { expected: 404 })
+  await json(sourceUpload + '/content', other, { method: 'PUT', body: original, expected: 404 })
+  await json('/uploads', other, { method: 'POST', body: sourceMetadata, expected: 404 })
+  const forbidden = await json('/uploads', owner, {
+    method: 'POST', body: sourceMetadata, extra: { Origin: 'https://other.invalid' }, expected: 403,
+  })
+  assert.equal(forbidden.code, 'OriginRejected')
+  const oversized = await json('/uploads', owner, {
+    method: 'POST', body: { ...sourceMetadata, bytes: 12_000_001 }, expected: 422,
+  })
+  assert.equal(oversized.code, 'InvalidUpload')
+  const wrongType = await json(sourceUpload + '/content', owner, { method: 'PUT', body: {}, expected: 415 })
+  assert.equal(wrongType.code, 'UnsupportedMediaType')
   const frames = Array.from({ length: 3 }, (_, i) => ({ id: randomUUID(), sourceId, title: `Кадр ${i + 1}` }))
   const snapshot: Snapshot = { ...start.snapshot, frames, thumbnailAssetId: thumbId }
   await json(endpoint + '/head', owner, { method: 'PUT', etag: 1, key: randomUUID(), body: snapshot, expected: 409 })

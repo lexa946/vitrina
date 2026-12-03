@@ -7,7 +7,7 @@ import { CabinetError, conflict, invalid, notFound, type Upload } from './contra
 import { decode } from './decode'
 import { accountTransaction } from './operations'
 
-type Store = { client: S3Client; bucket: string }
+export type Store = { client: S3Client; bucket: string }
 type Intent = {
   id: string; kind: Upload['kind']; bytes: number; sha256: string;
   state: 'empty' | 'receiving' | 'ready' | 'rejected' | 'expired';
