@@ -7,16 +7,17 @@ import { isLegacyTemplate } from '../../src/template-registry'
 import { checkMutation, checkSession, readSession, sessionCookie, type Session } from './auth'
 import {
   CabinetError, conflict, createProjectBody, draftImportBody, exportBody, fileParams, forkBody, idParams,
-  listQuery, notFound, parse, parseSnapshot, renameBody, revision, uploadBody, uuid,
+  listQuery, notFound, parse, parseSnapshot, renameBody, revision, uuid,
 } from './contracts'
 import { transaction } from './db'
 import { registerTestLogin } from './login'
 import { collectCabinetObjects, publishDeletionJobs } from './jobs'
-import { accountTransaction, operation, type Result } from './operations'
+import { operation, type Result } from './operations'
 import {
   createProject, listProjects, markExport, matchHead, projectRow, publishHead, publishNew, readFile, readProject, type Head,
 } from './projects'
-import { beginUpload, objectStream, readUpload, storeUpload } from './uploads'
+import { registerUploadRoutes } from './upload-routes'
+import { objectStream } from './uploads'
 
 export type CabinetOptions = {
   pool: Pool; client: S3Client; bucket: string; origin: string
@@ -209,17 +210,7 @@ export function createCabinet(options: CabinetOptions) {
           'SELECT result FROM cabinet_operations WHERE owner_id=$1 AND key=$2', [access(request).accountId, id(request)])
         return row ? row.result : notFound()
       })
-      scoped.post('/uploads', async (request, reply) => {
-        const auth = access(request)
-        const input = parse(uploadBody, request.body, 'InvalidUpload')
-        if (input.scopeKind === 'project-creation') ensureSchema(request, 2, true)
-        return reply.code(201).send(await accountTransaction(pool, auth, db => beginUpload(db, auth.accountId, input)))
-      })
-      scoped.get('/uploads/:id', request => readUpload(pool, access(request).accountId, id(request)))
-      scoped.put('/uploads/:id/content', { bodyLimit: inputLimits.bytes }, request => {
-        if (!Buffer.isBuffer(request.body)) throw new CabinetError(415, 'UnsupportedMediaType')
-        return storeUpload(pool, store, access(request), id(request), request.body)
-      })
+      registerUploadRoutes(scoped, { pool, store, access, id, ensureSchema })
       scoped.post('/draft-imports', async (request, reply) => {
         const auth = access(request)
         const input = parse(draftImportBody, request.body)
