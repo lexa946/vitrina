@@ -4,10 +4,10 @@
 
 ## Исходные материалы
 
-- [Текущая архитектура](ARCHITECTURE.md) описывает редактор, локальный черновик в IndexedDB, браузерный рендер и экспорт.
-- [ТЗ на текущий MVP](IMPLEMENTATION-BRIEF.md) задаёт правила работы со скриншотами и критерии приёмки редактора.
-- [Кабинет](design/08-projects.png), [пустой список](design/08-projects-empty.png), [ошибка загрузки](design/08-projects-error.png), [дублирование](design/09-project-duplicate.png) и [удаление](design/10-project-delete.png).
-- [Перенос черновика](design/11-import-local-draft.png), [ошибка переноса](design/11-import-local-draft-error.png), [редактор из кабинета](design/12-editor-from-projects.png), [сохранение](design/12-editor-saving.png) и [ошибка сохранения](design/12-editor-save-error.png).
+- [Текущая архитектура](../../architecture/ARCHITECTURE.md) описывает редактор, локальный черновик в IndexedDB, браузерный рендер и экспорт.
+- [ТЗ на текущий MVP](../mvp/IMPLEMENTATION-BRIEF.md) задаёт правила работы со скриншотами и критерии приёмки редактора.
+- [Кабинет](../../../design/cabinet/08-projects.png), [пустой список](../../../design/cabinet/08-projects-empty.png), [ошибка загрузки](../../../design/cabinet/08-projects-error.png), [дублирование](../../../design/cabinet/09-project-duplicate.png) и [удаление](../../../design/cabinet/10-project-delete.png).
+- [Перенос черновика](../../../design/cabinet/11-import-local-draft.png), [ошибка переноса](../../../design/cabinet/11-import-local-draft-error.png), [редактор из кабинета](../../../design/cabinet/12-editor-from-projects.png), [сохранение](../../../design/cabinet/12-editor-saving.png) и [ошибка сохранения](../../../design/cabinet/12-editor-save-error.png).
 
 ## Объём первой версии
 

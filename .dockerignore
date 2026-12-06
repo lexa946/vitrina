@@ -10,9 +10,6 @@
 !public/
 !scripts/
 !src/
-!cabinet-handoff/
-cabinet-handoff/*
-!cabinet-handoff/ui/
 !server/
 server/*
 !server/package.json

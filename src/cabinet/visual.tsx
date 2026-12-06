@@ -1,9 +1,9 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 
-const icons = import.meta.glob('../../cabinet-handoff/ui/icons/*.png', { eager: true, import: 'default', query: '?url' }) as Record<string, string>
+const icons = import.meta.glob('../../assets/cabinet/icons/*.png', { eager: true, import: 'default', query: '?url' }) as Record<string, string>
 
 export function CabinetIcon({ name }: { name: string }) {
-  return <img className={`cabinet-icon icon-${name}`} src={icons[`../../cabinet-handoff/ui/icons/${name}.png`]} alt="" />
+  return <img className={`cabinet-icon icon-${name}`} src={icons[`../../assets/cabinet/icons/${name}.png`]} alt="" />
 }
 
 export function CabinetMenu({ label, className = '', summary, children }: {

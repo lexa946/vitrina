@@ -1,4 +1,4 @@
-@import "../../cabinet-handoff/ui/cabinet-tokens.css";
+@import "../../assets/cabinet/cabinet-tokens.css";
 
 .cabinet-layout, .cabinet-dialog {
   font-family: var(--cabinet-font);

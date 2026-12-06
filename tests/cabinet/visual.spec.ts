@@ -4,7 +4,7 @@ import path from 'node:path'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { Card } from '../../src/cabinet/api'
 
-const demo = path.resolve('cabinet-handoff/demo')
+const demo = path.resolve('tests/fixtures/cabinet')
 const evidence = process.env.VITRINA_CABINET_VISUAL
 
 async function screenshot(page: Page, name: string) {

@@ -32,7 +32,6 @@ ENV VITE_CABINET_ENABLED=$VITE_CABINET_ENABLED
 ENV VITE_CABINET_ORIGIN=$VITE_CABINET_ORIGIN
 COPY index.html tsconfig.json vite.config.ts ./
 COPY assets/ ./assets/
-COPY cabinet-handoff/ui/ ./cabinet-handoff/ui/
 COPY public/ ./public/
 COPY scripts/ ./scripts/
 COPY src/ ./src/

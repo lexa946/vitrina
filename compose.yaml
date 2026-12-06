@@ -70,7 +70,6 @@ services:
     volumes:
       - ./src:/app/src:ro
       - ./assets:/app/assets:ro
-      - ./cabinet-handoff/ui:/app/cabinet-handoff/ui:ro
       - ./public:/app/public:ro
       - ./index.html:/app/index.html:ro
       - ./tsconfig.json:/app/tsconfig.json:ro
