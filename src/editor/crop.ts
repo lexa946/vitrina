@@ -1,4 +1,4 @@
-import rules from '../../assets/templates/render-v1.json'
+import rules from '../../assets/templates/manifests/render-v1.json'
 import type { Rect } from '../model'
 
 export type Dimensions = { width: number; height: number }

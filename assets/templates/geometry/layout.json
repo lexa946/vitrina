@@ -360,7 +360,7 @@
     "frame",
     "text"
   ],
-  "measurement": "../measurements.json",
+  "measurement": "../references/measurements.json",
   "variantLayouts": [
     {
       "name": "Геометрия",
@@ -564,7 +564,7 @@
         "frame",
         "text"
       ],
-      "measurement": "../measurements.json"
+      "measurement": "../references/measurements.json"
     },
     {
       "name": "Геометрия",
@@ -964,7 +964,7 @@
         "frame",
         "text"
       ],
-      "measurement": "../measurements.json"
+      "measurement": "../references/measurements.json"
     }
   ],
   "preview": "../../../design/23-template-geometry.png"

@@ -30,11 +30,11 @@
   "demo": {
     "app": "Пункт",
     "screens": [
-      "../punkt-screens/01-today.png",
-      "../punkt-screens/02-calendar.png",
-      "../punkt-screens/03-projects.png",
-      "../punkt-screens/04-focus.png",
-      "../punkt-screens/05-progress.png"
+      "../../punkt-screens/01-today.png",
+      "../../punkt-screens/02-calendar.png",
+      "../../punkt-screens/03-projects.png",
+      "../../punkt-screens/04-focus.png",
+      "../../punkt-screens/05-progress.png"
     ],
     "titles": [
       "День под\nконтролем",

@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import punktIcon from '../../assets/brand/punkt-icon.png'
-import measurements from '../../assets/templates-v3/measurements.json'
+import measurements from '../../assets/templates/references/measurements.json'
 import type { Project, Source } from '../model'
 import { canExport, missingScreens, outputFrames } from '../templates/output-frames'
 import { isV3Template } from '../templates/template-registry'

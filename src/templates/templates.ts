@@ -1,13 +1,13 @@
-import layout from './templates.v1.json'
-import additional from './templates.v2.json'
+import layout from '../../assets/templates/manifests/templates.v1.json'
+import additional from '../../assets/templates/manifests/templates.v2.json'
 import type { Frame, Project, Rect, Series, Source } from '../model'
 import { containsRect, defaultPlacement, fullRect } from '../model'
 import { templateKey } from './template-registry'
 import { validCrop } from '../editor/crop'
 import { paletteFor, v3Catalog } from './v3-layout'
 
-const artwork = import.meta.glob<string>(['../../assets/templates/**/*.png', '../../assets/templates-v2/**/*.png',
-  '../../assets/templates-v3/*/layers/*/*.png', '../../assets/templates-v3/*/catalog.png'], {
+const artwork = import.meta.glob<string>(['../../assets/templates/{clean,offset,detail,frameless,title-bottom}/*.png',
+  '../../assets/templates/*/layers/*/*.png', '../../assets/templates/*/catalog.png'], {
   eager: true, import: 'default', query: '?url',
 })
 const screens = import.meta.glob<string>('../../assets/punkt-screens/*.png', {
@@ -16,7 +16,7 @@ const screens = import.meta.glob<string>('../../assets/punkt-screens/*.png', {
 const fontUrls = import.meta.glob<string>('../../assets/fonts/v1/*.woff2', {
   eager: true, import: 'default', query: '?url',
 })
-export const demoScreens = layout.demo.screens.map(path => screens[`../../assets/${path.slice(3)}`])
+export const demoScreens = layout.demo.screens.map(path => screens[`../../assets/${path.slice(6)}`])
 export const demoTitles = layout.demo.headlines
 export const demoName = layout.demo.app
 export const demoId = 'punkt'
@@ -32,8 +32,8 @@ const legacyTemplates = [...layout.templates.map(template => ({
     screen: { x: screen.x / 4, y: screen.y / 4, width: screen.width / 4, height: screen.height / 4,
       radius: screen.cornerRadius / 4, rotationDeg: 0 },
     shadow: screen.shadow,
-    background: artwork[`../../assets/templates-v2/${layers.background}`],
-    art: { decorations: [`../../assets/templates-v2/${layers.decor}`], phoneFrame: undefined, calloutSurface: undefined, calloutExample: undefined },
+    background: artwork[`../../assets/templates/${layers.background}`],
+    art: { decorations: [`../../assets/templates/${layers.decor}`], phoneFrame: undefined, calloutSurface: undefined, calloutExample: undefined },
     title: { ...title, x: title.x / 4, y: title.y / 4, width: title.width / 4,
       fontSize: title.fontSize / 4, minFontSize: title.minFontSize / 4 },
     titleBottom: (title.y + title.height) / 4,
@@ -55,8 +55,8 @@ export const fonts = layout.fonts
 export const typography = layout.typography
 export const fontUrl = (font: keyof typeof fonts) => fontUrls[`../../${fonts[font].path}`]
 export const artUrl = (path: string) => artwork[`../../assets/templates/${path}`]
-export const v3ArtUrl = (id: string, layer: string, frame: number) => artwork[`../../assets/templates-v3/${id}/layers/${layer}/${two(frame)}.png`]
-export const v3CatalogUrl = (id: string) => artwork[`../../assets/templates-v3/${id}/catalog.png`]
+export const v3ArtUrl = (id: string, layer: string, frame: number) => artwork[`../../assets/templates/${id}/layers/${layer}/${two(frame)}.png`]
+export const v3CatalogUrl = (id: string) => artwork[`../../assets/templates/${id}/catalog.png`]
 
 export function templateFor(id: string) {
   const template = templates.find(item => item.id === id)

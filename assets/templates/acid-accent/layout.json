@@ -1172,7 +1172,7 @@
     "width": 52,
     "displayWidth": 271,
     "displayGap": 13,
-    "measurement": "../measurements.json"
+    "measurement": "../references/measurements.json"
   },
   "preview": "../../../design/25-template-acid-accent.png"
 }

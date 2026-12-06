@@ -4,8 +4,8 @@ import { create } from 'fontkit'
 
 const root = new URL('../', import.meta.url)
 const read = path => readFileSync(new URL(path, root))
-const layout = JSON.parse(read('assets/templates/layout.json'))
-const rules = JSON.parse(read('assets/templates/render-v1.json'))
+const layout = JSON.parse(read('assets/templates/manifests/layout-v1.json'))
+const rules = JSON.parse(read('assets/templates/manifests/render-v1.json'))
 const assert = (condition, message) => { if (!condition) throw Error(message) }
 const check = (n, min, max) => Number.isFinite(n) && n >= min && n <= max
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -81,8 +81,8 @@ const normalized = layout.templates.map(template => {
 })
 
 const demoAssets = Object.fromEntries(layout.demo.screens.map(path => {
-  assert(/^\.\.\/punkt-screens\/[0-9]{2}-[a-z-]+\.png$/.test(path), 'Неверный путь к демокадру')
-  return [path, png(`assets/${path.slice(3)}`)]
+  assert(/^\.\.\/\.\.\/punkt-screens\/[0-9]{2}-[a-z-]+\.png$/.test(path), 'Неверный путь к демокадру')
+  return [path, png(`assets/${path.slice(6)}`)]
 }))
 const fonts = Object.fromEntries(Object.entries(rules.typography.fonts).map(([name, hash]) => {
   const path = `${rules.typography.fontDirectory}/${name}-wght-normal.woff2`
@@ -94,11 +94,11 @@ const fonts = Object.fromEntries(Object.entries(rules.typography.fonts).map(([na
 const manifest = {
   ...layout, templates: normalized, demoAssets, fonts, typography: rules.typography,
 }
-const path = new URL('src/templates/templates.v1.json', root)
+const path = new URL('assets/templates/manifests/templates.v1.json', root)
 const json = JSON.stringify(manifest) + '\n'
 if (process.argv.includes('--write')) writeFileSync(path, json)
 else assert(readFileSync(path, 'utf8').trimEnd() === json.trimEnd(), 'Манифест версии разошёлся с исходниками. Нужна проверка версии.')
-const v2 = JSON.parse(read('assets/templates-v2/layout.json'))
+const v2 = JSON.parse(read('assets/templates/manifests/layout-v2.json'))
 assert(v2.canvas.width === 1080 && v2.canvas.height === 1920 && v2.canvas.unit === 'px' && v2.canvas.origin === 'top-left', 'Неверный холст v2')
 assert(same(v2.layerOrder, ['background', 'decor', 'screenshot', 'headline', 'metadata']), 'Неверные слои v2')
 assert(same(v2.templates.map(item => item.id), ['frameless', 'title-bottom']), 'Неверные идентификаторы v2')
@@ -117,22 +117,22 @@ v2.templates = v2.templates.map(item => {
   assert(same(Object.keys(layers), ['background', 'decor']), `Неверные ресурсы v2: ${id}`)
   const assets = Object.fromEntries(Object.entries(layers).map(([layer, resource]) => {
     assert(resource === `${id}/${layer}.png`, `Некорректный путь: ${resource}`)
-    return [resource, png(`assets/templates-v2/${resource}`)]
+    return [resource, png(`assets/templates/${resource}`)]
   }))
   return { ...item, version: 1, sceneVersion: 2, assets }
 })
-const v2Path = new URL('src/templates/templates.v2.json', root)
+const v2Path = new URL('assets/templates/manifests/templates.v2.json', root)
 const v2Json = JSON.stringify(v2, null, 2) + '\n'
 if (process.argv.includes('--write')) writeFileSync(v2Path, v2Json)
 else assert(readFileSync(v2Path, 'utf8').replaceAll('\r\n', '\n') === v2Json, 'Манифест v2 расходится с рабочими ресурсами')
-const v3 = JSON.parse(read('assets/templates-v3/index.json'))
+const v3 = JSON.parse(read('assets/templates/manifests/index-v3.json'))
 assert(same(v3.map(item => item.id), ['red-ribbon', 'soft-diagonal', 'geometry', 'gradient-collection', 'acid-accent', 'panorama']),
   'Неверный список шаблонов V3')
 const v3Layers = ['background', 'decor', 'shadow', 'screen', 'frame', 'text']
 for (const { id, layout } of v3) {
-  const dir = `assets/templates-v3/${id}/`
-  assert(layout === `${id}/layout.json`, `Некорректный путь манифеста V3: ${id}`)
-  const manifest = JSON.parse(read(`assets/templates-v3/${layout}`))
+  const dir = `assets/templates/${id}/`
+  assert(layout === `../${id}/layout.json`, `Некорректный путь манифеста V3: ${id}`)
+  const manifest = JSON.parse(read(`assets/templates/manifests/${layout}`))
   assert(same(manifest.layerOrder, v3Layers), `Порядок слоёв V3: ${id}`)
   const variants = manifest.models ?? [manifest, ...manifest.variantLayouts]
   for (const length of [3, 4, 5]) assert(variants.some(model => model.exports.length === length), `Отсутствует раскладка ${length}: ${id}`)
@@ -162,5 +162,5 @@ for (const { id, layout } of v3) {
     for (const layer of ['background', 'decor', 'shadow', 'frame']) png(`${dir}layers/${layer}/${ordinal}.png`)
   }
 }
-assert(create(read('assets/templates-v3/licenses/Lora-Variable.ttf')).familyName === 'Lora', 'Неверный шрифт V3')
+assert(create(read('assets/templates/licenses/Lora-Variable.ttf')).familyName === 'Lora', 'Неверный шрифт V3')
 console.log('Проверены 11 шаблонов, слои 1080 × 1920 и 4 файла шрифтов.')

@@ -528,7 +528,7 @@
     "frame",
     "text"
   ],
-  "measurement": "../measurements.json",
+  "measurement": "../references/measurements.json",
   "variantLayouts": [
     {
       "name": "Панорама экранов",
@@ -668,7 +668,7 @@
         "frame",
         "text"
       ],
-      "measurement": "../measurements.json"
+      "measurement": "../references/measurements.json"
     },
     {
       "name": "Панорама экранов",
@@ -1246,7 +1246,7 @@
         "frame",
         "text"
       ],
-      "measurement": "../measurements.json"
+      "measurement": "../references/measurements.json"
     }
   ],
   "preview": "../../../design/26-template-screen-panorama.png"
