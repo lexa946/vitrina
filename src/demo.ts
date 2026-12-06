@@ -1,12 +1,14 @@
 import type { Project, Source, TemplateId } from './model'
 import { additionalDemoTitles, demoId, demoName, demoScreens, demoTitles } from './templates'
+import { v3TemplateIds } from './template-registry'
+import { v3Model } from './v3-layout'
 
 export const demoProject: Project = {
   schemaVersion: 1, id: demoId, template: { id: 'clean', version: 1 },
   series: { appName: demoName, exportFormat: 'png', gradientOverride: null },
   frames: demoTitles.map((title, index) => ({ id: `demo-${index}`, sourceId: `demo-${index}`, title })),
 }
-export const demoProjects: Record<TemplateId, Project> = {
+const existingProjects = {
   clean: demoProject,
   offset: { ...demoProject, template: { id: 'offset', version: 1 } },
   detail: { ...demoProject, template: { id: 'detail', version: 1 } },
@@ -15,6 +17,13 @@ export const demoProjects: Record<TemplateId, Project> = {
   'title-bottom': { ...demoProject, schemaVersion: 2, template: { id: 'title-bottom', version: 1 },
     frames: demoProject.frames.map((frame, i) => ({ ...frame, title: additionalDemoTitles[i] })) },
 }
+export const demoProjects = { ...existingProjects, ...Object.fromEntries(v3TemplateIds.map(id => {
+  const slots = Object.fromEntries(v3Model(id).phones.map((phone, index) =>
+    [String(index), `demo-${Number(phone.source.split('/').at(-1)?.slice(0, 2)) - 1}`]))
+  const project: Project = { ...demoProject, schemaVersion: 2, template: { id, version: 1 },
+    series: { ...demoProject.series, v3: { count: 4, slots } } }
+  return [id, project]
+})) } as Record<TemplateId, Project>
 export const demoLabels = ['Сегодня', 'Календарь', 'Проекты', 'Фокус', 'Прогресс']
 let loading: Promise<Map<string, Source>> | undefined
 export function loadDemo() {

@@ -11,6 +11,13 @@ RUN npm ci
 COPY package.json /app/package.json
 COPY src/ /app/src/
 COPY assets/templates/render-v1.json /app/assets/templates/render-v1.json
+COPY assets/templates-v3/index.json /app/assets/templates-v3/index.json
+COPY assets/templates-v3/red-ribbon/layout.json /app/assets/templates-v3/red-ribbon/layout.json
+COPY assets/templates-v3/soft-diagonal/layout.json /app/assets/templates-v3/soft-diagonal/layout.json
+COPY assets/templates-v3/geometry/layout.json /app/assets/templates-v3/geometry/layout.json
+COPY assets/templates-v3/gradient-collection/layout.json /app/assets/templates-v3/gradient-collection/layout.json
+COPY assets/templates-v3/acid-accent/layout.json /app/assets/templates-v3/acid-accent/layout.json
+COPY assets/templates-v3/panorama/layout.json /app/assets/templates-v3/panorama/layout.json
 COPY server/tsconfig.json ./
 COPY server/src/ ./src/
 COPY server/migrations/ ./migrations/

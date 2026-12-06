@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { apply, defaultPlacement, fullRect, validFitRect, type Frame, type Placement, type Project, type Rect, type Source, type TemplateId } from './model'
 import { FramePicture, SourcePicture } from './pictures'
-import { templateKey } from './template-registry'
-import { compose, selectableTemplates, templateFor, two } from './templates'
+import { outputFrames } from './output-frames'
+import { renderWarningMessage } from './render-warning'
+import { isV3Template, templateKey } from './template-registry'
+import { compose, contain, selectableTemplates, templateFor, two } from './templates'
+import { sourceSlots, type Phone } from './v3-layout'
 
-function EditorDialog({ title, className, close, children }: {
+export function EditorDialog({ title, className, close, children }: {
   title: string; className: string; close: () => void; children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -32,30 +35,44 @@ export function TemplateSwitch({ project, sources, close, confirm }: {
             setSelected(event.target.value as TemplateId)
           }}>{selectableTemplates.map(template => <option key={template.id} value={template.id}>{template.name}</option>)}</select>
             : <span>{templateFor(item.template.id).name}</span>}</div>
-        <div className="comparison-strip" key={item.template.id}>{item.frames.map((frame, index) => {
-          const source = sources.get(frame.sourceId)
-          return source && <figure key={frame.id}>
-            <FramePicture target={{ project: item, frame, source, index }} width={180}
-              onWarnings={side ? messages => setWarnings(previous => ({ ...previous, [frame.id]: messages })) : undefined} />
-            <figcaption>{two(index + 1)}</figcaption>
-          </figure>
-        })}</div>
+        <div className="comparison-strip" key={item.template.id}>{outputFrames(item, sources).map(target =>
+          (target.source || target.v3Sources) && <figure key={target.frame.id}>
+            <FramePicture target={target} width={180}
+              onRendered={side ? (warnings, rendered) => setWarnings(previous => ({ ...previous,
+                [rendered.frame.id]: warnings.map(renderWarningMessage),
+              })) : undefined} />
+            <figcaption>{two(target.index + 1)}</figcaption>
+          </figure>)}</div>
+        {isV3Template(item.template.id) && <AssignmentSummary project={item} id={item.template.id} sources={sources} />}
       </section>)}
     </div>
-    {candidate.frames.flatMap((frame, index) => (warnings[frame.id] ?? []).map(message =>
+    {outputFrames(candidate, sources).flatMap(({ frame, index }) => (warnings[frame.id] ?? []).map(message =>
       <p className="caption" key={frame.id + message}>Кадр {two(index + 1)} · {message}</p>))}
     <div className="editor-dialog-actions">
-      <p className="caption">Боковая подпись видна в «Сдвиге», выноска — в «Крупном плане». Размещение хранится отдельно для каждого шаблона.</p>
+      <p className="caption">При возврате к шаблону «{templateFor(project.template.id).name}» его настройки восстановятся.</p>
       <div className="actions"><button onClick={close}>Отмена</button>
         <button className="primary" disabled={selected === project.template.id} onClick={() => confirm(selected)}>Применить шаблон</button></div>
     </div>
   </EditorDialog>
 }
 
+function AssignmentSummary({ project, id, sources }: {
+  project: Project; id: Parameters<typeof sourceSlots>[1]; sources: ReadonlyMap<string, Source>
+}) {
+  const slots = sourceSlots(project, id)
+  const assigned = slots.filter(slot => slot.frame && sources.has(slot.frame.sourceId))
+  const outside = project.frames.filter(frame => !assigned.some(slot => slot.frame?.id === frame.id))
+  return <div className="switch-assignment-summary">
+    <p>{assigned.length} из {slots.length} позиций заполнено</p>
+    {outside.length > 0 && <p><strong>Доступны вне серии</strong> · {outside.map(frame => sources.get(frame.sourceId)?.name).join(', ')}</p>}
+  </div>
+}
+
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
-export function FitDialog({ project, frame, source, close, confirm }: {
+export function FitDialog({ project, frame, source, close, confirm, v3 }: {
   project: Project; frame: Frame; source: Source; close: () => void
   confirm: (value: { rect: Rect; placement: Placement } | null) => void
+  v3?: { index: number; phone: Phone; sources: ReadonlyMap<string, Source>; tiles?: number[] }
 }) {
   const active = frame.fit?.placements?.[templateKey(project.template.id)]
   const [rect, setRect] = useState<Rect>(frame.fit?.rect ?? fullRect)
@@ -68,23 +85,29 @@ export function FitDialog({ project, frame, source, close, confirm }: {
   const candidate = valid ? apply(project, command) : project
   const index = project.frames.indexOf(frame)
   const nextFrame = candidate.frames[index]
-  const scene = compose(candidate.template, nextFrame, source, candidate.series, index, candidate.frames.length)
+  const dimensions = v3 && { x: 0, y: 0, width: v3.phone.width / 4, height: v3.phone.height / 4 }
+  const scene = dimensions && v3 ? {
+    box: dimensions, image: contain(dimensions, source.width * rect.width, source.height * rect.height),
+    rotation: { degrees: v3.phone.rotationDegrees }, detailOutside: false,
+  } : compose(candidate.template, nextFrame, source, candidate.series, index, candidate.frames.length)
+  const target = v3 ? outputFrames(candidate, v3.sources)[v3.index] : { project: candidate, frame: nextFrame, source, index }
   const point = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
     return { x: clamp((event.clientX - box.left) / box.width, 0, 1),
       y: clamp((event.clientY - box.top) / box.height, 0, 1) }
   }
   return <EditorDialog title="Подгонка скриншота" className="fit-dialog" close={close}>
-    <p className="caption">Кадр {two(index + 1)} · {source.name}</p>
+    <p className="caption">Кадр {two((v3?.index ?? index) + 1)} · {source.name}</p>
+    {v3?.tiles && v3.tiles.length > 1 && <p className="alert">Изменения применятся к кадрам {v3.tiles.map(two).join('–')}.</p>}
     <div className="editor-comparison">
       <section><strong>Оригинал и область обрезки</strong>
         <div className="fit-source" style={{ aspectRatio: source.width / source.height,
           width: `min(100%, ${350 * source.width / source.height}px)` }}
           onPointerDown={event => {
             if (event.button !== 0) return
+            const move = event.altKey
+            if (move && !(event.target instanceof Element && event.target.classList.contains('fit-outline'))) return
             const start = point(event)
-            const move = event.target instanceof Element && event.target.classList.contains('fit-outline') &&
-              rect.width < 1 && rect.height < 1 && event.altKey
             capture.current = { ...start, id: event.pointerId, rect, move }
             event.currentTarget.setPointerCapture(event.pointerId)
           }} onPointerMove={event => {
@@ -122,14 +145,14 @@ export function FitDialog({ project, frame, source, close, confirm }: {
             const scale = 270 / event.currentTarget.clientWidth
             const angle = scene.rotation.degrees * Math.PI / 180
             const dx = (event.clientX - start.x) * scale, dy = (event.clientY - start.y) * scale
-            const freeX = Math.abs(scene.box.width - scene.image.width) / 2
-            const freeY = Math.abs(scene.box.height - scene.image.height) / 2
+            const freeX = Math.abs(scene.box.width - scene.image.width * (v3 ? placement.zoom : 1)) / 2
+            const freeY = Math.abs(scene.box.height - scene.image.height * (v3 ? placement.zoom : 1)) / 2
             setPlacement({ ...start.placement,
               offsetX: freeX ? clamp(start.placement.offsetX + (Math.cos(angle) * dx + Math.sin(angle) * dy) / freeX, -1, 1) : 0,
               offsetY: freeY ? clamp(start.placement.offsetY + (Math.cos(angle) * dy - Math.sin(angle) * dx) / freeY, -1, 1) : 0 })
             setReset(false)
           }} onLostPointerCapture={() => { pan.current = null }}>
-          <FramePicture target={{ project: candidate, frame: nextFrame, source, index }} width={270} priority={6} live />
+          <FramePicture target={target} width={270} priority={6} live />
         </div>
         <p className="caption">Перетащите скриншот в нужное положение.</p>
       </section>

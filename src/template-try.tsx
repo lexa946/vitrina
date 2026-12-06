@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { messageFor } from './error-message'
 import { prepareImport } from './import-batch'
-import { apply, newProject, maxFrames, type Project, type Source, type TemplateId } from './model'
+import { outputFrames } from './output-frames'
+import { isV3Template } from './template-registry'
+import { apply, newProject, maxFrames, type Project, type Source, type TemplateId, type V3Settings } from './model'
 import { FramePicture, SourcePicture } from './pictures'
+import { assignSlot, sourceSlots } from './v3-layout'
 import { two } from './templates'
 import { work } from './worker-client'
 
@@ -11,6 +14,7 @@ export function useTemplateTry() {
   const [rejected, setRejected] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [selected, setSelected] = useState<TemplateId>('clean')
+  const [settings, setSettings] = useState<Partial<Record<TemplateId, V3Settings>>>({})
   const request = useRef<AbortController | null>(null)
   const reset = () => {
     request.current?.abort()
@@ -20,6 +24,7 @@ export function useTemplateTry() {
     setRejected([])
     setBusy(false)
     setSelected('clean')
+    setSettings({})
   }
   useEffect(() => () => request.current?.abort(), [])
   async function importFiles(input: File[], replace: boolean) {
@@ -33,7 +38,10 @@ export function useTemplateTry() {
       if (!batch || operation.signal.aborted) return
       const { accepted, rejected } = batch
       const errors = rejected.map(({ name, reason }) => `${name} · ${reason}`)
-      if (accepted.length && (!replace || !errors.length)) setFiles(replace ? accepted : [...files, ...accepted])
+      if (accepted.length && (!replace || !errors.length)) {
+        setFiles(replace ? accepted : [...files, ...accepted])
+        if (replace) setSettings({})
+      }
       setRejected(errors)
     } finally { if (!operation.signal.aborted) setBusy(false) }
   }
@@ -44,11 +52,34 @@ export function useTemplateTry() {
     ;[sorted[index], sorted[next]] = [sorted[next], sorted[index]]
     return sorted
   })
-  return { files, busy, selected, rejected, importFiles, reset, setSelected, move, dismiss: () => setRejected([]) }
+  return { files, busy, selected, rejected, importFiles, reset, setSelected, move, settings, setSettings, dismiss: () => setRejected([]) }
 }
 
-export function trialProject(template: TemplateId, files: readonly Source[]): Project {
-  return apply(newProject(template), { type: 'add', sources: [...files] })
+export function trialProject(template: TemplateId, files: readonly Source[], settings?: V3Settings): Project {
+  const project = apply(newProject(template), { type: 'add', sources: [...files] })
+  return settings ? apply(project, { type: 'v3', value: settings }) : project
+}
+
+export function TrialAssignments({ project, trial }: { project: Project; trial: ReturnType<typeof useTemplateTry> }) {
+  const id = project.template.id
+  if (!isV3Template(id)) return null
+  const settings = project.series.v3 ?? { count: 4 }
+  const slots = sourceSlots(project, id)
+  const unused = trial.files.filter(file => !slots.some(slot => slot.frame?.sourceId === file.id))
+  const set = (next: V3Settings) => trial.setSettings(previous => ({ ...previous, [id]: next }))
+  return <div className="trial-assignments">
+    <label>Кадров в примерке<select value={settings.count} onChange={event => set({ ...settings, count: Number(event.target.value) })}>
+      {Array.from({ length: 8 }, (_, i) => <option key={i + 3} value={i + 3}>{i + 3}</option>)}
+    </select></label>
+    {slots.map(slot => <label key={slot.key}>Исходник · {slot.tiles.map(two).join('–')}
+      <select value={slot.frame?.id ?? ''} disabled={trial.busy}
+        onChange={event => set({ ...settings, slots: assignSlot(project, id, slot.key, event.target.value) })}>
+        {!slot.frame && <option value="" disabled>Нужен исходник</option>}
+        {trial.files.map(file => <option key={file.id} value={file.id}>{file.name}</option>)}
+      </select>
+    </label>)}
+    {unused.length > 0 && <p className="caption">Вне серии · {unused.map(file => file.name).join(', ')}</p>}
+  </div>
 }
 
 export function TrialControls({ trial }: { trial: ReturnType<typeof useTemplateTry> }) {
@@ -88,10 +119,12 @@ export function TrialControls({ trial }: { trial: ReturnType<typeof useTemplateT
 }
 
 export function TrialFrames({ project, files, count }: { project: Project; files: readonly Source[]; count?: number }) {
+  const sources = useMemo(() => new Map(files.map(file => [file.id, file])), [files])
+  const targets = outputFrames(project, sources)
   return <div className={count ? 'trial-cover' : 'comparison-strip'}>
-    {project.frames.slice(0, count).map((frame, index) => <figure key={frame.id}>
-      <FramePicture target={{ project, frame, source: files[index], index }} width={180} priority={count ? 3 : 2} />
-      {count === undefined && <figcaption>{two(index + 1)}</figcaption>}
+    {targets.slice(0, count).map(target => <figure key={target.frame.id}>
+      <FramePicture target={target} width={180} priority={count ? 3 : 2} />
+      {count === undefined && <figcaption>{two(target.index + 1)}</figcaption>}
     </figure>)}
   </div>
 }

@@ -36,13 +36,14 @@ export function readableInk(
   ctx: OffscreenCanvasRenderingContext2D, original: string, adapt: boolean,
   ink: Rect[], clip: Rect, padding: number, preferred?: string,
 ) {
-  if (!adapt && !preferred) return original
+  if (preferred) return preferred
+  if (!adapt) return original
   let minimum = 1
   let maximum = 0
   const canvas = { x: 0, y: 0, width: ctx.canvas.width, height: ctx.canvas.height }
   const lines = ink.filter(rect => rect.width > 0 && rect.height > 0)
     .map(rect => intersect(rect, clip)).filter(rect => rect !== null)
-  if (!lines.length) return preferred ?? original
+  if (!lines.length) return original
   for (const rect of lines) {
     const x = Math.floor(rect.x)
     const y = Math.floor(rect.y)
@@ -58,16 +59,7 @@ export function readableInk(
       maximum = Math.max(maximum, value)
     }
   }
-  let { color, backdrop } = contrastingInk(minimum, maximum)
-  if (preferred) {
-    color = preferred
-    const value = Number.parseInt(preferred.slice(1), 16)
-    const inkLum = luminance(value >> 16, (value >> 8) & 255, value & 255)
-    const against = Math.min(maximum, Math.max(minimum, inkLum))
-    const contrast = (Math.max(against, inkLum) + 0.05) / (Math.min(against, inkLum) + 0.05)
-    if (contrast >= 4.5) backdrop = null
-    else backdrop = (inkLum + 0.05) / 0.05 >= 1.05 / (inkLum + 0.05) ? '#000000' : '#ffffff'
-  }
+  const { color, backdrop } = contrastingInk(minimum, maximum)
   if (backdrop) {
     ctx.fillStyle = backdrop
     for (const rect of lines) {

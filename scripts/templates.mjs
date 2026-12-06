@@ -125,4 +125,42 @@ const v2Path = new URL('src/templates.v2.json', root)
 const v2Json = JSON.stringify(v2, null, 2) + '\n'
 if (process.argv.includes('--write')) writeFileSync(v2Path, v2Json)
 else assert(readFileSync(v2Path, 'utf8').replaceAll('\r\n', '\n') === v2Json, 'Манифест v2 расходится с рабочими ресурсами')
-console.log('Проверены 5 шаблонов, слои 1080 × 1920 и 3 файла шрифтов.')
+const v3 = JSON.parse(read('assets/templates-v3/index.json'))
+assert(same(v3.map(item => item.id), ['red-ribbon', 'soft-diagonal', 'geometry', 'gradient-collection', 'acid-accent', 'panorama']),
+  'Неверный список шаблонов V3')
+const v3Layers = ['background', 'decor', 'shadow', 'screen', 'frame', 'text']
+for (const { id, layout } of v3) {
+  const dir = `assets/templates-v3/${id}/`
+  assert(layout === `${id}/layout.json`, `Некорректный путь манифеста V3: ${id}`)
+  const manifest = JSON.parse(read(`assets/templates-v3/${layout}`))
+  assert(same(manifest.layerOrder, v3Layers), `Порядок слоёв V3: ${id}`)
+  const variants = manifest.models ?? [manifest, ...manifest.variantLayouts]
+  for (const length of [3, 4, 5]) assert(variants.some(model => model.exports.length === length), `Отсутствует раскладка ${length}: ${id}`)
+  for (const model of variants) {
+    const gapByFrame = new Map(model.omitted.map(gap => [gap.between[0], gap]))
+    let position = 0
+    for (const [index, frame] of model.exports.entries()) {
+      assert(frame.frame === index + 1 && frame.x === position && frame.y === 0 &&
+        frame.width === 1080 && frame.height === 1920, `Граница экспорта ${index + 1}: ${id}`)
+      position += frame.width
+      const gap = gapByFrame.get(index + 1)
+      if (gap) {
+        assert(index < model.exports.length - 1 && same(gap.between, [index + 1, index + 2]) &&
+          gap.x === position && gap.y === 0 && gap.width === 52 && gap.height === 1920, `Некорректный стык: ${id}`)
+        position += gap.width
+      }
+    }
+    assert(position === model.canvas.width && model.canvas.height === 1920, `Некорректный холст: ${id}`)
+    for (const phone of model.phones) {
+      assert(/^\.\.\/\.\.\/punkt-screens\/0[1-5]-[a-z]+\.png$/.test(phone.source), `Исходник телефона: ${id}`)
+      if (phone.displayQuad) assert(phone.displayQuad.length === 4 &&
+        phone.displayQuad.every(point => point.length === 2 && point.every(Number.isFinite)), `Плоскость дисплея: ${id}`)
+    }
+  }
+  for (const ordinal of ['01', '02', '03', '04']) {
+    png(`${dir}frames/${ordinal}.png`)
+    for (const layer of ['background', 'decor', 'shadow', 'frame']) png(`${dir}layers/${layer}/${ordinal}.png`)
+  }
+}
+assert(create(read('assets/templates-v3/licenses/Lora-Variable.ttf')).familyName === 'Lora', 'Неверный шрифт V3')
+console.log('Проверены 11 шаблонов, слои 1080 × 1920 и 4 файла шрифтов.')

@@ -1,5 +1,8 @@
 import { messageFor } from './error-message'
 import { validCount, type Project, type Source } from './model'
+import { missingScreens, outputFrames } from './output-frames'
+import { isV3Template } from './template-registry'
+import { resolveV3 } from './v3-layout'
 import type { RenderWarning } from './render-warning'
 import { two } from './templates'
 import type { Encoded } from './worker'
@@ -40,33 +43,40 @@ export async function prepareExport(
   const rows: Row[] = []
   const issues: Issue[] = []
   const report = () => ({ rows: [...rows], issues: [...issues] })
-  if (!validCount(project.frames.length)) return { ...report(), phase: 'invalid' }
+  const targets = outputFrames(project, sources)
+  if (!validCount(targets.length) || missingScreens(project, sources).length) return { ...report(), phase: 'invalid' }
 
   const format = project.series.exportFormat
   const filename = (index: number) => `${two(index + 1)}-frame.${format}`
   const files: { name: string; blob: Blob }[] = []
   const seen = new Map<string, number>()
+  const id = project.template.id
+  const layout = isV3Template(id) ? resolveV3(project, id) : undefined
   let frameId: string | undefined
 
   onProgress({ ...report(), phase: 'preparing' })
   try {
-    for (const [index, frame] of project.frames.entries()) {
+    for (const target of targets) {
+      const { frame, index, source } = target
       if (signal.aborted) return null
       frameId = frame.id
-      const source = sources.get(frame.sourceId)
-      if (!source) throw Error('MissingExportSource')
+      if (!source && !layout) throw Error('MissingExportSource')
       const name = filename(index)
-      const digest = source.sha256 ?? hashes.get(source.blob) ?? await work('hash', source.blob, signal, 1)
-      if (signal.aborted) return null
-      hashes.set(source.blob, digest)
-      const prior = seen.get(digest)
-      if (prior !== undefined) issues.push({
-        code: 'DUPLICATE_SOURCE', severity: 'warning', stage: 'series', frameId,
-        params: { firstFrame: project.frames[prior].id },
-        message: `Повтор исходника кадра ${two(prior + 1)}.`,
-      })
-      else seen.set(digest, index)
-      const { blob, warnings, ...metadata } = await work('encode', { target: { project, frame, source, index }, format }, signal, 1)
+      const inputs = layout ? layout.frames[index].slots.filter(slot => slot.tiles[0] === index + 1)
+        .map(slot => sources.get(slot.frame!.sourceId)!) : [source!]
+      for (const input of inputs) {
+        const digest = input.sha256 ?? hashes.get(input.blob) ?? await work('hash', input.blob, signal, 1)
+        if (signal.aborted) return null
+        hashes.set(input.blob, digest)
+        const prior = seen.get(digest)
+        if (prior !== undefined) issues.push({
+          code: 'DUPLICATE_SOURCE', severity: 'warning', stage: 'series', frameId,
+          params: { firstFrame: targets[prior].frame.id },
+          message: `Повтор исходника кадра ${two(prior + 1)}.`,
+        })
+        else seen.set(digest, index)
+      }
+      const { blob, warnings, ...metadata } = await work('encode', { target, format }, signal, 1)
       if (signal.aborted) return null
       if (blob) files.push({ name, blob })
       rows.push({ ...metadata, id: frame.id, name, index })
@@ -94,7 +104,7 @@ export async function prepareExport(
     const code = error instanceof Error ? error.message : ''
     const missing = code === 'MissingExportSource'
     const encoding = code === 'ExportEncodeFailed'
-    const index = project.frames.findIndex(frame => frame.id === frameId)
+    const index = targets.findIndex(target => target.frame.id === frameId)
     const name = index >= 0 ? filename(index) : ''
     const message = missing ? 'Исходник кадра недоступен.' : encoding ? 'Не удалось закодировать кадр.' : messageFor(error)
     issues.push({

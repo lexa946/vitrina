@@ -236,6 +236,19 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            }
           }
         ],
         "responses": {
@@ -1918,7 +1931,13 @@
                       "offset",
                       "detail",
                       "frameless",
-                      "title-bottom"
+                      "title-bottom",
+                      "red-ribbon",
+                      "soft-diagonal",
+                      "geometry",
+                      "gradient-collection",
+                      "acid-accent",
+                      "panorama"
                     ]
                   },
                   "version": {
@@ -2107,7 +2126,13 @@
                       "offset",
                       "detail",
                       "frameless",
-                      "title-bottom"
+                      "title-bottom",
+                      "red-ribbon",
+                      "soft-diagonal",
+                      "geometry",
+                      "gradient-collection",
+                      "acid-accent",
+                      "panorama"
                     ]
                   },
                   "version": {
@@ -2163,6 +2188,224 @@
                       "png",
                       "jpg"
                     ]
+                  },
+                  "v3": {
+                    "type": "object",
+                    "properties": {
+                      "count": {
+                        "type": "integer",
+                        "minimum": 3,
+                        "maximum": 10
+                      },
+                      "palette": {
+                        "type": "string",
+                        "enum": [
+                          "primary",
+                          "alternative"
+                        ]
+                      },
+                      "colors": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "enum": [
+                            "backgroundStart",
+                            "backgroundEnd",
+                            "heading",
+                            "subtitle",
+                            "accent",
+                            "secondaryAccent",
+                            "violet",
+                            "orange",
+                            "yellow",
+                            "blue",
+                            "line",
+                            "glow"
+                          ]
+                        },
+                        "additionalProperties": {
+                          "type": "string",
+                          "pattern": "^#[0-9a-f]{6}$"
+                        }
+                      },
+                      "colorsByPalette": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "enum": [
+                            "primary",
+                            "alternative"
+                          ]
+                        },
+                        "additionalProperties": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "enum": [
+                              "backgroundStart",
+                              "backgroundEnd",
+                              "heading",
+                              "subtitle",
+                              "accent",
+                              "secondaryAccent",
+                              "violet",
+                              "orange",
+                              "yellow",
+                              "blue",
+                              "line",
+                              "glow"
+                            ]
+                          },
+                          "additionalProperties": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-f]{6}$"
+                          }
+                        }
+                      },
+                      "slots": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "pattern": "^[0-9]$"
+                        },
+                        "additionalProperties": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        }
+                      },
+                      "texts": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "pattern": "^(?:[0-9]|1[0-9])$"
+                        },
+                        "additionalProperties": {
+                          "type": "string",
+                          "maxLength": 8000
+                        }
+                      }
+                    },
+                    "required": [
+                      "count"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "v3ByTemplate": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "enum": [
+                        "red-ribbon",
+                        "soft-diagonal",
+                        "geometry",
+                        "gradient-collection",
+                        "acid-accent",
+                        "panorama"
+                      ]
+                    },
+                    "additionalProperties": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "integer",
+                          "minimum": 3,
+                          "maximum": 10
+                        },
+                        "palette": {
+                          "type": "string",
+                          "enum": [
+                            "primary",
+                            "alternative"
+                          ]
+                        },
+                        "colors": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "enum": [
+                              "backgroundStart",
+                              "backgroundEnd",
+                              "heading",
+                              "subtitle",
+                              "accent",
+                              "secondaryAccent",
+                              "violet",
+                              "orange",
+                              "yellow",
+                              "blue",
+                              "line",
+                              "glow"
+                            ]
+                          },
+                          "additionalProperties": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-f]{6}$"
+                          }
+                        },
+                        "colorsByPalette": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "enum": [
+                              "primary",
+                              "alternative"
+                            ]
+                          },
+                          "additionalProperties": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string",
+                              "enum": [
+                                "backgroundStart",
+                                "backgroundEnd",
+                                "heading",
+                                "subtitle",
+                                "accent",
+                                "secondaryAccent",
+                                "violet",
+                                "orange",
+                                "yellow",
+                                "blue",
+                                "line",
+                                "glow"
+                              ]
+                            },
+                            "additionalProperties": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-f]{6}$"
+                            }
+                          }
+                        },
+                        "slots": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "pattern": "^[0-9]$"
+                          },
+                          "additionalProperties": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          }
+                        },
+                        "texts": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "pattern": "^(?:[0-9]|1[0-9])$"
+                          },
+                          "additionalProperties": {
+                            "type": "string",
+                            "maxLength": 8000
+                          }
+                        }
+                      },
+                      "required": [
+                        "count"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
@@ -2377,7 +2620,13 @@
                   "offset",
                   "detail",
                   "frameless",
-                  "title-bottom"
+                  "title-bottom",
+                  "red-ribbon",
+                  "soft-diagonal",
+                  "geometry",
+                  "gradient-collection",
+                  "acid-accent",
+                  "panorama"
                 ]
               },
               "version": {
@@ -2828,7 +3077,13 @@
                         "offset",
                         "detail",
                         "frameless",
-                        "title-bottom"
+                        "title-bottom",
+                        "red-ribbon",
+                        "soft-diagonal",
+                        "geometry",
+                        "gradient-collection",
+                        "acid-accent",
+                        "panorama"
                       ]
                     },
                     "version": {

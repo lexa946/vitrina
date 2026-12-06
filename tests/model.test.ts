@@ -25,7 +25,9 @@ describe('VT-01 · контраст по готовому фону', () => {
     const ink = [{ x: 3, y: 4, width: 2, height: 1 }]
     const canvas = ctx as unknown as OffscreenCanvasRenderingContext2D
     expect(readableInk(canvas, '#542818', false, ink, clip, 2)).toBe('#542818')
+    expect(readableInk(canvas, '#542818', true, ink, clip, 2, '#050505')).toBe('#050505')
     expect(ctx.getImageData).not.toHaveBeenCalled()
+    expect(ctx.fillRect).not.toHaveBeenCalled()
     expect(readableInk(canvas, '#542818', true, ink, clip, 2)).toBe('#ffffff')
     expect(ctx.getImageData).toHaveBeenCalledWith(3, 4, 2, 1)
     expect(ctx.fillRect).toHaveBeenCalledWith(3, 4, 4, 3)

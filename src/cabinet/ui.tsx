@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react'
 import { BlobPicture, FramePicture } from '../pictures'
 import { loadDraft, pinImport, pinnedSources, readImport, releaseImport, type ImportPin } from '../storage'
 import { selectableTemplates, templateFor } from '../templates'
-import type { TemplateId } from '../model'
+import { outputCount, type TemplateId } from '../model'
+import { outputFrames } from '../output-frames'
 import { api, ApiError, cabinetOrigin, errorText, file, stage, type Card, type Credentials } from './api'
 import { CabinetIcon, CabinetMenu } from './visual'
 
@@ -46,7 +47,15 @@ export function NewProject({ initialTemplate, initialName = '', descriptions, pr
           value={name} onChange={event => setName(event.target.value)} />
         <p id="new-project-name-help">Это название будет видно в «Моих проектах».</p>
       </div>
-      <fieldset disabled={busy}>
+      <fieldset disabled={busy} onFocus={event => {
+        const radio = event.target
+        if (!(radio instanceof HTMLInputElement) || radio.name !== 'template') return
+        const card = radio.closest('.template-card')
+        const grid = card?.parentElement
+        if (card && grid && card.clientHeight + 12 <= grid.clientHeight) {
+          card.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+        }
+      }}>
         <legend>Выберите шаблон</legend>
         <div className="new-project-grid">
           {selectableTemplates.map(item => {
@@ -231,9 +240,10 @@ function PrivateThumbnail({ src, auth, count }: { src: string | null; auth: Cred
   </div>
 }
 
-export function Projects({ auth, seed, open, create, catalog, onAuthError }: {
+export function Projects({ auth, seed, open, create, createRef, createDisabled, order, changeOrder, onAuthError, hidden }: {
   auth: Credentials; seed: number; open: (id: string) => Promise<void>; create: () => void;
-  catalog: () => void; onAuthError: (reason: unknown) => void
+  createRef: Ref<HTMLButtonElement>; createDisabled: boolean
+  order: 'asc' | 'desc'; changeOrder: () => void; onAuthError: (reason: unknown) => void; hidden: boolean
 }) {
   const [list, setList] = useState<Listing>()
   const [problem, setProblem] = useState('')
@@ -247,20 +257,22 @@ export function Projects({ auth, seed, open, create, catalog, onAuthError }: {
     controller.current = load
     setList(undefined)
     setProblem('')
-    void api<Listing>('/projects', { signal: load.signal }, auth).then(result => {
+    void api<Listing>(order === 'asc' ? '/projects?order=asc' : '/projects', { signal: load.signal }, auth).then(result => {
       if (!load.signal.aborted) setList(result)
     }).catch(error => {
       if (!load.signal.aborted) { setProblem(errorText(error)); onAuthError(error) }
     })
     return () => load.abort()
-  }, [auth, seed, query, onAuthError])
+  }, [auth, seed, query, order, onAuthError])
 
   async function more() {
     const signal = controller.current?.signal
     if (!list?.nextCursor || !signal || opening) return
     setOpening('more')
     try {
-      const page = await api<Listing>(`/projects?cursor=${encodeURIComponent(list.nextCursor)}`, { signal }, auth)
+      const params = new URLSearchParams({ cursor: list.nextCursor })
+      if (order === 'asc') params.set('order', order)
+      const page = await api<Listing>(`/projects?${params}`, { signal }, auth)
       if (!signal.aborted) {
         const unique = new Map([...list.projects, ...page.projects].map(item => [item.projectId, item]))
         setList({ projects: [...unique.values()], nextCursor: page.nextCursor })
@@ -276,21 +288,25 @@ export function Projects({ auth, seed, open, create, catalog, onAuthError }: {
     finally { setOpening('') }
   }
 
-  return <main className="shell public-page cabinet cabinet-list">
-    <h1>Мои проекты</h1><p className="lede">Сохранённые серии для ваших приложений.</p>
+  return <main className="shell public-page cabinet cabinet-list" hidden={hidden}>
+    <h1>Мои проекты</h1><p className="lede">{list?.projects.length === 0
+      ? 'У вас пока нет проектов. Создайте первый, чтобы сохранить серию.' : 'Сохранённые серии для ваших приложений.'}</p>
     {problem && (list ? <p className="alert" role="alert">{problem}</p> :
       <div className="cabinet-blank" role="alert"><CabinetIcon name="load-error" /><h2>Не удалось загрузить проекты</h2>
         <button className="primary" onClick={() => setQuery(value => value + 1)}><CabinetIcon name="retry" />Повторить</button></div>)}
     {!problem && !list && <div className="cabinet-blank" role="status">Загружаем проекты…</div>}
-    {list?.projects.length === 0 && <div className="cabinet-blank"><CabinetIcon name="empty-projects" /><h2>У вас пока нет проектов</h2>
-      <p>Здесь появятся серии, которые вы сохраните для своих приложений.</p>
-      <div className="actions"><button className="primary" onClick={create}><CabinetIcon name="add" />Создать проект</button>
-        <button className="plain" onClick={catalog}>Выбрать шаблон <CabinetIcon name="arrow-right" /></button></div>
-    </div>}
-    {list && list.projects.length > 0 && <>
+    {list && list.projects.length > 0 &&
       <div className="cabinet-count"><strong>{quantity(list.projects.length, { one: 'проект', few: 'проекта', many: 'проектов' })}</strong>
-        <span className="cabinet-sort">Сортировка <strong>По дате изменения <CabinetIcon name="sort-desc" /></strong></span></div>
-      <div className="cabinet-grid">{list.projects.map(card => <article
+        <span className="cabinet-sort">Сортировка <button type="button" onClick={changeOrder} disabled={Boolean(opening)}
+          aria-label={`По дате изменения: ${order === 'asc' ? 'сначала старые' : 'сначала новые'}`}
+          data-order={order}>По дате изменения <CabinetIcon name="sort-desc" /></button></span></div>}
+    {(list || problem) && <>
+      <div className={`cabinet-grid${list?.projects.length ? '' : ' cabinet-grid-empty'}`}>
+        <button type="button" ref={createRef} className="cabinet-card cabinet-create-card" disabled={createDisabled || Boolean(opening)} onClick={create}>
+          <span className="cabinet-thumb" aria-hidden="true"><span className="cabinet-create-plus" /></span>
+          <span className="cabinet-create-label">Новый проект</span>
+        </button>
+        {list?.projects.map(card => <article
         className={`cabinet-card ${card.template.id}${opening || card.deletionPending ? '' : ' openable'}`} key={card.projectId}
         onClick={event => {
           if (event.target instanceof Element && !event.target.closest('button, .project-menu')) void openCard(card)
@@ -311,7 +327,7 @@ export function Projects({ auth, seed, open, create, catalog, onAuthError }: {
           </div>
         </div>
       </article>)}</div>
-      {list.nextCursor && <button className="cabinet-more" disabled={Boolean(opening)} onClick={() => void more()}>Показать ещё</button>}
+      {list?.nextCursor && <button className="cabinet-more" disabled={Boolean(opening)} onClick={() => void more()}>Показать ещё</button>}
     </>}
     {action && <ProjectAction {...action} auth={auth} onAuthError={onAuthError} close={() => setAction(undefined)}
       done={() => { setAction(undefined); setQuery(value => value + 1) }} />}
@@ -433,17 +449,17 @@ export function Transfer({ auth, close, open, onAuthError }: {
     } finally { if (!signal.aborted) setBusy(false) }
   }
   const project = pinnedPreview?.project ?? draft?.snapshot.project
-  const frame = project?.frames[0]
-  const source = frame && (pinnedPreview?.sources ?? draft?.sources)?.get(frame.sourceId)
+  const projectSources = pinnedPreview?.sources ?? draft?.sources
+  const target = project && projectSources && project.frames.length ? outputFrames(project, projectSources)[0] : undefined
   return <Modal title="Найден локальный черновик" variant="cabinet-transfer-dialog" close={busy ? () => {} : close}>
     <div className="cabinet-form">
       {draft === undefined && !problem ? <p>Проверяем локальный черновик…</p> :
         !draft && !existing ? <p>В этом браузере нет локального черновика.</p> : <>
           <p>Исходники и оформление сохранятся в аккаунте <strong>{auth.account.email}</strong>. Черновик останется в браузере.</p>
           {project ? <div className="import-summary">
-            {frame && source ? <FramePicture target={{ project, frame, source, index: 0 }} /> : <CabinetIcon name="empty-frames" />}
+            {target && (target.source || target.v3Sources) ? <FramePicture target={target} /> : <CabinetIcon name="empty-frames" />}
             <div><strong>{project.series.appName || 'Проект без названия'}</strong>
-              <p>{templateFor(project.template.id).name} · {frameCountLabel(project.frames.length)}</p></div>
+              <p>{templateFor(project.template.id).name} · {frameCountLabel(project.frames.length ? outputCount(project) : 0)}</p></div>
           </div> : existing && <p>Можно продолжить перенос ранее выбранного снимка.</p>}
         </>}
       {busy && <p role="status">{progress || 'Начинаем перенос…'}</p>}

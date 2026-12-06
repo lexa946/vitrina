@@ -85,17 +85,18 @@ const binary = { schema: { type: 'string', format: 'binary' } }
 const paths: Record<string, Record<string, unknown>> = {}
 for (const route of routes) {
   const { path, method, operation, input, output, codes = [200] } = route
-  const parameters = [...path.matchAll(/\{(\w+)\}/g)].map(([, name]) =>
+  const parameters: { name: string; in: string; required: boolean; schema: object }[] = [...path.matchAll(/\{(\w+)\}/g)].map(([, name]) =>
     ({ name, in: 'path', required: true, schema: name === 'revision' ? count : id }))
-  if (!route.public) parameters.push(header('X-Vitrina-Account', id) as typeof parameters[number])
-  if (!route.public) parameters.push({ ...header('X-Vitrina-Snapshot-Schema', { type: 'string', const: '2' }), required: false } as typeof parameters[number])
-  if (method !== 'get') parameters.push(header('Origin') as typeof parameters[number])
-  if (!route.public && method !== 'get') parameters.push(header('X-CSRF-Token') as typeof parameters[number])
-  if (route.ifMatch) parameters.push(header('If-Match', { type: 'string', pattern: '^"[1-9][0-9]*"$' }) as typeof parameters[number])
-  if (route.key) parameters.push(header('Idempotency-Key', id) as typeof parameters[number])
+  if (!route.public) parameters.push(header('X-Vitrina-Account', id))
+  if (!route.public) parameters.push({ ...header('X-Vitrina-Snapshot-Schema', { type: 'string', const: '2' }), required: false })
+  if (method !== 'get') parameters.push(header('Origin'))
+  if (!route.public && method !== 'get') parameters.push(header('X-CSRF-Token'))
+  if (route.ifMatch) parameters.push(header('If-Match', { type: 'string', pattern: '^"[1-9][0-9]*"$' }))
+  if (route.key) parameters.push(header('Idempotency-Key', id))
   if (operation === 'listProjects') parameters.push(
-    { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 100, default: 24 } } as typeof parameters[number],
-    { name: 'cursor', in: 'query', required: false, schema: { type: 'string' } } as typeof parameters[number],
+    { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 100, default: 24 } },
+    { name: 'cursor', in: 'query', required: false, schema: { type: 'string' } },
+    { name: 'order', in: 'query', required: false, schema: { type: 'string', enum: ['asc', 'desc'], default: 'desc' } },
   )
   const content = output ? json(ref(output)) : route.raw ? { 'image/png': binary, 'image/jpeg': binary } : undefined
   const request = input ? json(ref(input)) : route.raw && method === 'put' ? { 'application/octet-stream': binary } : undefined

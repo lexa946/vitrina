@@ -1,12 +1,13 @@
 import { messageFor } from './error-message'
-import { prepareImport } from './import-batch'
-import { apply, maxFrames, newProject, compactSnapshot, recordEdit, sourcesAfterCommand, undoRedo, type Command, type Snapshot, type Source, type TemplateId } from './model'
+import { addTarget, completeImport, importCapacity, prepareImport, remainingRejections, type ImportTarget, type Rejected } from './import-batch'
+import { apply, maxFrames, newProject, compactSnapshot, type Command, type Snapshot, type Source, type TemplateId, type V3Settings } from './model'
+import { editSnapshot, finishGroup, stepSnapshot, type EditGroup } from './workspace-edit'
 import { acquireDraftLock, commitDraft, loadDraft, readHead, sameHead, storageEvents, type Draft, type Head } from './storage'
 import { work } from './worker-client'
 
 export { messageFor } from './error-message'
 
-export type Rejected = { id: string; name: string; reason: string; frameId?: string }
+export type { Rejected } from './import-batch'
 type Status = 'idle' | 'changed' | 'saving' | 'saved' | 'error'
 export type State = {
   snapshot: Snapshot | null
@@ -38,7 +39,7 @@ let expected: Head | null = null
 let release: (() => void) | null = null
 let activeWrite: Promise<void> | null = null
 let importRequest: AbortController | null = null
-let group: { field: string; previous: Snapshot } | null = null
+let group: EditGroup | null = null
 let timer = 0
 let revision = 0
 let savedRevision = 0
@@ -111,7 +112,7 @@ async function lock() {
   }
 }
 
-export async function start(template: TemplateId, accepted: readonly Source[] = []) {
+export async function start(template: TemplateId, accepted: readonly Source[] = [], v3?: V3Settings) {
   if (state.busy || state.importing || exiting) return false
   const hadLock = Boolean(release)
   update({ busy: true })
@@ -124,7 +125,8 @@ export async function start(template: TemplateId, accepted: readonly Source[] = 
       !window.confirm('Начать новый проект? Сохранённый черновик будет заменён после записи первого файла.')) return false
     const blank = newProject(template)
     const files = accepted.map(source => ({ ...source, draftId: blank.id }))
-    const snapshot = { project: apply(blank, { type: 'add', sources: files }), past: [], future: [] }
+    const project = apply(blank, { type: 'add', sources: files })
+    const snapshot = { project: v3 ? apply(project, { type: 'v3', value: v3 }) : project, past: [], future: [] }
     const sources = new Map(files.map(source => [source.id, source]))
     expected = files.length ? await commitDraft(head, snapshot, sources) : head
     revision = savedRevision = 0
@@ -173,15 +175,9 @@ export const takeEditing = () => editing(true)
 export function flushGroup() {
   window.clearTimeout(timer)
   if (!group || !state.snapshot) return
-  const { previous } = group
+  const completed = finishGroup(state.snapshot, state.sources, group)
   group = null
-  const current = state.snapshot
-  if (JSON.stringify({ ...previous.project, series: { ...previous.project.series, exportFormat: current.project.series.exportFormat } }) ===
-    JSON.stringify(current.project)) {
-    update({ snapshot: { ...current, past: previous.past, future: previous.future } })
-    return
-  }
-  update(compactSnapshot(recordEdit(previous, current.project), state.sources))
+  update(completed)
 }
 
 export function save(retry = false): Promise<void> {
@@ -242,26 +238,20 @@ function applyCommand(action: Command, field?: string) {
   if (!state.snapshot) return false
   if (group && group.field !== field) flushGroup()
   const previous = state.snapshot
-  const project = apply(previous.project, action)
-  if (project === previous.project) return false
-  const sources = sourcesAfterCommand(state.sources, action)
-  if (field) {
-    group ??= { field, previous }
-    changed({ snapshot: { ...previous, project }, sources }, true)
-  } else {
-    const next = action.type === 'format' ? { ...previous, project } :
-      recordEdit(previous, project)
-    const rejected = action.type === 'remove' ? state.rejected.filter(item => item.frameId !== action.id) : state.rejected
-    changed({ ...compactSnapshot(next, sources), rejected }, false)
-  }
+  const next = editSnapshot(previous, state.sources, action, field)
+  if (!next) return false
+  if (field) group ??= { field, previous }
+  const rejected = action.type === 'remove' ? state.rejected.filter(item =>
+    item.target.kind !== 'replace' || item.target.frameId !== action.id) : state.rejected
+  changed({ ...next, rejected }, Boolean(field))
   return true
 }
 
 export async function stepHistory(direction: 'past' | 'future') {
   if (!(await editing()) || !state.snapshot || state.importing) return
   flushGroup()
-  const next = undoRedo(state.snapshot, direction)
-  if (next !== state.snapshot) changed(compactSnapshot(next, state.sources), false)
+  const next = stepSnapshot(state.snapshot, state.sources, direction)
+  if (next) changed(next, false)
 }
 
 export async function clearHistory() {
@@ -270,23 +260,20 @@ export async function clearHistory() {
   changed(compactSnapshot({ project: state.snapshot.project, past: [], future: [] }, state.sources), false)
 }
 
-export async function importFiles(files: File[], frameId?: string, rejectedId?: string) {
+export async function importFiles(files: File[], target: ImportTarget = addTarget, retryId?: string) {
   if (!files.length || state.importing || !(await editing()) || !state.snapshot || state.importing) return
   const starting = state.snapshot.project
-  if (frameId && !starting.frames.some(frame => frame.id === frameId)) return
   const controller = new AbortController()
   importRequest = controller
-  const capacity = frameId ? 1 : maxFrames - starting.frames.length
-  const rejected: Rejected[] = state.rejected.filter(item => item.id !== rejectedId &&
-    !(frameId && item.frameId === frameId))
+  const capacity = importCapacity(starting, target)
+  const rejected = remainingRejections(state.rejected, target, retryId)
   update({ importing: true })
   try {
-    const batch = await prepareImport(files, starting.id, capacity, controller.signal, messageFor, frameId)
+    const batch = await prepareImport(files, starting.id, capacity, controller.signal, messageFor, target)
     if (batch && !controller.signal.aborted && state.snapshot?.project.id === starting.id) {
-      const { accepted } = batch
-      if (frameId && accepted[0]) applyCommand({ type: 'replace', id: frameId, source: accepted[0] })
-      else if (!frameId && accepted.length) applyCommand({ type: 'add', sources: accepted })
-      update({ rejected: [...rejected, ...batch.rejected] })
+      const result = completeImport(state.snapshot.project, target, batch)
+      if (result.command) applyCommand(result.command)
+      update({ rejected: [...rejected, ...result.rejected] })
     }
   } finally {
     importRequest = null

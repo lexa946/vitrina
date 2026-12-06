@@ -1,0 +1,95 @@
+[
+  [
+    "Три зазора в масштабе 1080 px",
+    [
+      51.985865724381625,
+      51.985865724381625,
+      51.985865724381625
+    ]
+  ],
+  [
+    "01-frame.png",
+    {
+      "export": [
+        1080,
+        1920
+      ],
+      "preview": [
+        270,
+        480
+      ],
+      "meanDifference": 0,
+      "leftEdge": 0,
+      "rightEdge": 0
+    }
+  ],
+  [
+    "02-frame.png",
+    {
+      "export": [
+        1080,
+        1920
+      ],
+      "preview": [
+        270,
+        480
+      ],
+      "meanDifference": 0,
+      "leftEdge": 0,
+      "rightEdge": 0
+    }
+  ],
+  [
+    "03-frame.png",
+    {
+      "export": [
+        1080,
+        1920
+      ],
+      "preview": [
+        270,
+        480
+      ],
+      "meanDifference": 0,
+      "leftEdge": 0,
+      "rightEdge": 0
+    }
+  ],
+  [
+    "04-frame.png",
+    {
+      "export": [
+        1080,
+        1920
+      ],
+      "preview": [
+        270,
+        480
+      ],
+      "meanDifference": 0,
+      "leftEdge": 0,
+      "rightEdge": 0
+    }
+  ],
+  [
+    "JPG после быстрого переключения",
+    [
+      [
+        "01-frame.jpg",
+        213658
+      ],
+      [
+        "02-frame.jpg",
+        161834
+      ],
+      [
+        "03-frame.jpg",
+        167208
+      ],
+      [
+        "04-frame.jpg",
+        100563
+      ]
+    ]
+  ]
+]

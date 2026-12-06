@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { CabinetIcon } from '../cabinet/visual'
 import * as session from '../editor-session'
-import { maxFrames, validCount, type Project, type Source } from '../model'
+import { canEditProject, maxFrames, type Project, type Source } from '../model'
+import { isV3Template } from '../template-registry'
 import { SourcePicture } from '../pictures'
 import { templateFor, two } from '../templates'
 import { OrderButtons, RejectedFiles, useSorting, type FrameControls } from './frame-controls'
@@ -13,6 +14,7 @@ export function Upload({ hosted, project, sources, importing, rejected, choose, 
   const [dragging, setDragging] = useState(false)
   const sort = useSorting(move)
   const count = project.frames.length
+  const v3 = isV3Template(project.template.id)
   return <main className="shell public-page upload">
     <p className="eyebrow">{templateFor(project.template.id).name}</p>
     <h1>Загрузите скриншоты</h1>
@@ -27,7 +29,7 @@ export function Upload({ hosted, project, sources, importing, rejected, choose, 
         void session.importFiles(Array.from(event.dataTransfer.files))
       }}>
       <div className="drop-copy">{hosted ? <CabinetIcon name="upload-tile" /> : <span className="upload-icon" aria-hidden="true">↑</span>}<div>
-        <strong>Перетащите файлы сюда</strong><p>{hosted && !count ? 'Добавьте от 3 до 10 скриншотов в PNG или JPG' : 'PNG или JPEG · до 12 МБ, 16 Мп и 8192 px по стороне'}</p>
+        <strong>Перетащите файлы сюда</strong><p>{hosted && !count && !v3 ? 'Добавьте от 3 до 10 скриншотов в PNG или JPG' : 'PNG или JPEG · до 12 МБ, 16 Мп и 8192 px по стороне'}</p>
       </div></div>
       <button className={hosted ? 'primary' : undefined} disabled={importing} onClick={() => choose()}>{hosted ? <CabinetIcon name="add" /> : '＋ '}Выбрать файлы</button>
     </div>
@@ -40,7 +42,7 @@ export function Upload({ hosted, project, sources, importing, rejected, choose, 
             <button className="plain handle" aria-label="Перетащить кадр" {...sort.handle(frame.id)}>⠿</button></div>
           <div className="source-thumb"><SourcePicture source={source} /></div>
           <strong className="filename" title={source.name}>{source.name}</strong><small>{source.width} × {source.height} px</small>
-          <button disabled={importing} onClick={() => choose(frame.id)}>Заменить</button>
+          <button disabled={importing} onClick={() => choose({ kind: 'replace', frameId: frame.id })}>Заменить</button>
           <div className="card-actions">
             <OrderButtons frame={frame} index={index} length={count} move={move} disabled={importing} />
             <button className="plain" aria-label={`Удалить кадр ${two(index + 1)}`} disabled={importing} onClick={() => void session.command({ type: 'remove', id: frame.id })}>Удалить</button>
@@ -50,9 +52,10 @@ export function Upload({ hosted, project, sources, importing, rejected, choose, 
     </div>
     <RejectedFiles entries={rejected} choose={choose} />
     <div className="page-heading upload-next">
-      <p role="status">{count < 3 ? hosted ? `Загружено ${count} из 3 необходимых файлов.` : `Для перехода в редактор добавьте ещё ${3 - count}.` :
+      <p role="status">{v3 && count < 3 ? 'Назначения исходников и длина серии настраиваются в редакторе.' :
+        count < 3 ? hosted ? `Загружено ${count} из 3 необходимых файлов.` : `Для перехода в редактор добавьте ещё ${3 - count}.` :
         count === maxFrames ? 'Достигнут предел серии — 10 кадров.' : 'Перетащите карточки за ручки, чтобы изменить порядок.'}</p>
-      <button className="primary" disabled={importing || !validCount(count)} onClick={onContinue}>Продолжить{hosted && <CabinetIcon name="arrow-right" />}</button>
+      <button className="primary" disabled={importing || !canEditProject(project)} onClick={onContinue}>Продолжить{hosted && <CabinetIcon name="arrow-right" />}</button>
     </div>
     <div className="actions">{children}</div>
   </main>

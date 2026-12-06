@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest'
+import { apply, newProject, paletteOverrides } from '../src/model'
+import { v3TemplateIds } from '../src/template-registry'
+import { assignSlot, resolveV3, sourceSlots, v3Model } from '../src/v3-layout'
+import { canExport, outputFrames } from '../src/output-frames'
+import { frameRenderKey } from '../src/frame-render-key'
+
+describe('раскладки V3', () => {
+  it('инвалидирует только выходной кадр с изменённой текстовой зоной', () => {
+    const project = newProject('geometry')
+    project.series.v3 = { count: 8 }
+    const before = outputFrames(project, new Map()).map(frameRenderKey)
+    const changed = apply(project, { type: 'v3Text', zone: 2, value: 'Новый заголовок' })
+    const after = outputFrames(changed, new Map()).map(frameRenderKey)
+    expect(after.flatMap((key, index) => key === before[index] ? [] : [index + 1])).toEqual([3])
+  })
+  it('проверяет короткую Геометрию по выходным кадрам и заполненности позиций', () => {
+    const project = newProject('geometry')
+    project.series.v3 = { count: 3 }
+    project.frames = ['a', 'b'].map(id => ({ id, sourceId: id, title: '' }))
+    expect(canExport(project)).toBe(true)
+    expect(canExport(project, new Map())).toBe(false)
+    expect(outputFrames(project, new Map()).map(target => target.frame.id)).toEqual(['output-1', 'output-2', 'output-3'])
+    project.frames.pop()
+    expect(canExport(project)).toBe(false)
+  })
+  it('относит старые ручные цвета к активной палитре и очищает только выбранный цвет', () => {
+    const project = newProject('red-ribbon')
+    project.series.v3 = { count: 4, palette: 'alternative', colors: { backgroundStart: '#17D43B' } }
+    const primary = apply(project, { type: 'v3Palette', value: 'primary' })
+    expect(paletteOverrides(primary.series.v3)).toEqual({})
+    const primaryEdited = apply(primary, { type: 'v3Color', role: 'backgroundStart', value: '#12AB34' })
+    const alternative = apply(primaryEdited, { type: 'v3Palette', value: 'alternative' })
+    expect(paletteOverrides(alternative.series.v3)).toEqual({ backgroundStart: '#17D43B' })
+    const reset = apply(alternative, { type: 'v3Color', role: 'backgroundStart', value: null })
+    expect(paletteOverrides(reset.series.v3)).toEqual({})
+    expect(paletteOverrides(apply(reset, { type: 'v3Palette', value: 'primary' }).series.v3))
+      .toEqual({ backgroundStart: '#12AB34' })
+  })
+  for (const id of v3TemplateIds) it(`${id} покрывает длины 3–10 и согласует полосы экспорта`, () => {
+    for (let count = 3; count <= 10; count++) {
+      const { exports, omitted } = v3Model(id, count)
+      expect(exports.map(tile => tile.frame)).toEqual(Array.from({ length: count }, (_, i) => i + 1))
+      expect(exports.every(tile => tile.width === 1080 && tile.height === 1920)).toBe(true)
+      const project = newProject(id)
+      project.series.v3 = { count }
+      const empty = resolveV3(project, id)
+      project.frames = empty.slots.map(({ key }) => ({ id: key, sourceId: key, title: '' }))
+      const layout = resolveV3(project, id)
+      expect(canExport(project)).toBe(true)
+      expect(outputFrames(project, new Map()).map(target => target.frame.id)).toEqual(layout.frames.map(frame => frame.id))
+      for (const slot of layout.slots) {
+        const assigned = layout.frames.filter(frame => frame.slots.includes(slot)).map(frame => frame.tile.frame)
+        expect(assigned).toEqual(slot.tiles)
+      }
+      for (let index = 1; index < count; index++) {
+        const left = exports[index - 1], right = exports[index]
+        const gap = omitted.find(item => item.between[0] === left.frame)
+        expect(right.x - left.x - left.width).toBe(gap?.width ?? 0)
+        if (gap) expect(gap).toMatchObject({ x: left.x + left.width, between: [left.frame, right.frame], width: 52 })
+      }
+    }
+    expect(v3Model(id).phones).toHaveLength(3)
+  })
+
+  it('сохраняет утверждённые стыки, назначения и лишние файлы', () => {
+    const project = newProject('geometry')
+    project.frames = ['a', 'b', 'c', 'd'].map(id => ({ id, sourceId: id, title: '' }))
+    const slots = sourceSlots(project, 'geometry')
+    expect(slots.map(slot => slot.tiles)).toEqual([[1], [2, 3], [4]])
+    expect(v3Model('geometry').omitted.map(gap => gap.between)).toEqual([[2, 3]])
+    const assigned = assignSlot(project, 'geometry', '1', 'd')
+    const edited = apply(project, { type: 'v3', value: { count: 4, slots: assigned } })
+    expect(sourceSlots(edited, 'geometry')[1].frame?.id).toBe('d')
+    expect(edited.frames).toHaveLength(4)
+    expect(apply(edited, { type: 'template', id: 'clean', base: edited }).frames).toEqual(project.frames)
+    expect(sourceSlots(newProject('soft-diagonal'), 'soft-diagonal')[0].tiles).toEqual([1, 2])
+    expect(sourceSlots(newProject('red-ribbon'), 'red-ribbon').at(-1)?.tiles).toEqual([4])
+    expect(v3Model('panorama').exports.map(tile => tile.x)).toEqual([0, 1132, 2264, 3396])
+    expect(v3Model('panorama', 3).phones.filter(phone => phone.displayQuad)).toHaveLength(2)
+  })
+
+  it('восстанавливает отдельные настройки шаблонов и очищает ссылки на удалённые исходники', () => {
+    const project = newProject('geometry')
+    project.frames = ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, sourceId: id, title: '' }))
+    const geometry = { count: 5, palette: 'alternative' as const, colors: { heading: '#123456' },
+      slots: { '1': 'e' }, texts: { '0': 'Геометрия\nна каждый день' } }
+    project.series.v3 = geometry
+    const panorama = apply(project, { type: 'template', id: 'panorama', base: project })
+    const edited = apply(panorama, { type: 'v3', value: { count: 3, texts: { '0': 'Панорама' } } })
+    const legacy = apply(edited, { type: 'template', id: 'clean', base: edited })
+    const restored = apply(legacy, { type: 'template', id: 'geometry', base: legacy })
+    expect(restored.series.v3).toEqual(geometry)
+    expect(restored.series.v3ByTemplate?.panorama).toEqual(edited.series.v3)
+    expect(restored.frames).toEqual(project.frames)
+    const removed = apply(legacy, { type: 'remove', id: 'e' })
+    const restoredAfterRemoval = apply(removed, { type: 'template', id: 'geometry', base: removed })
+    expect(restoredAfterRemoval.series.v3).toEqual({ ...geometry, slots: {} })
+    const five = v3Model('geometry', 5)
+    expect(five.omitted.map(gap => gap.between)).toEqual([[2, 3]])
+    expect(five.exports.map(tile => tile.x)).toEqual([0, 1080, 2212, 3292, 4372])
+  })
+})

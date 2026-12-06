@@ -67,8 +67,12 @@ img, canvas { display: block; max-width: 100%; }
 .board-heading strong img { width: 24px; }
 .board-section { border-radius: 12px; background: var(--paper); color: var(--dark); padding: 14px 18px; }
 .board-section.originals { background: #e7ece2; }
-.five, .three { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(6px, .75vw, 16px); }
+.five, .three, .four { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(6px, .75vw, 16px); }
 .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.v3-colors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; }
+.trial-assignments { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px; }
+.trial-assignments label { display: grid; gap: 4px; max-width: 240px; }
 .frame-picture, .frame-placeholder { width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 6px; background: #d7dfd1; object-fit: fill; }
 .originals .five { justify-items: center; }
 .originals .five img { width: 84%; aspect-ratio: 9 / 16; border-radius: 6px; }
@@ -103,10 +107,41 @@ img, canvas { display: block; max-width: 100%; }
 .trial-order { display: flex; justify-content: center; }
 .trial-order button { padding: 0 5px; }
 .trial-cover { width: 44%; }
+.v3-catalog-cover { display: block; width: 100%; border-radius: 6px; }
 .trial-preview { margin-top: 24px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #edf3e6; }
 .comparison-strip { display: flex; gap: 7px; overflow-x: auto; padding: 7px; }
 .comparison-strip figure { flex: 0 0 clamp(80px, 9.5vw, 130px); }
 .comparison-strip figcaption { color: var(--muted); margin-top: 4px; }
+@media (max-width: 760px) {
+  body:has(.guest-template-layout) { min-width: 0; }
+  .guest-template-layout { --gutter: clamp(14px, 4vw, 24px); }
+  .guest-template-layout .topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 8px;
+    height: auto;
+    padding-top: 8px;
+  }
+  .guest-template-layout .brand img { width: clamp(76px, 26vw, 120px); }
+  .guest-template-layout .header-end { grid-column: 2; grid-row: 1; gap: 6px; }
+  .guest-template-layout .header-end button { padding: 7px 8px; font-size: .8rem; }
+  .guest-template-layout .nav { grid-column: 1 / -1; }
+  .guest-template-layout .nav button { height: 40px; }
+  .guest-template-layout .public-page { padding-block: 26px 36px; }
+  .guest-template-layout h1 { font-size: clamp(2rem, 8vw, 2.9rem); overflow-wrap: anywhere; }
+  .guest-template-layout .catalog { grid-template-columns: minmax(0, 1fr); margin-top: 22px; }
+  .guest-template-layout .template-copy { grid-template-columns: minmax(0, 1fr); }
+  .guest-template-layout .template-art { grid-template-columns: minmax(0, 1fr); }
+  .guest-template-layout .trial-controls { padding: 12px; }
+  .guest-template-layout .trial-controls .actions { flex-basis: 100%; margin-left: 0; }
+  .guest-template-layout .trial-controls .actions button { max-width: 100%; white-space: normal; }
+  .guest-template-layout .trial-sources { min-width: 0; }
+  .guest-template-layout .trial-preview,
+  .guest-template-layout .trial-assignments label { min-width: 0; }
+  .guest-template-layout .trial-preview .board-heading { flex-wrap: wrap; }
+  .guest-template-layout .trial-preview select { max-width: 100%; min-width: 0; }
+  .guest-template-layout .page-heading { flex-direction: column; align-items: flex-start; }
+  .guest-template-layout .template-board { padding: 12px; }
+}
 .back { margin-bottom: 25px; }
 .template-board { margin-top: 26px; padding: 20px 26px; }
 .stage { padding: 24px 4%; border-radius: 12px; background: radial-gradient(circle, #385046 1px, transparent 1px) #20362b; background-size: 16px 16px; }
@@ -155,6 +190,8 @@ figcaption { margin-top: 10px; text-align: center; font-size: .83rem; color: #d9
 .editor-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px 22px; border-bottom: 1px solid var(--line); background: #f2f5ee; }
 .editor-toolbar > div:first-child { min-width: 0; }
 .editor-toolbar h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-toolbar .editor-toolbar-action { min-inline-size: 154px; padding: 9px 16px; }
+button.primary.series-texts-button:hover:enabled { background: #c5ee59; border-color: #9cbe41; }
 .editor-project-heading { display: flex; align-items: center; gap: 5px; }
 .editor-project-heading > button { flex: none; width: 25px; height: 25px; }
 .editor-stage, .phone-stage { background: radial-gradient(circle, #bacab5 1px, transparent 1px) #e8eee5; background-size: 17px 17px; }
@@ -203,10 +240,13 @@ figcaption { margin-top: 10px; text-align: center; font-size: .83rem; color: #d9
 .phone p { font-size: .8rem; color: var(--muted); }
 .store-install { padding: 8px; background: #2460df; color: white; text-align: center; border-radius: 9px; font-size: .85rem; font-weight: 700; margin-bottom: 14px; }
 .phone h3 { margin-bottom: 7px; font-size: .9rem; }
-.phone-rail { position: relative; display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-right: -16px; padding-right: 16px; cursor: grab; }
+.phone-rail { --slide-width: 67%; position: relative; display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-right: -16px; padding-right: 16px; cursor: grab; }
 .phone-rail[data-dragging] { scroll-snap-type: none; cursor: grabbing; user-select: none; }
-.phone-slide { flex: 0 0 67%; min-width: 0; scroll-snap-align: start; }
-.phone-rail::after { content: ''; flex: 0 0 calc(33% - 8px); }
+.phone-slide { flex: 0 0 var(--slide-width); min-width: 0; scroll-snap-align: start; }
+.phone-rail::after { content: ''; flex: 0 0 calc(100% - var(--slide-width) - 8px); }
+.phone-rail.v3-rail { gap: 0; }
+.phone-rail.v3-rail .phone-slide + .phone-slide { margin-left: calc(var(--slide-width) * var(--slide-gap-ratio)); }
+.phone-rail.v3-rail::after { flex-basis: calc(100% - var(--slide-width)); }
 .rail-dots { display: flex; gap: 4px; padding-block: 8px; }
 .rail-dots i { width: 5px; height: 5px; border-radius: 4px; background: #cdd9e7; }
 .rail-dots .active { width: 13px; background: #2460df; }

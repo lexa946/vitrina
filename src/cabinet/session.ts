@@ -1,6 +1,7 @@
-import { prepareImport } from '../import-batch'
-import { apply, maxFrames, compactSnapshot, recordEdit, sourcesAfterCommand, thumbnailComposition, undoRedo, type Command, type Project, type Snapshot, type Source } from '../model'
-import { messageFor, type State, type Rejected } from '../session'
+import { addTarget, completeImport, importCapacity, prepareImport, remainingRejections, type ImportTarget } from '../import-batch'
+import { thumbnailComposition, type Command, type Project, type Source } from '../model'
+import { editSnapshot, finishGroup, stepSnapshot, type EditGroup } from '../workspace-edit'
+import { messageFor, type State } from '../session'
 import { work } from '../worker-client'
 import { api, ApiError, errorText, file, mapTwo, retry, stage, type CloudDetail, type CloudHead, type CloudSnapshot, type Credentials } from './api'
 
@@ -25,7 +26,7 @@ let lifetime = new AbortController()
 let sourceMap = new Map<string, string>()
 let version = 0
 let storedVersion = 0
-let editBefore: { field: string; snapshot: Snapshot } | null = null
+let editBefore: EditGroup | null = null
 let timer = 0
 let writing: Promise<void> | null = null
 type Pending = { version: number; expected: number; key: string; project: Project; projectName: string;
@@ -123,10 +124,9 @@ export async function resume(auth: Credentials) {
 
 function finishEdit() {
   if (!editBefore || !state.snapshot) return
-  const before = editBefore.snapshot
-  const now = state.snapshot.project
+  const completed = finishGroup(state.snapshot, state.sources, editBefore)
   editBefore = null
-  if (JSON.stringify(before.project) !== JSON.stringify(now)) update(compactSnapshot(recordEdit(before, now), state.sources))
+  update(completed)
 }
 
 function changed(delta: Partial<CloudState>, delayed: boolean) {
@@ -143,16 +143,10 @@ export async function command(action: Command, field?: string) {
   if (!state.snapshot || state.locked || state.busy || (state.importing && action.type !== 'format')) return false
   if (editBefore && editBefore.field !== field) finishEdit()
   const previous = state.snapshot
-  const project = apply(previous.project, action)
-  if (project === previous.project) return false
-  const sources = sourcesAfterCommand(state.sources, action)
-  if (field) {
-    editBefore ??= { field, snapshot: previous }
-    changed({ snapshot: { ...previous, project }, sources }, true)
-  } else {
-    const snapshot = action.type === 'format' ? { ...previous, project } : recordEdit(previous, project)
-    changed(compactSnapshot(snapshot, sources), false)
-  }
+  const next = editSnapshot(previous, state.sources, action, field)
+  if (!next) return false
+  if (field) editBefore ??= { field, previous }
+  changed(next, Boolean(field))
   return true
 }
 
@@ -166,24 +160,23 @@ export function rename(projectName: string) {
 export async function stepHistory(direction: 'past' | 'future') {
   if (state.locked || state.importing || !state.snapshot) return
   finishEdit()
-  const next = undoRedo(state.snapshot, direction)
-  if (next !== state.snapshot) changed(compactSnapshot(next, state.sources), false)
+  const next = stepSnapshot(state.snapshot, state.sources, direction)
+  if (next) changed(next, false)
 }
 
-export async function importFiles(files: File[], frameId?: string, rejectedId?: string) {
+export async function importFiles(files: File[], target: ImportTarget = addTarget, retryId?: string) {
   const project = state.snapshot?.project
   if (!project || state.importing || state.locked || !files.length) return
   const signal = lifetime.signal
-  const rejected: Rejected[] = state.rejected.filter(item => item.id !== rejectedId && (!frameId || item.frameId !== frameId))
-  const limit = frameId ? 1 : maxFrames - project.frames.length
+  const rejected = remainingRejections(state.rejected, target, retryId)
+  const limit = importCapacity(project, target)
   update({ importing: true })
   try {
-    const batch = await prepareImport(files, project.id, limit, signal, messageFor, frameId)
+    const batch = await prepareImport(files, project.id, limit, signal, messageFor, target)
     if (!batch || signal.aborted || state.snapshot?.project.id !== project.id) return
-    const { accepted } = batch
-    update({ importing: false, rejected: [...rejected, ...batch.rejected] })
-    if (frameId && accepted[0]) await command({ type: 'replace', id: frameId, source: accepted[0] })
-    else if (accepted.length) await command({ type: 'add', sources: accepted })
+    const result = completeImport(state.snapshot.project, target, batch)
+    update({ importing: false, rejected: [...rejected, ...result.rejected] })
+    if (result.command && !signal.aborted) await command(result.command)
   } finally { if (!signal.aborted && state.importing) update({ importing: false }) }
 }
 

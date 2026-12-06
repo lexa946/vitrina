@@ -4,8 +4,10 @@ import type { Frame, Project, Rect, Series, Source } from './model'
 import { containsRect, defaultPlacement, fullRect } from './model'
 import { templateKey } from './template-registry'
 import { validCrop } from './crop'
+import { paletteFor, v3Catalog } from './v3-layout'
 
-const artwork = import.meta.glob<string>(['../assets/templates/**/*.png', '../assets/templates-v2/**/*.png'], {
+const artwork = import.meta.glob<string>(['../assets/templates/**/*.png', '../assets/templates-v2/**/*.png',
+  '../assets/templates-v3/*/layers/*/*.png', '../assets/templates-v3/*/catalog.png'], {
   eager: true, import: 'default', query: '?url',
 })
 const screens = import.meta.glob<string>('../assets/punkt-screens/*.png', {
@@ -18,7 +20,7 @@ export const demoScreens = layout.demo.screens.map(path => screens[`../assets/${
 export const demoTitles = layout.demo.headlines
 export const demoName = layout.demo.app
 export const demoId = 'punkt'
-export const templates = [...layout.templates.map(template => ({
+const legacyTemplates = [...layout.templates.map(template => ({
   ...template, background: undefined as string | undefined, shadow: undefined as typeof additional.templates[number]['screen']['shadow'] | undefined,
   title: { ...template.title, minFontSize: undefined as number | undefined, maxLines: undefined as number | undefined, verticalAlign: 'top' },
 })), ...additional.templates.map(input => {
@@ -40,6 +42,12 @@ export const templates = [...layout.templates.map(template => ({
     phoneGroupOpacity: 1, sideText: undefined, callout: undefined,
   }
 })]
+const templatesV3 = v3Catalog.map(item => {
+  const colors = paletteFor(item.id)
+  return { ...item, sceneVersion: 3, gradient: { angle: 90, first: colors.backgroundStart, last: colors.backgroundEnd, end: 1 },
+    title: { color: colors.heading } }
+})
+export const templates = [...legacyTemplates, ...templatesV3]
 export const additionalDemoTitles = additional.demo.titles
 export const editorV2Write = import.meta.env.VITE_EDITOR_V2_WRITE !== '0'
 export const selectableTemplates = editorV2Write ? templates : templates.filter(template => template.sceneVersion === 1)
@@ -47,6 +55,8 @@ export const fonts = layout.fonts
 export const typography = layout.typography
 export const fontUrl = (font: keyof typeof fonts) => fontUrls[`../${fonts[font].path}`]
 export const artUrl = (path: string) => artwork[`../assets/templates/${path}`]
+export const v3ArtUrl = (id: string, layer: string, frame: number) => artwork[`../assets/templates-v3/${id}/layers/${layer}/${two(frame)}.png`]
+export const v3CatalogUrl = (id: string) => artwork[`../assets/templates-v3/${id}/catalog.png`]
 
 export function templateFor(id: string) {
   const template = templates.find(item => item.id === id)
@@ -71,8 +81,8 @@ export function compose(
   ref: Project['template'], frame: Frame, source: Pick<Source, 'width' | 'height'>,
   series: Series, index: number, total: number, demo = false,
 ) {
-  const template = templateFor(ref.id)
-  if (ref.version !== template.version) throw Error('TemplateUnavailable')
+  const template = legacyTemplates.find(item => item.id === ref.id)
+  if (!template || ref.version !== template.version) throw Error('TemplateUnavailable')
   const { screen, title, header, art, sideText, callout, shadow } = template
   const rotation = {
     degrees: screen.rotationDeg, x: screen.x + screen.width / 2, y: screen.y + screen.height / 2,

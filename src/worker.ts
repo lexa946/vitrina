@@ -10,7 +10,7 @@ export type Tasks = {
   import: { input: { file: File; draftId: string }; output: Source }
   source: { input: Source; output: ImageBitmap }
   hash: { input: Blob; output: string }
-  render: { input: { target: RenderTarget; width: number }; output: { bitmap: ImageBitmap; warnings: RenderWarning[] } }
+  render: { input: { target: RenderTarget; width: number; reuseBase?: boolean }; output: { bitmap: ImageBitmap; warnings: RenderWarning[] } }
   encode: { input: { target: RenderTarget; format: Format }; output: Encoded }
   projectThumb: { input: RenderTarget; output: Blob }
   archive: { input: { files: { name: string; blob: Blob }[] }; output: Blob }
@@ -48,8 +48,10 @@ const handlers: { [K in TaskName]: (input: Tasks[K]['input'], check: () => void)
     const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))
     return Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('')
   },
-  async render({ target, width }) {
-    const { canvas, warnings } = await rasterize(target)
+  async render({ target, width, reuseBase }, check) {
+    check()
+    const { canvas, warnings } = await rasterize(target, reuseBase)
+    check()
     return { bitmap: width === canvas.width ? await createImageBitmap(canvas) : thumbnail(canvas, width), warnings }
   },
   async encode({ target, format }, check) {

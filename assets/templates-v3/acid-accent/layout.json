@@ -1,0 +1,1178 @@
+{
+  "id": "acid",
+  "title": "Кислотный акцент",
+  "models": [
+    {
+      "count": 3,
+      "canvas": {
+        "width": 3344,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Типографическая обложка"
+        },
+        {
+          "frame": 2,
+          "x": 1132,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Светлый фронтальный экран"
+        },
+        {
+          "frame": 3,
+          "x": 2264,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Фронтальный · проекты"
+        }
+      ],
+      "omitted": [
+        {
+          "between": [
+            1,
+            2
+          ],
+          "x": 1080,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            2,
+            3
+          ],
+          "x": 2212,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        }
+      ],
+      "phones": [
+        {
+          "source": "../../punkt-screens/02-calendar.png",
+          "x": 1304,
+          "y": 492,
+          "width": 736,
+          "height": 1308.44,
+          "rotationDegrees": 0,
+          "depth": 0,
+          "topWidthRatio": 1,
+          "screenInset": 16,
+          "cornerRadius": 96,
+          "origin": "center",
+          "frame": 2
+        },
+        {
+          "source": "../../punkt-screens/03-projects.png",
+          "x": 2436,
+          "y": 492,
+          "width": 736,
+          "height": 1308.44,
+          "rotationDegrees": 0,
+          "depth": 0,
+          "topWidthRatio": 1,
+          "screenInset": 16,
+          "cornerRadius": 96,
+          "origin": "center",
+          "frame": 3
+        }
+      ],
+      "texts": [
+        {
+          "value": "Дела\nв порядке",
+          "short": "Ваш день",
+          "long": "Ваш день\nв порядке",
+          "weight": 700,
+          "lh": 1.02,
+          "kind": "headline",
+          "frame": 1,
+          "x": 88,
+          "y": 228,
+          "width": 920,
+          "height": 388,
+          "fontSize": 180,
+          "font": "Lora",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "От плана к результату.",
+          "short": "Ваши планы.",
+          "long": "От плана\nк результату.",
+          "weight": 600,
+          "lh": 1.26,
+          "kind": "subtitle",
+          "frame": 1,
+          "x": 92,
+          "y": 724,
+          "width": 836,
+          "height": 148,
+          "fontSize": 56,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "Планы на\nнеделю",
+          "short": "Планы",
+          "long": "Планируйте\nна неделю",
+          "weight": 850,
+          "lh": 1.04,
+          "kind": "headline",
+          "tone": "dark",
+          "frame": 2,
+          "x": 1220,
+          "y": 128,
+          "width": 928,
+          "height": 296,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "Ваши\nпроекты",
+          "short": "Проекты",
+          "long": "Задачи\nпо проектам",
+          "weight": 850,
+          "lh": 1.04,
+          "kind": "headline",
+          "frame": 3,
+          "x": 2352,
+          "y": 128,
+          "width": 928,
+          "height": 296,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "count": 4,
+      "canvas": {
+        "width": 4476,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Типографическая обложка"
+        },
+        {
+          "frame": 2,
+          "x": 1132,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Светлый фронтальный экран"
+        },
+        {
+          "frame": 3,
+          "x": 2264,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Фронтальный · проекты"
+        },
+        {
+          "frame": 4,
+          "x": 3396,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Фронтальный · прогресс"
+        }
+      ],
+      "omitted": [
+        {
+          "between": [
+            1,
+            2
+          ],
+          "x": 1080,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            2,
+            3
+          ],
+          "x": 2212,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            3,
+            4
+          ],
+          "x": 3344,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        }
+      ],
+      "phones": [
+        {
+          "source": "../../punkt-screens/02-calendar.png",
+          "x": 1304,
+          "y": 492,
+          "width": 736,
+          "height": 1308.44,
+          "rotationDegrees": 0,
+          "depth": 0,
+          "topWidthRatio": 1,
+          "screenInset": 16,
+          "cornerRadius": 96,
+          "origin": "center",
+          "frame": 2
+        },
+        {
+          "source": "../../punkt-screens/03-projects.png",
+          "x": 2436,
+          "y": 492,
+          "width": 736,
+          "height": 1308.44,
+          "rotationDegrees": 0,
+          "depth": 0,
+          "topWidthRatio": 1,
+          "screenInset": 16,
+          "cornerRadius": 96,
+          "origin": "center",
+          "frame": 3
+        },
+        {
+          "source": "../../punkt-screens/05-progress.png",
+          "x": 3568,
+          "y": 492,
+          "width": 736,
+          "height": 1308.44,
+          "rotationDegrees": 0,
+          "depth": 0,
+          "topWidthRatio": 1,
+          "screenInset": 16,
+          "cornerRadius": 96,
+          "origin": "center",
+          "frame": 4
+        }
+      ],
+      "texts": [
+        {
+          "value": "Дела\nв порядке",
+          "short": "Ваш день",
+          "long": "Ваш день\nв порядке",
+          "weight": 700,
+          "lh": 1.02,
+          "kind": "headline",
+          "frame": 1,
+          "x": 88,
+          "y": 228,
+          "width": 920,
+          "height": 388,
+          "fontSize": 180,
+          "font": "Lora",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "От плана к результату.",
+          "short": "Ваши планы.",
+          "long": "От плана\nк результату.",
+          "weight": 600,
+          "lh": 1.26,
+          "kind": "subtitle",
+          "frame": 1,
+          "x": 92,
+          "y": 724,
+          "width": 836,
+          "height": 148,
+          "fontSize": 56,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "Планы на\nнеделю",
+          "short": "Планы",
+          "long": "Планируйте\nна неделю",
+          "weight": 850,
+          "lh": 1.04,
+          "kind": "headline",
+          "tone": "dark",
+          "frame": 2,
+          "x": 1220,
+          "y": 128,
+          "width": 928,
+          "height": 296,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "Ваши\nпроекты",
+          "short": "Проекты",
+          "long": "Задачи\nпо проектам",
+          "weight": 850,
+          "lh": 1.04,
+          "kind": "headline",
+          "frame": 3,
+          "x": 2352,
+          "y": 128,
+          "width": 928,
+          "height": 296,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "Ваш\nпрогресс",
+          "short": "Прогресс",
+          "long": "Прогресс\nза неделю",
+          "weight": 850,
+          "lh": 1.04,
+          "kind": "headline",
+          "frame": 4,
+          "x": 3484,
+          "y": 128,
+          "width": 928,
+          "height": 296,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "count": 5,
+      "canvas": {
+        "width": 5608,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Типографическая обложка"
+        },
+        {
+          "frame": 2,
+          "x": 1132,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Светлый фронтальный экран"
+        },
+        {
+          "frame": 3,
+          "x": 2264,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Фронтальный · проекты"
+        },
+        {
+          "frame": 4,
+          "x": 3396,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Фронтальный · прогресс"
+        },
+        {
+          "frame": 5,
+          "x": 4528,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Одиночный дополнительный кадр"
+        }
+      ],
+      "omitted": [
+        {
+          "between": [
+            1,
+            2
+          ],
+          "x": 1080,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            2,
+            3
+          ],
+          "x": 2212,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            3,
+            4
+          ],
+          "x": 3344,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            4,
+            5
+          ],
+          "x": 4476,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        }
+      ],
+      "phones": [
+        {
+          "source": "../../punkt-screens/02-calendar.png",
+          "x": 1304,
+          "y": 492,
+          "width": 736,
+          "height": 1308.44,
+          "rotationDegrees": 0,
+          "depth": 0,
+          "topWidthRatio": 1,
+          "screenInset": 16,
+          "cornerRadius": 96,
+          "origin": "center",
+          "frame": 2
+        },
+        {
+          "source": "../../punkt-screens/03-projects.png",
+          "x": 2436,
+          "y": 492,
+          "width": 736,
+          "height": 1308.44,
+          "rotationDegrees": 0,
+          "depth": 0,
+          "topWidthRatio": 1,
+          "screenInset": 16,
+          "cornerRadius": 96,
+          "origin": "center",
+          "frame": 3
+        },
+        {
+          "source": "../../punkt-screens/05-progress.png",
+          "x": 3568,
+          "y": 492,
+          "width": 736,
+          "height": 1308.44,
+          "rotationDegrees": 0,
+          "depth": 0,
+          "topWidthRatio": 1,
+          "screenInset": 16,
+          "cornerRadius": 96,
+          "origin": "center",
+          "frame": 4
+        },
+        {
+          "source": "../../punkt-screens/02-calendar.png",
+          "x": 4700,
+          "y": 492,
+          "width": 736,
+          "height": 1308.44,
+          "rotationDegrees": 0,
+          "depth": 0,
+          "topWidthRatio": 1,
+          "screenInset": 16,
+          "cornerRadius": 96,
+          "origin": "center",
+          "frame": 5
+        }
+      ],
+      "texts": [
+        {
+          "value": "Дела\nв порядке",
+          "short": "Ваш день",
+          "long": "Ваш день\nв порядке",
+          "weight": 700,
+          "lh": 1.02,
+          "kind": "headline",
+          "frame": 1,
+          "x": 88,
+          "y": 228,
+          "width": 920,
+          "height": 388,
+          "fontSize": 180,
+          "font": "Lora",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "От плана к результату.",
+          "short": "Ваши планы.",
+          "long": "От плана\nк результату.",
+          "weight": 600,
+          "lh": 1.26,
+          "kind": "subtitle",
+          "frame": 1,
+          "x": 92,
+          "y": 724,
+          "width": 836,
+          "height": 148,
+          "fontSize": 56,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "Планы на\nнеделю",
+          "short": "Планы",
+          "long": "Планируйте\nна неделю",
+          "weight": 850,
+          "lh": 1.04,
+          "kind": "headline",
+          "tone": "dark",
+          "frame": 2,
+          "x": 1220,
+          "y": 128,
+          "width": 928,
+          "height": 296,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "Ваши\nпроекты",
+          "short": "Проекты",
+          "long": "Задачи\nпо проектам",
+          "weight": 850,
+          "lh": 1.04,
+          "kind": "headline",
+          "frame": 3,
+          "x": 2352,
+          "y": 128,
+          "width": 928,
+          "height": 296,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "Ваш\nпрогресс",
+          "short": "Прогресс",
+          "long": "Прогресс\nза неделю",
+          "weight": 850,
+          "lh": 1.04,
+          "kind": "headline",
+          "frame": 4,
+          "x": 3484,
+          "y": 128,
+          "width": 928,
+          "height": 296,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "Прогресс\nза неделю",
+          "short": "Прогресс",
+          "long": "Прогресс\nза неделю",
+          "weight": 850,
+          "lh": 1.04,
+          "kind": "headline",
+          "frame": 5,
+          "x": 4620,
+          "y": 116,
+          "width": 880,
+          "height": 296,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        }
+      ]
+    },
+    {
+      "count": 10,
+      "canvas": {
+        "width": 11268,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Типографическая обложка"
+        },
+        {
+          "frame": 2,
+          "x": 1132,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Светлый фронтальный экран"
+        },
+        {
+          "frame": 3,
+          "x": 2264,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Фронтальный · проекты"
+        },
+        {
+          "frame": 4,
+          "x": 3396,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Фронтальный · прогресс"
+        },
+        {
+          "frame": 5,
+          "x": 4528,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Одиночный дополнительный кадр"
+        },
+        {
+          "frame": 6,
+          "x": 5660,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Одиночный дополнительный кадр"
+        },
+        {
+          "frame": 7,
+          "x": 6792,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Одиночный дополнительный кадр"
+        },
+        {
+          "frame": 8,
+          "x": 7924,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Одиночный дополнительный кадр"
+        },
+        {
+          "frame": 9,
+          "x": 9056,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Одиночный дополнительный кадр"
+        },
+        {
+          "frame": 10,
+          "x": 10188,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Одиночный дополнительный кадр"
+        }
+      ],
+      "omitted": [
+        {
+          "between": [
+            1,
+            2
+          ],
+          "x": 1080,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            2,
+            3
+          ],
+          "x": 2212,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            3,
+            4
+          ],
+          "x": 3344,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            4,
+            5
+          ],
+          "x": 4476,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            5,
+            6
+          ],
+          "x": 5608,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            6,
+            7
+          ],
+          "x": 6740,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            7,
+            8
+          ],
+          "x": 7872,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            8,
+            9
+          ],
+          "x": 9004,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            9,
+            10
+          ],
+          "x": 10136,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        }
+      ],
+      "phones": [
+        {
+          "source": "../../punkt-screens/02-calendar.png",
+          "x": 1304,
+          "y": 492,
+          "width": 736,
+          "height": 1308.44,
+          "rotationDegrees": 0,
+          "depth": 0,
+          "topWidthRatio": 1,
+          "screenInset": 16,
+          "cornerRadius": 96,
+          "origin": "center",
+          "frame": 2
+        },
+        {
+          "source": "../../punkt-screens/03-projects.png",
+          "x": 2436,
+          "y": 492,
+          "width": 736,
+          "height": 1308.44,
+          "rotationDegrees": 0,
+          "depth": 0,
+          "topWidthRatio": 1,
+          "screenInset": 16,
+          "cornerRadius": 96,
+          "origin": "center",
+          "frame": 3
+        },
+        {
+          "source": "../../punkt-screens/05-progress.png",
+          "x": 3568,
+          "y": 492,
+          "width": 736,
+          "height": 1308.44,
+          "rotationDegrees": 0,
+          "depth": 0,
+          "topWidthRatio": 1,
+          "screenInset": 16,
+          "cornerRadius": 96,
+          "origin": "center",
+          "frame": 4
+        },
+        {
+          "source": "../../punkt-screens/02-calendar.png",
+          "x": 4700,
+          "y": 492,
+          "width": 736,
+          "height": 1308.44,
+          "rotationDegrees": 0,
+          "depth": 0,
+          "topWidthRatio": 1,
+          "screenInset": 16,
+          "cornerRadius": 96,
+          "origin": "center",
+          "frame": 5
+        },
+        {
+          "source": "../../punkt-screens/03-projects.png",
+          "x": 5832,
+          "y": 492,
+          "width": 736,
+          "height": 1308.44,
+          "rotationDegrees": 0,
+          "depth": 0,
+          "topWidthRatio": 1,
+          "screenInset": 16,
+          "cornerRadius": 96,
+          "origin": "center",
+          "frame": 6
+        },
+        {
+          "source": "../../punkt-screens/04-focus.png",
+          "x": 6964,
+          "y": 492,
+          "width": 736,
+          "height": 1308.44,
+          "rotationDegrees": 0,
+          "depth": 0,
+          "topWidthRatio": 1,
+          "screenInset": 16,
+          "cornerRadius": 96,
+          "origin": "center",
+          "frame": 7
+        },
+        {
+          "source": "../../punkt-screens/05-progress.png",
+          "x": 8096,
+          "y": 492,
+          "width": 736,
+          "height": 1308.44,
+          "rotationDegrees": 0,
+          "depth": 0,
+          "topWidthRatio": 1,
+          "screenInset": 16,
+          "cornerRadius": 96,
+          "origin": "center",
+          "frame": 8
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 9228,
+          "y": 492,
+          "width": 736,
+          "height": 1308.44,
+          "rotationDegrees": 0,
+          "depth": 0,
+          "topWidthRatio": 1,
+          "screenInset": 16,
+          "cornerRadius": 96,
+          "origin": "center",
+          "frame": 9
+        },
+        {
+          "source": "../../punkt-screens/02-calendar.png",
+          "x": 10360,
+          "y": 492,
+          "width": 736,
+          "height": 1308.44,
+          "rotationDegrees": 0,
+          "depth": 0,
+          "topWidthRatio": 1,
+          "screenInset": 16,
+          "cornerRadius": 96,
+          "origin": "center",
+          "frame": 10
+        }
+      ],
+      "texts": [
+        {
+          "value": "Дела\nв порядке",
+          "short": "Ваш день",
+          "long": "Ваш день\nв порядке",
+          "weight": 700,
+          "lh": 1.02,
+          "kind": "headline",
+          "frame": 1,
+          "x": 88,
+          "y": 228,
+          "width": 920,
+          "height": 388,
+          "fontSize": 180,
+          "font": "Lora",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "От плана к результату.",
+          "short": "Ваши планы.",
+          "long": "От плана\nк результату.",
+          "weight": 600,
+          "lh": 1.26,
+          "kind": "subtitle",
+          "frame": 1,
+          "x": 92,
+          "y": 724,
+          "width": 836,
+          "height": 148,
+          "fontSize": 56,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "Планы на\nнеделю",
+          "short": "Планы",
+          "long": "Планируйте\nна неделю",
+          "weight": 850,
+          "lh": 1.04,
+          "kind": "headline",
+          "tone": "dark",
+          "frame": 2,
+          "x": 1220,
+          "y": 128,
+          "width": 928,
+          "height": 296,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "Ваши\nпроекты",
+          "short": "Проекты",
+          "long": "Задачи\nпо проектам",
+          "weight": 850,
+          "lh": 1.04,
+          "kind": "headline",
+          "frame": 3,
+          "x": 2352,
+          "y": 128,
+          "width": 928,
+          "height": 296,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "Ваш\nпрогресс",
+          "short": "Прогресс",
+          "long": "Прогресс\nза неделю",
+          "weight": 850,
+          "lh": 1.04,
+          "kind": "headline",
+          "frame": 4,
+          "x": 3484,
+          "y": 128,
+          "width": 928,
+          "height": 296,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "Прогресс\nза неделю",
+          "short": "Прогресс",
+          "long": "Прогресс\nза неделю",
+          "weight": 850,
+          "lh": 1.04,
+          "kind": "headline",
+          "frame": 5,
+          "x": 4620,
+          "y": 116,
+          "width": 880,
+          "height": 296,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "Прогресс\nза неделю",
+          "short": "Прогресс",
+          "long": "Прогресс\nза неделю",
+          "weight": 850,
+          "lh": 1.04,
+          "kind": "headline",
+          "frame": 6,
+          "x": 5752,
+          "y": 116,
+          "width": 880,
+          "height": 296,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "Прогресс\nза неделю",
+          "short": "Прогресс",
+          "long": "Прогресс\nза неделю",
+          "weight": 850,
+          "lh": 1.04,
+          "kind": "headline",
+          "frame": 7,
+          "x": 6884,
+          "y": 116,
+          "width": 880,
+          "height": 296,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "Прогресс\nза неделю",
+          "short": "Прогресс",
+          "long": "Прогресс\nза неделю",
+          "weight": 850,
+          "lh": 1.04,
+          "kind": "headline",
+          "frame": 8,
+          "x": 8016,
+          "y": 116,
+          "width": 880,
+          "height": 296,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "Прогресс\nза неделю",
+          "short": "Прогресс",
+          "long": "Прогресс\nза неделю",
+          "weight": 850,
+          "lh": 1.04,
+          "kind": "headline",
+          "frame": 9,
+          "x": 9148,
+          "y": 116,
+          "width": 880,
+          "height": 296,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        },
+        {
+          "value": "Прогресс\nза неделю",
+          "short": "Прогресс",
+          "long": "Прогресс\nза неделю",
+          "weight": 850,
+          "lh": 1.04,
+          "kind": "headline",
+          "frame": 10,
+          "x": 10280,
+          "y": 116,
+          "width": 880,
+          "height": 296,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "maxLines": 2,
+          "align": "left"
+        }
+      ]
+    }
+  ],
+  "palettes": {
+    "roles": [
+      "backgroundStart",
+      "backgroundEnd",
+      "heading",
+      "subtitle",
+      "accent",
+      "secondaryAccent"
+    ],
+    "primary": [
+      "#263319",
+      "#D5FF65",
+      "#E5FF9C",
+      "#DBEBBB",
+      "#AADB54",
+      "#344328"
+    ],
+    "alternative": [
+      "#202F3A",
+      "#74F0D8",
+      "#B8FFEB",
+      "#CFEDE1",
+      "#73CAB7",
+      "#274645"
+    ]
+  },
+  "editable": [
+    "backgroundStart",
+    "backgroundEnd",
+    "heading",
+    "subtitle",
+    "accent",
+    "secondaryAccent"
+  ],
+  "repeat": {
+    "min": 3,
+    "max": 10,
+    "rule": "Выбрать раскладку 3 или 4. С пятого кадра повторять одиночный слот и заменять исходник."
+  },
+  "layerOrder": [
+    "background",
+    "decor",
+    "shadow",
+    "screen",
+    "frame",
+    "text"
+  ],
+  "refGap": {
+    "width": 52,
+    "displayWidth": 271,
+    "displayGap": 13,
+    "measurement": "../measurements.json"
+  },
+  "preview": "../../../design/25-template-acid-accent.png"
+}

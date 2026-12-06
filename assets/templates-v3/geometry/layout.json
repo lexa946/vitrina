@@ -1,0 +1,971 @@
+{
+  "name": "Геометрия",
+  "canvas": {
+    "width": 4372,
+    "height": 1920,
+    "origin": "top-left"
+  },
+  "exports": [
+    {
+      "frame": 1,
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 1920
+    },
+    {
+      "frame": 2,
+      "x": 1080,
+      "y": 0,
+      "width": 1080,
+      "height": 1920
+    },
+    {
+      "frame": 3,
+      "x": 2212,
+      "y": 0,
+      "width": 1080,
+      "height": 1920
+    },
+    {
+      "frame": 4,
+      "x": 3292,
+      "y": 0,
+      "width": 1080,
+      "height": 1920
+    }
+  ],
+  "omitted": [
+    {
+      "between": [
+        2,
+        3
+      ],
+      "x": 2160,
+      "y": 0,
+      "width": 52,
+      "height": 1920
+    }
+  ],
+  "phones": [
+    {
+      "id": "cover",
+      "source": "../../punkt-screens/01-today.png",
+      "x": 172,
+      "y": 512,
+      "width": 736,
+      "height": 1308.44,
+      "rotationDegrees": 0,
+      "safeAreaInset": 16,
+      "cornerRadius": 96
+    },
+    {
+      "id": "spread-02-03",
+      "source": "../../punkt-screens/02-calendar.png",
+      "x": 1765,
+      "y": 432,
+      "width": 848,
+      "height": 1507.56,
+      "rotationDegrees": -61,
+      "safeAreaInset": 16,
+      "cornerRadius": 96,
+      "yawDegrees": 24,
+      "pitchDegrees": 7,
+      "bodyDepth": 72.08,
+      "cameraDistance": 2939.74,
+      "displayQuad": [
+        [
+          1328.24,
+          1145.94
+        ],
+        [
+          1782.16,
+          568.08
+        ],
+        [
+          3007.04,
+          1223.64
+        ],
+        [
+          2673,
+          1920.64
+        ]
+      ]
+    },
+    {
+      "id": "projects",
+      "source": "../../punkt-screens/03-projects.png",
+      "x": 3456,
+      "y": 512,
+      "width": 752,
+      "height": 1336.89,
+      "rotationDegrees": 0,
+      "safeAreaInset": 16,
+      "cornerRadius": 96
+    }
+  ],
+  "texts": [
+    {
+      "id": "01-title",
+      "weight": 850,
+      "lh": 1.04,
+      "value": "День под\nконтролем",
+      "short": "Ваш день",
+      "long": "Ваши дела\nпод рукой",
+      "maxLines": 2,
+      "kind": "headline",
+      "x": 92,
+      "y": 136,
+      "width": 896,
+      "height": 292,
+      "fontSize": 140,
+      "font": "Noto Sans",
+      "limit": "Проверяйте ширину каждой строки в пикселях при заданном кегле."
+    },
+    {
+      "id": "02-title",
+      "weight": 850,
+      "lh": 1.04,
+      "value": "Планы на\nнеделю",
+      "short": "Планы",
+      "long": "Планируйте\nна неделю",
+      "maxLines": 2,
+      "kind": "headline",
+      "x": 1160,
+      "y": 136,
+      "width": 896,
+      "height": 284,
+      "fontSize": 136,
+      "font": "Noto Sans",
+      "limit": "Проверяйте ширину каждой строки в пикселях при заданном кегле."
+    },
+    {
+      "id": "03-title",
+      "weight": 850,
+      "lh": 1.04,
+      "value": "Всё в одном\nкалендаре",
+      "short": "Календарь",
+      "long": "Задачи дня\nв календаре",
+      "maxLines": 2,
+      "kind": "headline",
+      "x": 2308,
+      "y": 136,
+      "width": 896,
+      "height": 260,
+      "fontSize": 124,
+      "font": "Noto Sans",
+      "limit": "Проверяйте ширину каждой строки в пикселях при заданном кегле."
+    },
+    {
+      "id": "03-note",
+      "weight": 600,
+      "lh": 1.27,
+      "value": "Встречи, задачи и дела по датам.",
+      "short": "Встречи и задачи.",
+      "long": "Соберите встречи и задачи\nв одном календаре.",
+      "maxLines": 2,
+      "kind": "subtitle",
+      "x": 2312,
+      "y": 424,
+      "width": 840,
+      "height": 120,
+      "fontSize": 44,
+      "font": "Noto Sans",
+      "limit": "Проверяйте ширину каждой строки в пикселях при заданном кегле."
+    },
+    {
+      "id": "04-title",
+      "weight": 850,
+      "lh": 1.04,
+      "value": "Всё по\nпроектам",
+      "short": "Проекты",
+      "long": "Задачи\nпроекта",
+      "maxLines": 2,
+      "kind": "headline",
+      "x": 3384,
+      "y": 136,
+      "width": 896,
+      "height": 284,
+      "fontSize": 136,
+      "font": "Noto Sans",
+      "limit": "Проверяйте ширину каждой строки в пикселях при заданном кегле."
+    }
+  ],
+  "tags": [
+    {
+      "x": 92,
+      "y": 64,
+      "text": "ПУНКТ",
+      "size": 36,
+      "fontWeight": 750
+    },
+    {
+      "x": 1160,
+      "y": 64,
+      "text": "ПЛАНИРОВАНИЕ",
+      "size": 36,
+      "fontWeight": 750
+    },
+    {
+      "x": 2308,
+      "y": 64,
+      "text": "КАЛЕНДАРЬ",
+      "size": 36,
+      "fontWeight": 750
+    },
+    {
+      "x": 3384,
+      "y": 64,
+      "text": "ПРОЕКТЫ",
+      "size": 36,
+      "fontWeight": 750
+    }
+  ],
+  "checked": [
+    {
+      "phone": "spread-02-03",
+      "frame": 2,
+      "label": "Календарь",
+      "minX": 1521.9278452300255,
+      "minY": 862.2642914701389,
+      "maxX": 1860.3950401687982,
+      "maxY": 1262.0392232687368
+    },
+    {
+      "phone": "spread-02-03",
+      "frame": 2,
+      "label": "Июнь 2026",
+      "minX": 1703.5048741743044,
+      "minY": 1161.5660654064284,
+      "maxX": 1851.4957753726128,
+      "maxY": 1340.0787966643309
+    },
+    {
+      "phone": "spread-02-03",
+      "frame": 2,
+      "label": "Выбранная дата 16",
+      "minX": 2035.5668864365616,
+      "minY": 1284.2254354437441,
+      "maxX": 2145.6669053114183,
+      "maxY": 1395.0580484402103
+    },
+    {
+      "phone": "spread-02-03",
+      "frame": 3,
+      "label": "16 июня",
+      "minX": 2222.48105803032,
+      "minY": 1460.292990553597,
+      "maxX": 2356.2445771768816,
+      "maxY": 1640.7432230024492
+    },
+    {
+      "phone": "spread-02-03",
+      "frame": 3,
+      "label": "Заголовок первой задачи",
+      "minX": 2337.8500249672234,
+      "minY": 1201.8383647873065,
+      "maxX": 2607.015508107418,
+      "maxY": 1621.4168335137826
+    },
+    {
+      "phone": "spread-02-03",
+      "frame": 3,
+      "label": "09:00",
+      "minX": 2613.925890479745,
+      "minY": 1094.396108781063,
+      "maxX": 2689.4131564569193,
+      "maxY": 1177.2258011321342
+    },
+    {
+      "phone": "spread-02-03",
+      "frame": 3,
+      "label": "Заголовок второй задачи",
+      "minX": 2486.5627396293494,
+      "minY": 1288.1553915728027,
+      "maxX": 2743.190153344215,
+      "maxY": 1706.5591243968324
+    },
+    {
+      "phone": "spread-02-03",
+      "frame": 3,
+      "label": "12:00",
+      "minX": 2750.7714104828024,
+      "minY": 1165.0534495784116,
+      "maxX": 2824.055584255128,
+      "maxY": 1250.1978540550135
+    },
+    {
+      "phone": "spread-02-03",
+      "frame": 3,
+      "label": "День",
+      "minX": 2559.391253865559,
+      "minY": 1711.7670014190244,
+      "maxX": 2730.169459061693,
+      "maxY": 1886.9734748002122
+    },
+    {
+      "phone": "spread-02-03",
+      "frame": 3,
+      "label": "Календарь",
+      "minX": 2627.5012940378692,
+      "minY": 1554.990029991336,
+      "maxX": 2806.803777663288,
+      "maxY": 1749.9351460197063
+    },
+    {
+      "phone": "spread-02-03",
+      "frame": 3,
+      "label": "Проекты",
+      "minX": 2696.733301579604,
+      "minY": 1426.0957746637548,
+      "maxX": 2869.792795767745,
+      "maxY": 1610.6729076375375
+    },
+    {
+      "phone": "spread-02-03",
+      "frame": 3,
+      "label": "Фокус",
+      "minX": 2773.0671911667323,
+      "minY": 1319.586715815795,
+      "maxX": 2921.831610235834,
+      "maxY": 1457.1641609215208
+    },
+    {
+      "phone": "spread-02-03",
+      "frame": 3,
+      "label": "Итоги",
+      "minX": 2829.967461013326,
+      "minY": 1188.8475886689578,
+      "maxX": 2985.695490212245,
+      "maxY": 1342.7634462946103
+    }
+  ],
+  "palette": {
+    "paper": "#F8EFDC",
+    "paperEnd": "#EFDEC3",
+    "ink": "#28233F",
+    "sub": "#544C61",
+    "violet": "#674BD0",
+    "orange": "#F46739",
+    "yellow": "#F5B91F",
+    "blue": "#7694DF",
+    "line": "#A192AF"
+  },
+  "sourceRef": "../../punkt-screens/",
+  "layerOrder": [
+    "background",
+    "decor",
+    "shadow",
+    "screen",
+    "frame",
+    "text"
+  ],
+  "measurement": "../measurements.json",
+  "variantLayouts": [
+    {
+      "name": "Геометрия",
+      "canvas": {
+        "width": 3292,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 2,
+          "x": 1080,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 3,
+          "x": 2212,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        }
+      ],
+      "omitted": [
+        {
+          "between": [
+            2,
+            3
+          ],
+          "x": 2160,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        }
+      ],
+      "phones": [
+        {
+          "id": "cover",
+          "source": "../../punkt-screens/01-today.png",
+          "x": 172,
+          "y": 512,
+          "width": 736,
+          "height": 1308.44,
+          "rotationDegrees": 0,
+          "safeAreaInset": 16,
+          "cornerRadius": 96
+        },
+        {
+          "id": "spread-02-03",
+          "source": "../../punkt-screens/02-calendar.png",
+          "x": 1765,
+          "y": 432,
+          "width": 848,
+          "height": 1507.56,
+          "rotationDegrees": -61,
+          "safeAreaInset": 16,
+          "cornerRadius": 96,
+          "yawDegrees": 24,
+          "pitchDegrees": 7,
+          "bodyDepth": 72.08,
+          "cameraDistance": 2939.74,
+          "displayQuad": [
+            [
+              1328.24,
+              1145.94
+            ],
+            [
+              1782.16,
+              568.08
+            ],
+            [
+              3007.04,
+              1223.64
+            ],
+            [
+              2673,
+              1920.64
+            ]
+          ]
+        }
+      ],
+      "texts": [
+        {
+          "id": "01-title",
+          "weight": 850,
+          "lh": 1.04,
+          "value": "День под\nконтролем",
+          "short": "Ваш день",
+          "long": "Ваши дела\nпод рукой",
+          "maxLines": 2,
+          "kind": "headline",
+          "x": 92,
+          "y": 136,
+          "width": 896,
+          "height": 292,
+          "fontSize": 140,
+          "font": "Noto Sans",
+          "limit": "Проверяйте ширину каждой строки в пикселях при заданном кегле."
+        },
+        {
+          "id": "02-title",
+          "weight": 850,
+          "lh": 1.04,
+          "value": "Планы на\nнеделю",
+          "short": "Планы",
+          "long": "Планируйте\nна неделю",
+          "maxLines": 2,
+          "kind": "headline",
+          "x": 1160,
+          "y": 136,
+          "width": 896,
+          "height": 284,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "limit": "Проверяйте ширину каждой строки в пикселях при заданном кегле."
+        },
+        {
+          "id": "03-title",
+          "weight": 850,
+          "lh": 1.04,
+          "value": "Всё в одном\nкалендаре",
+          "short": "Календарь",
+          "long": "Задачи дня\nв календаре",
+          "maxLines": 2,
+          "kind": "headline",
+          "x": 2308,
+          "y": 136,
+          "width": 896,
+          "height": 260,
+          "fontSize": 124,
+          "font": "Noto Sans",
+          "limit": "Проверяйте ширину каждой строки в пикселях при заданном кегле."
+        },
+        {
+          "id": "03-note",
+          "weight": 600,
+          "lh": 1.27,
+          "value": "Встречи, задачи и дела по датам.",
+          "short": "Встречи и задачи.",
+          "long": "Соберите встречи и задачи\nв одном календаре.",
+          "maxLines": 2,
+          "kind": "subtitle",
+          "x": 2312,
+          "y": 424,
+          "width": 840,
+          "height": 120,
+          "fontSize": 44,
+          "font": "Noto Sans",
+          "limit": "Проверяйте ширину каждой строки в пикселях при заданном кегле."
+        }
+      ],
+      "tags": [
+        {
+          "x": 92,
+          "y": 64,
+          "text": "ПУНКТ",
+          "size": 36,
+          "fontWeight": 750
+        },
+        {
+          "x": 1160,
+          "y": 64,
+          "text": "ПЛАНИРОВАНИЕ",
+          "size": 36,
+          "fontWeight": 750
+        },
+        {
+          "x": 2308,
+          "y": 64,
+          "text": "КАЛЕНДАРЬ",
+          "size": 36,
+          "fontWeight": 750
+        }
+      ],
+      "checked": [],
+      "palette": {
+        "paper": "#F8EFDC",
+        "paperEnd": "#EFDEC3",
+        "ink": "#28233F",
+        "sub": "#544C61",
+        "violet": "#674BD0",
+        "orange": "#F46739",
+        "yellow": "#F5B91F",
+        "blue": "#7694DF",
+        "line": "#A192AF"
+      },
+      "sourceRef": "../../punkt-screens/",
+      "layerOrder": [
+        "background",
+        "decor",
+        "shadow",
+        "screen",
+        "frame",
+        "text"
+      ],
+      "measurement": "../measurements.json"
+    },
+    {
+      "name": "Геометрия",
+      "canvas": {
+        "width": 5452,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 2,
+          "x": 1080,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 3,
+          "x": 2212,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 4,
+          "x": 3292,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 5,
+          "x": 4372,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        }
+      ],
+      "omitted": [
+        {
+          "between": [
+            2,
+            3
+          ],
+          "x": 2160,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        }
+      ],
+      "phones": [
+        {
+          "id": "cover",
+          "source": "../../punkt-screens/01-today.png",
+          "x": 172,
+          "y": 512,
+          "width": 736,
+          "height": 1308.44,
+          "rotationDegrees": 0,
+          "safeAreaInset": 16,
+          "cornerRadius": 96
+        },
+        {
+          "id": "spread-02-03",
+          "source": "../../punkt-screens/02-calendar.png",
+          "x": 1765,
+          "y": 432,
+          "width": 848,
+          "height": 1507.56,
+          "rotationDegrees": -61,
+          "safeAreaInset": 16,
+          "cornerRadius": 96,
+          "yawDegrees": 24,
+          "pitchDegrees": 7,
+          "bodyDepth": 72.08,
+          "cameraDistance": 2939.74,
+          "displayQuad": [
+            [
+              1328.24,
+              1145.94
+            ],
+            [
+              1782.16,
+              568.08
+            ],
+            [
+              3007.04,
+              1223.64
+            ],
+            [
+              2673,
+              1920.64
+            ]
+          ]
+        },
+        {
+          "id": "projects",
+          "source": "../../punkt-screens/03-projects.png",
+          "x": 3456,
+          "y": 512,
+          "width": 752,
+          "height": 1336.89,
+          "rotationDegrees": 0,
+          "safeAreaInset": 16,
+          "cornerRadius": 96
+        },
+        {
+          "id": "progress",
+          "source": "../../punkt-screens/05-progress.png",
+          "x": 4548,
+          "y": 554,
+          "width": 728,
+          "height": 1294.22,
+          "rotationDegrees": 0
+        }
+      ],
+      "texts": [
+        {
+          "id": "01-title",
+          "weight": 850,
+          "lh": 1.04,
+          "value": "День под\nконтролем",
+          "short": "Ваш день",
+          "long": "Ваши дела\nпод рукой",
+          "maxLines": 2,
+          "kind": "headline",
+          "x": 92,
+          "y": 136,
+          "width": 896,
+          "height": 292,
+          "fontSize": 140,
+          "font": "Noto Sans",
+          "limit": "Проверяйте ширину каждой строки в пикселях при заданном кегле."
+        },
+        {
+          "id": "02-title",
+          "weight": 850,
+          "lh": 1.04,
+          "value": "Планы на\nнеделю",
+          "short": "Планы",
+          "long": "Планируйте\nна неделю",
+          "maxLines": 2,
+          "kind": "headline",
+          "x": 1160,
+          "y": 136,
+          "width": 896,
+          "height": 284,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "limit": "Проверяйте ширину каждой строки в пикселях при заданном кегле."
+        },
+        {
+          "id": "03-title",
+          "weight": 850,
+          "lh": 1.04,
+          "value": "Всё в одном\nкалендаре",
+          "short": "Календарь",
+          "long": "Задачи дня\nв календаре",
+          "maxLines": 2,
+          "kind": "headline",
+          "x": 2308,
+          "y": 136,
+          "width": 896,
+          "height": 260,
+          "fontSize": 124,
+          "font": "Noto Sans",
+          "limit": "Проверяйте ширину каждой строки в пикселях при заданном кегле."
+        },
+        {
+          "id": "03-note",
+          "weight": 600,
+          "lh": 1.27,
+          "value": "Встречи, задачи и дела по датам.",
+          "short": "Встречи и задачи.",
+          "long": "Соберите встречи и задачи\nв одном календаре.",
+          "maxLines": 2,
+          "kind": "subtitle",
+          "x": 2312,
+          "y": 424,
+          "width": 840,
+          "height": 120,
+          "fontSize": 44,
+          "font": "Noto Sans",
+          "limit": "Проверяйте ширину каждой строки в пикселях при заданном кегле."
+        },
+        {
+          "id": "04-title",
+          "weight": 850,
+          "lh": 1.04,
+          "value": "Всё по\nпроектам",
+          "short": "Проекты",
+          "long": "Задачи\nпроекта",
+          "maxLines": 2,
+          "kind": "headline",
+          "x": 3384,
+          "y": 136,
+          "width": 896,
+          "height": 284,
+          "fontSize": 136,
+          "font": "Noto Sans",
+          "limit": "Проверяйте ширину каждой строки в пикселях при заданном кегле."
+        },
+        {
+          "id": "05-title",
+          "x": 4464,
+          "y": 145,
+          "width": 896,
+          "height": 292,
+          "value": "Прогресс\nза неделю",
+          "short": "Прогресс",
+          "long": "Итоги\nза неделю",
+          "weight": 850,
+          "lh": 1.04,
+          "fontSize": 130,
+          "font": "Noto Sans",
+          "kind": "headline"
+        }
+      ],
+      "tags": [
+        {
+          "x": 92,
+          "y": 64,
+          "text": "ПУНКТ",
+          "size": 36,
+          "fontWeight": 750
+        },
+        {
+          "x": 1160,
+          "y": 64,
+          "text": "ПЛАНИРОВАНИЕ",
+          "size": 36,
+          "fontWeight": 750
+        },
+        {
+          "x": 2308,
+          "y": 64,
+          "text": "КАЛЕНДАРЬ",
+          "size": 36,
+          "fontWeight": 750
+        },
+        {
+          "x": 3384,
+          "y": 64,
+          "text": "ПРОЕКТЫ",
+          "size": 36,
+          "fontWeight": 750
+        },
+        {
+          "x": 4464,
+          "y": 72,
+          "text": "ПУНКТ"
+        }
+      ],
+      "checked": [
+        {
+          "phone": "spread-02-03",
+          "frame": 2,
+          "label": "Календарь",
+          "minX": 1521.9278452300255,
+          "minY": 862.2642914701389,
+          "maxX": 1860.3950401687982,
+          "maxY": 1262.0392232687368
+        },
+        {
+          "phone": "spread-02-03",
+          "frame": 2,
+          "label": "Июнь 2026",
+          "minX": 1703.5048741743044,
+          "minY": 1161.5660654064284,
+          "maxX": 1851.4957753726128,
+          "maxY": 1340.0787966643309
+        },
+        {
+          "phone": "spread-02-03",
+          "frame": 2,
+          "label": "Выбранная дата 16",
+          "minX": 2035.5668864365616,
+          "minY": 1284.2254354437441,
+          "maxX": 2145.6669053114183,
+          "maxY": 1395.0580484402103
+        },
+        {
+          "phone": "spread-02-03",
+          "frame": 3,
+          "label": "16 июня",
+          "minX": 2222.48105803032,
+          "minY": 1460.292990553597,
+          "maxX": 2356.2445771768816,
+          "maxY": 1640.7432230024492
+        },
+        {
+          "phone": "spread-02-03",
+          "frame": 3,
+          "label": "Заголовок первой задачи",
+          "minX": 2337.8500249672234,
+          "minY": 1201.8383647873065,
+          "maxX": 2607.015508107418,
+          "maxY": 1621.4168335137826
+        },
+        {
+          "phone": "spread-02-03",
+          "frame": 3,
+          "label": "09:00",
+          "minX": 2613.925890479745,
+          "minY": 1094.396108781063,
+          "maxX": 2689.4131564569193,
+          "maxY": 1177.2258011321342
+        },
+        {
+          "phone": "spread-02-03",
+          "frame": 3,
+          "label": "Заголовок второй задачи",
+          "minX": 2486.5627396293494,
+          "minY": 1288.1553915728027,
+          "maxX": 2743.190153344215,
+          "maxY": 1706.5591243968324
+        },
+        {
+          "phone": "spread-02-03",
+          "frame": 3,
+          "label": "12:00",
+          "minX": 2750.7714104828024,
+          "minY": 1165.0534495784116,
+          "maxX": 2824.055584255128,
+          "maxY": 1250.1978540550135
+        },
+        {
+          "phone": "spread-02-03",
+          "frame": 3,
+          "label": "День",
+          "minX": 2559.391253865559,
+          "minY": 1711.7670014190244,
+          "maxX": 2730.169459061693,
+          "maxY": 1886.9734748002122
+        },
+        {
+          "phone": "spread-02-03",
+          "frame": 3,
+          "label": "Календарь",
+          "minX": 2627.5012940378692,
+          "minY": 1554.990029991336,
+          "maxX": 2806.803777663288,
+          "maxY": 1749.9351460197063
+        },
+        {
+          "phone": "spread-02-03",
+          "frame": 3,
+          "label": "Проекты",
+          "minX": 2696.733301579604,
+          "minY": 1426.0957746637548,
+          "maxX": 2869.792795767745,
+          "maxY": 1610.6729076375375
+        },
+        {
+          "phone": "spread-02-03",
+          "frame": 3,
+          "label": "Фокус",
+          "minX": 2773.0671911667323,
+          "minY": 1319.586715815795,
+          "maxX": 2921.831610235834,
+          "maxY": 1457.1641609215208
+        },
+        {
+          "phone": "spread-02-03",
+          "frame": 3,
+          "label": "Итоги",
+          "minX": 2829.967461013326,
+          "minY": 1188.8475886689578,
+          "maxX": 2985.695490212245,
+          "maxY": 1342.7634462946103
+        }
+      ],
+      "palette": {
+        "paper": "#F8EFDC",
+        "paperEnd": "#EFDEC3",
+        "ink": "#28233F",
+        "sub": "#544C61",
+        "violet": "#674BD0",
+        "orange": "#F46739",
+        "yellow": "#F5B91F",
+        "blue": "#7694DF",
+        "line": "#A192AF"
+      },
+      "sourceRef": "../../punkt-screens/",
+      "layerOrder": [
+        "background",
+        "decor",
+        "shadow",
+        "screen",
+        "frame",
+        "text"
+      ],
+      "measurement": "../measurements.json"
+    }
+  ],
+  "preview": "../../../design/23-template-geometry.png"
+}

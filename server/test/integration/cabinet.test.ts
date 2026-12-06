@@ -255,6 +255,14 @@ test('real PostgreSQL and S3 keep one full revision across lost response, race, 
   assert.notEqual(duplicate.snapshot.frames[0].id, frames[0].id)
   assert.equal(duplicate.snapshot.frames[0].sourceId, sourceId)
   assert.equal((await json('/projects', second)).projects.length, 2)
+  const firstOldest = await json('/projects?order=asc&limit=1', owner)
+  assert.equal(firstOldest.projects[0].projectId, project)
+  const afterOldest = `cursor=${encodeURIComponent(firstOldest.nextCursor)}`
+  const nextOldest = await json(`/projects?order=asc&limit=1&${afterOldest}`, owner)
+  assert.equal(nextOldest.projects[0].projectId, duplicate.projectId)
+  assert.equal(nextOldest.nextCursor, null)
+  assert.equal((await json('/projects?limit=1', owner)).projects[0].projectId, duplicate.projectId)
+  await json(`/projects?${afterOldest}`, owner, { expected: 422 })
   const remove = async (projectId: string, etag: number) => {
     const key = randomUUID()
     const journal = `deletions/${projectId}/${key}.json`

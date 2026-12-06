@@ -107,7 +107,8 @@ export function useProjectCreation() {
     running.current = signal
     setCreating(true)
     if (attempt.current?.project.template.id !== project.template.id || attempt.current.name !== name ||
-      attempt.current.files !== files || attempt.current.account !== auth.account.id) {
+      attempt.current.files !== files || attempt.current.account !== auth.account.id ||
+      attempt.current.project.series.v3 !== project.series.v3) {
       attempt.current = { project, name, key: crypto.randomUUID(), account: auth.account.id, files, commitKey: crypto.randomUUID() }
     }
     const current = attempt.current

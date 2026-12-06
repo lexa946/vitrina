@@ -2,16 +2,17 @@ import { useRef } from 'react'
 import * as session from '../editor-session'
 import type { Frame } from '../model'
 import { two } from '../templates'
+import type { ImportTarget } from '../import-batch'
 
 export type FrameControls = {
-  choose: (frame?: string, rejected?: string) => void
+  choose: (target?: ImportTarget, retryId?: string) => void
   move: (id: string, index: number) => void
 }
 
 export function RejectedFiles({ entries, choose }: { entries: session.Rejected[]; choose: FrameControls['choose'] }) {
   return <ul className="rejected">{entries.map(item => <li key={item.id}>
     <strong>{item.name}</strong><p role="alert">{item.reason}</p>
-    <div className="actions"><button onClick={() => choose(item.frameId, item.id)}>Заменить {item.name}</button>
+    <div className="actions"><button onClick={() => choose(item.target, item.id)}>Заменить {item.name}</button>
       <button onClick={() => session.discardRejected(item.id)}>Убрать</button></div>
   </li>)}</ul>
 }

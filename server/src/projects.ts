@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
 import { validCrop } from '../../src/crop'
-import { frameComposition, thumbnailComposition, validFitRect, type Frame } from '../../src/model'
+import { activeV3Composition, frameComposition, outputCount, thumbnailComposition, validFitRect, type Frame, type Series } from '../../src/model'
+import { canExport } from '../../src/series-readiness'
 import { isLegacyTemplate } from '../../src/template-registry'
 import { CabinetError, conflict, invalid, notFound, uuid, type Kind, type Snapshot } from './contracts'
 import { canonical } from './operations'
@@ -53,30 +54,34 @@ export function matchHead(row: ProjectRow, expected: number) {
   }
 }
 
-function decodeCursor(cursor: string): [string, string] {
+function decodeCursor(cursor: string, order: 'asc' | 'desc'): [string, string] {
   try {
-    const [stamp, id, ...extra] = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'))
-    if (extra.length || typeof stamp !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(stamp) ||
+    const [stamp, id, direction = 'desc', ...extra] = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'))
+    if (direction !== order || extra.length || typeof stamp !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(stamp) ||
       !Number.isFinite(Date.parse(stamp)) || !uuid.safeParse(id).success) throw Error()
     return [stamp, id]
   } catch { return invalid('InvalidCursor') }
 }
 
-export async function listProjects(db: Db, owner: string, limit: number, cursor?: string) {
-  const [stamp, after] = cursor ? decodeCursor(cursor) : [null, null]
+export async function listProjects(db: Db, owner: string, limit: number, cursor?: string, order: 'asc' | 'desc' = 'desc') {
+  const [stamp, after] = cursor ? decodeCursor(cursor, order) : [null, null]
+  const direction = order === 'asc' ? 'ASC' : 'DESC'
+  const comparison = order === 'asc' ? '>' : '<'
   const { rows } = await db.query<ProjectRow>(projectQuery + `
-    AND ($2::timestamptz IS NULL OR (p.updated_at,p.id)<($2::timestamptz,$3::uuid))
-    ORDER BY p.updated_at DESC,p.id DESC LIMIT $4`, [owner, stamp, after, limit + 1])
+    AND ($2::timestamptz IS NULL OR (p.updated_at,p.id) ${comparison} ($2::timestamptz,$3::uuid))
+    ORDER BY p.updated_at ${direction},p.id ${direction} LIMIT $4`, [owner, stamp, after, limit + 1])
   const page = rows.slice(0, limit)
   const last = page.at(-1)
   return {
     projects: page.map(row => {
       const { projectId, revision, renderRevision, updatedAt, status, snapshot } = mapHead(row)
       return { projectId, revision, renderRevision, updatedAt, status, projectName: snapshot.projectName,
-        template: snapshot.template, frameCount: snapshot.frames.length, deletionPending: Boolean(row.pending_delete),
+        template: snapshot.template, frameCount: snapshot.frames.length ? outputCount(snapshot) : 0, deletionPending: Boolean(row.pending_delete),
         thumbnailUrl: snapshot.thumbnailAssetId ? fileUrl(projectId, revision, snapshot.thumbnailAssetId) : null }
     }),
-    nextCursor: last && rows.length > limit ? Buffer.from(JSON.stringify([last.page_stamp, last.id])).toString('base64url') : null,
+    nextCursor: last && rows.length > limit ? Buffer.from(JSON.stringify(
+      order === 'asc' ? [last.page_stamp, last.id, order] : [last.page_stamp, last.id],
+    )).toString('base64url') : null,
   }
 }
 
@@ -175,8 +180,12 @@ export async function createProject(db: PoolClient, owner: string, input: Pick<S
   }, { kind: 'project', id: randomUUID() })
 }
 
-const renderMetadata = ({ template, frames, series }: Snapshot) =>
-  ({ template, frames: frames.map(frame => frameComposition(frame, template.id)), series })
+const renderMetadata = ({ template, frames, series }: Snapshot) => {
+  const activeSeries: Series = { ...series }
+  delete activeSeries.v3ByTemplate
+  if (activeSeries.v3) activeSeries.v3 = activeV3Composition(activeSeries.v3)
+  return { template, frames: frames.map(frame => frameComposition(frame, template.id)), series: activeSeries }
+}
 
 export async function publishHead(
   db: PoolClient, owner: string, row: ProjectRow, proposed: Snapshot,
@@ -196,11 +205,11 @@ export async function publishHead(
 export async function markExport(db: PoolClient, owner: string, id: string, revision: number, renderRevision: number) {
   const row = await projectRow(db, owner, id, true)
   if (row.pending_delete) return conflict('DeletionPending')
-  const { rowCount } = await db.query(`
-    SELECT 1 FROM cabinet_revisions
-    WHERE project_id=$1 AND revision=$2 AND render_revision=$3 AND jsonb_array_length(snapshot->'frames') BETWEEN 3 AND 10`,
+  const { rows: [saved] } = await db.query<{ snapshot: Snapshot }>(`
+    SELECT snapshot FROM cabinet_revisions
+    WHERE project_id=$1 AND revision=$2 AND render_revision=$3`,
   [id, revision, renderRevision])
-  if (!rowCount) return conflict('ExportRevisionUnavailable')
+  if (!saved || !canExport(saved.snapshot)) return conflict('ExportRevisionUnavailable')
   await db.query(`
     UPDATE cabinet_projects SET last_exported_render_revision=greatest(last_exported_render_revision,$2) WHERE id=$1`,
   [id, renderRevision])

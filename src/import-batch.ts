@@ -1,12 +1,50 @@
-import type { Source } from './model'
+import { apply, maxFrames, outputCount, type Command, type Project, type Source } from './model'
+import { isV3Template } from './template-registry'
+import { assignSlot, sourceSlots } from './v3-layout'
 import { work } from './worker-client'
+
+export type ImportTarget = { kind: 'add' } | { kind: 'replace'; frameId: string } |
+  { kind: 'slot'; projectId: string; template: Project['template']['id']; count: number; key: string }
+export type Rejected = { id: string; name: string; reason: string; target: ImportTarget }
+export const addTarget: ImportTarget = { kind: 'add' }
+
+export function importCapacity(project: Project, target: ImportTarget) {
+  if (target.kind === 'replace') return 1
+  const remaining = maxFrames - project.frames.length
+  return target.kind === 'slot' ? Math.min(1, remaining) : remaining
+}
+
+export function completeImport(project: Project, target: ImportTarget, batch: { accepted: Source[]; rejected: Rejected[] }) {
+  const { accepted, rejected } = batch
+  if (!accepted.length) return { rejected }
+  const add: Extract<Command, { type: 'add' }> = { type: 'add', sources: accepted }
+  if (target.kind === 'add') return { rejected, command: add }
+  if (target.kind === 'replace' && project.frames.some(frame => frame.id === target.frameId)) {
+    return { rejected, command: { type: 'replace', id: target.frameId, source: accepted[0] } as const }
+  }
+  const id = project.template.id
+  if (target.kind === 'slot' && project.id === target.projectId && id === target.template &&
+    outputCount(project) === target.count && isV3Template(id) &&
+    sourceSlots(project, id).some(slot => slot.key === target.key && !slot.frame)) {
+    return { rejected, command: { ...add, slots: assignSlot(apply(project, add), id, target.key, accepted[0].id) } }
+  }
+  return { rejected: [...rejected, {
+    id: crypto.randomUUID(), name: accepted[0].name, target,
+    reason: 'Позиция изменилась. Выберите актуальное назначение в настройках кадра.',
+  }] }
+}
+
+export function remainingRejections(entries: Rejected[], target: ImportTarget, retryId?: string) {
+  return entries.filter(item => item.id !== retryId && !(target.kind === 'replace' &&
+    item.target.kind === 'replace' && item.target.frameId === target.frameId))
+}
 
 export async function prepareImport(
   files: File[], draftId: string, capacity: number, signal: AbortSignal,
-  messageFor: (error: unknown) => string, frameId?: string,
+  messageFor: (error: unknown) => string, target: ImportTarget = addTarget,
 ) {
   const accepted: Source[] = []
-  const rejected: { id: string; name: string; reason: string; frameId?: string }[] = []
+  const rejected: Rejected[] = []
   for (const file of files) {
     if (signal.aborted) return null
     try {
@@ -14,7 +52,7 @@ export async function prepareImport(
       accepted.push(await work('import', { file, draftId }, signal, 2))
     } catch (error) {
       if (signal.aborted) return null
-      rejected.push({ id: crypto.randomUUID(), name: file.name, reason: messageFor(error), frameId })
+      rejected.push({ id: crypto.randomUUID(), name: file.name, reason: messageFor(error), target })
     }
   }
   return signal.aborted ? null : { accepted, rejected }

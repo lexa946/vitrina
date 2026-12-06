@@ -45,6 +45,21 @@ test('v2 reads hidden callouts and validates source and placement references', (
   assert.throws(() => parseSnapshot({ ...project, schemaVersion: 1 }))
 })
 
+test('V3 retains inactive template settings and checks their frame references', () => {
+  const frame = { id: randomUUID(), sourceId: randomUUID(), title: '' }
+  const project = {
+    schemaVersion: 2, projectName: 'Шаблоны', template: { id: 'panorama', version: 1 },
+    series: { appName: '', gradientOverride: null, exportFormat: 'png', v3: { count: 4 } },
+    frames: [frame], thumbnailAssetId: randomUUID(),
+  }
+  assert.deepEqual(parseSnapshot(project).series, project.series)
+  const geometry = { count: 5, palette: 'alternative', slots: { '0': frame.id }, texts: { '0': 'День' } }
+  const withSettings = (v3ByTemplate: object) => ({ ...project, series: { ...project.series, v3ByTemplate } })
+  assert.deepEqual(parseSnapshot(withSettings({ geometry })).series, { ...project.series, v3ByTemplate: { geometry } })
+  assert.equal(snapshot.safeParse(withSettings({ panorama: geometry })).success, false)
+  assert.equal(snapshot.safeParse(withSettings({ geometry: { ...geometry, slots: { '0': randomUUID() } } })).success, false)
+})
+
 test('libvips checks actual pixels and server preserves oriented sizes for EXIF 1–8', async () => {
   const image = sharp({ create: { width: 40, height: 20, channels: 3, background: '#1461ab' } })
   for (let orientation = 1; orientation <= 8; orientation++) {

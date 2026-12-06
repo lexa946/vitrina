@@ -4,6 +4,7 @@ import { validCount } from './model'
 import { BlobPicture } from './pictures'
 import { prepareExport, type ExportOutcome, type ExportProgress } from './prepare-export'
 import { renderWarningMessage } from './render-warning'
+import { missingScreens, outputFrames } from './output-frames'
 import { templateFor, two } from './templates'
 
 type Result = (ExportProgress | ExportOutcome) & {
@@ -11,6 +12,7 @@ type Result = (ExportProgress | ExportOutcome) & {
   sources: ReadonlyMap<string, Source>
   run: number
 }
+export type ExportTextField = { field: 'title' | 'sideText'; zone?: number }
 
 export function saveFile(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob)
@@ -21,9 +23,10 @@ export function saveFile(blob: Blob, name: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onDownload, unsaved }: {
+export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onText, onDownload, unsaved }: {
   project: Project; sources: ReadonlyMap<string, Source>; onClose: () => void
   onFormat: (format: Format) => void; onFrame: (id: string) => void
+  onText: (id: string, field: ExportTextField) => void
   onDownload?: (project: Project) => void; unsaved?: boolean
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -34,11 +37,13 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onD
   const controller = useRef<AbortController | null>(null)
   const format = project.series.exportFormat
   const current = !cancelled && result?.key === project && result.sources === sources && result.run === run ? result : null
-  const total = project.frames.length
+  const frames = outputFrames(project, sources).map(target => target.frame)
+  const total = frames.length
+  const missing = missingScreens(project, sources).length
 
   useEffect(() => { dialog.current?.showModal() }, [])
   useEffect(() => {
-    if (cancelled || !validCount(total)) return
+    if (cancelled || !validCount(total) || missing) return
     const abort = new AbortController()
     controller.current = abort
     const id = ++generation.current
@@ -50,10 +55,11 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onD
       if (outcome) publish(outcome)
     })
     return () => { abort.abort(); generation.current++ }
-  }, [project, sources, run, cancelled, total])
+  }, [project, sources, run, cancelled, total, missing])
 
   const close = () => {
     controller.current?.abort()
+    dialog.current?.close()
     onClose()
   }
 
@@ -65,24 +71,37 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onD
     setCancelled(false)
     onFormat(next)
   }
-  const status = cancelled ? 'Подготовка отменена' : !validCount(total) ? 'Для экспорта нужно от 3 до 10 кадров.' :
+  const status = cancelled ? 'Подготовка отменена' : missing ? 'Назначьте исходники всем телефонам.' :
+    !validCount(total) ? 'Для экспорта нужно от 3 до 10 кадров.' :
     current?.phase === 'packing' ? 'Собираем ZIP' :
     current?.phase === 'ready' ? `${total} ${format.toUpperCase()} в архиве vitrina.zip` :
     current?.phase === 'invalid' ? (format === 'png' && current.issues.some(issue => issue.code === 'OVER_LIMIT')
       ? 'Лимит кадра — 3 000 000 байт. Попробуйте JPG.' : 'Откройте проблемный кадр, чтобы изменить его.') :
     current?.phase === 'error' ? current.frameId ? 'Не удалось подготовить ZIP.' : current.error
       : `Готовим актуальную серию · ${current?.rows.length ?? 0} из ${total}`
-  const preparing = validCount(total) && !cancelled && (!current || ['preparing', 'packing'].includes(current.phase))
+  const preparing = validCount(total) && !missing && !cancelled && (!current || ['preparing', 'packing'].includes(current.phase))
   const retry = cancelled || current?.phase === 'error'
   const warnings = current?.issues.filter(issue => issue.severity === 'warning') ?? []
+  const issueText = (issue: typeof warnings[number]) => issue.stage === 'compose' ? renderWarningMessage(issue) : issue.message
+  const issueAction = (issue: typeof warnings[number]) => {
+    const id = issue.frameId
+    if (!id) return null
+    if (issue.stage === 'compose' && issue.code === 'TEXT_CLIPPED') {
+      const { field, zone } = issue.params
+      if (field === 'title' || field === 'sideText') {
+        return <button className="plain" onClick={() => onText(id, { field, zone })}>Перейти к полю</button>
+      }
+    }
+    return <button className="plain" onClick={() => onFrame(id)}>Перейти к кадру</button>
+  }
 
-  return <dialog className="export-dialog" ref={dialog} onCancel={event => { event.preventDefault(); close() }}>
+  return <dialog className="export-dialog series-export-dialog" aria-labelledby="export-heading" ref={dialog} onCancel={event => { event.preventDefault(); close() }}>
     <div className="dialog-heading">
       <div>
-        <h2>Экспорт серии</h2>
+        <h2 id="export-heading">Экспорт серии</h2>
         <p>{project.series.appName || 'Без названия'} · {templateFor(project.template.id).name} · {total} кадр{total === 1 ? '' : total < 5 ? 'а' : 'ов'}</p>
       </div>
-      <button className="icon-btn" aria-label="Закрыть экспорт" onClick={close}>×</button>
+      <button className="export-close" aria-label="Закрыть экспорт" onClick={close}><span aria-hidden="true">×</span><span>← К предпросмотру</span></button>
     </div>
     <div className="export-settings">
       <div><strong>Формат файлов</strong><div className="segments">
@@ -95,21 +114,25 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onD
     {warnings.length > 0 && <section className="export-warnings" aria-label="Предупреждения">
       <strong>Предупреждения · {warnings.length}</strong>
       <ul>{warnings.map((issue, i) => <li key={i}>
-        Кадр {two(project.frames.findIndex(frame => frame.id === issue.frameId) + 1)} · {issue.stage === 'compose' ? renderWarningMessage(issue) : issue.message}
-        {issue.frameId && <button className="plain" onClick={() => onFrame(issue.frameId!)}>Перейти к кадру</button>}
+        Кадр {two(frames.findIndex(frame => frame.id === issue.frameId) + 1)} · {issueText(issue)}
+        {issueAction(issue)}
       </li>)}</ul>
     </section>}
     <div className="results">
       <table>
-        <thead><tr><th>№</th><th>Имя файла</th><th>Размер</th><th>Вес</th></tr></thead>
+        <thead><tr><th>№</th><th>Имя файла</th><th>Размер</th><th>Вес</th><th>Статус</th></tr></thead>
         <tbody>
-          {project.frames.map((frame, index) => {
+          {frames.map((frame, index) => {
             const row = current?.rows[index]
             const failed = current?.phase === 'error' && current.frameId === frame.id
             const failure = current?.issues.find(issue => issue.frameId === frame.id && issue.severity === 'error')
             const failureMessage = failure && failure.stage !== 'compose' ? failure.message : 'Ошибка обработки'
             const name = `${two(index + 1)}-frame.${format}`
-            return <tr key={frame.id} className={row?.issue || failed ? 'failed' : ''}>
+            const rowWarnings = warnings.filter(issue => issue.frameId === frame.id)
+            const hasError = row?.issue || failed
+            const rowStatus = hasError ? 'Ошибка' : rowWarnings.some(issue => issue.code === 'TEXT_CLIPPED') ? 'Текст обрезан' :
+              rowWarnings.length ? 'Предупреждение' : row ? 'Готов' : 'Ожидает'
+            return <tr key={frame.id} className={hasError ? 'failed' : rowWarnings.length ? 'warned' : ''}>
               <td><code>{two(index + 1)}</code></td>
               <td><div className="result-name">
                 {row?.thumb && <BlobPicture blob={row.thumb} />}
@@ -122,6 +145,10 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onD
               </div></td>
               <td><code>{row?.bytes && row.issue !== 'WRONG_DIMENSIONS' ? '1080 × 1920 px' : '—'}</code></td>
               <td title={row?.bytes ? `${row.bytes} байт` : undefined}><code>{row?.bytes ? `${new Intl.NumberFormat('ru').format(row.bytes)} Б` : '—'}</code></td>
+              <td className="export-file-status"><span>{rowStatus}</span>
+                {rowWarnings.length > 0 && <ul className="export-file-warnings">{rowWarnings.map((issue, i) => <li key={i}>
+                  <span>{issueText(issue)}</span>{issueAction(issue)}</li>)}</ul>}
+              </td>
             </tr>
           })}
         </tbody>

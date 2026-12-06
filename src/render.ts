@@ -1,8 +1,11 @@
+import { clearRenderBases, renderBase } from './render-base'
 import { decodeSource, exportSize } from './images'
 import { compose, demoId, fonts, fontUrl, typography } from './templates'
 import { inkBounds, readableInk } from './text-contrast'
 import type { Frame, Project, Source } from './model'
 import type { RenderWarning, TextField } from './render-warning'
+import { isV3Template } from './template-registry'
+import { renderV3 } from './render-v3'
 
 const scale = 4
 const latin = fonts['noto-sans-latin'].codepoints
@@ -109,6 +112,7 @@ export function clearSource() {
 }
 
 export function releaseRenderer() {
+  clearRenderBases()
   clearSource()
   for (const bitmap of artCache.values()) bitmap.close()
   artCache.clear()
@@ -134,7 +138,8 @@ export function thumbnail(bitmap: ImageBitmap | OffscreenCanvas, maxWidth: numbe
   return canvas.transferToImageBitmap()
 }
 
-export type RenderTarget = { project: Project; frame: Frame; source: Source; index: number }
+export type RenderTarget = { project: Project; frame: Frame; source?: Source; index: number
+  v3Sources?: ReadonlyMap<string, Source> }
 type Scene = ReturnType<typeof compose>
 type Canvas = OffscreenCanvasRenderingContext2D
 const scaled = (n: number) => n * scale
@@ -255,14 +260,14 @@ function drawTextBlock(
     const metrics = ctx.measureText(text)
     return { text, baseline, width: metrics.width, ink: inkBounds(metrics, anchor, baseline) }
   })
-  if (lines.length > visibleCount || lines.length * lineHeight > height ||
-    visible.some(line => line.width > width || line.ink.y + line.ink.height > limit)) {
-    warnings.push({ code: 'TEXT_CLIPPED', params: { field } })
-  }
   // Keep the approved baseline and line spacing, opening the clip above the
   // nominal top only where the actual glyph ink extends above it.
   const top = Math.min(y, ...visible.map(line => Math.floor(line.ink.y) - 1))
   const clip = { x, y: top, width, height: limit - top }
+  if (lines.length > visibleCount || lines.length * lineHeight > height ||
+    visible.some(line => line.width > width || line.ink.y + line.ink.height > limit)) {
+    warnings.push({ code: 'TEXT_CLIPPED', params: { field }, bounds: clip })
+  }
   ctx.beginPath()
   ctx.rect(clip.x, clip.y, clip.width, clip.height)
   ctx.clip()
@@ -273,41 +278,52 @@ function drawTextBlock(
   return foreground
 }
 
-export async function rasterize({ project, frame, source, index }: RenderTarget) {
-  const scene = compose(project.template, frame, source, project.series, index, project.frames.length, project.id === demoId)
+export async function rasterize({ project, frame, source, index, v3Sources }: RenderTarget, reuseBase = false) {
   await loadFonts()
-  const bitmap = await sourceBitmap(source)
   const canvas = surface ??= new OffscreenCanvas(exportSize.width, exportSize.height)
   const ctx = canvas.getContext('2d', { alpha: false, colorSpace: 'srgb', willReadFrequently: true })!
+  const base = reuseBase ? renderBase(ctx, project.id) : undefined
+  const id = project.template.id
+  if (isV3Template(id) && v3Sources) {
+    const warnings = await renderV3(ctx, id, project, v3Sources, index, loadArt, sourceBitmap, wrapText, base)
+    return { canvas, warnings }
+  }
+  if (!source) throw Error('MissingExportSource')
+  const scene = compose(project.template, frame, source, project.series, index, project.frames.length, project.id === demoId)
   const warnings: RenderWarning[] = []
   const adapt = project.series.gradientOverride !== null
   const preferred = project.series.textColor
   const { gradient, title, header, sideText, callout } = scene
-  const angle = gradient.angle * Math.PI / 180
-  const dx = Math.sin(angle)
-  const dy = -Math.cos(angle)
-  const half = (Math.abs(dx) * canvas.width + Math.abs(dy) * canvas.height) / 2
-  const cx = canvas.width / 2
-  const cy = canvas.height / 2
-  const bg = ctx.createLinearGradient(cx - dx * half, cy - dy * half, cx + dx * half, cy + dy * half)
-  bg.addColorStop(0, gradient.first)
-  bg.addColorStop(gradient.end, gradient.last)
-  ctx.fillStyle = bg
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-  if (scene.background) ctx.drawImage(await loadArt(scene.background), 0, 0)
-  if (scene.decoration) ctx.drawImage(await loadArt(scene.decoration), 0, 0)
-  const phoneFrame = scene.phoneFrame ? await loadArt(scene.phoneFrame) : undefined
-  if (scene.phoneOpacity < 1) {
-    phoneSurface ??= new OffscreenCanvas(canvas.width, canvas.height)
-    const phone = phoneSurface.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true })!
-    phone.clearRect(0, 0, canvas.width, canvas.height)
-    drawPhone(phone, scene, bitmap, phoneFrame)
-    ctx.save()
-    ctx.globalAlpha = scene.phoneOpacity
-    ctx.drawImage(phoneSurface, 0, 0)
-    ctx.restore()
-  } else drawPhone(ctx, scene, bitmap, phoneFrame)
-  if (callout && (callout.crop || callout.demoText)) await drawCallout(ctx, bitmap, callout)
+  const drawBase = async () => {
+    const bitmap = await sourceBitmap(source)
+    const angle = gradient.angle * Math.PI / 180
+    const dx = Math.sin(angle)
+    const dy = -Math.cos(angle)
+    const half = (Math.abs(dx) * canvas.width + Math.abs(dy) * canvas.height) / 2
+    const cx = canvas.width / 2
+    const cy = canvas.height / 2
+    const bg = ctx.createLinearGradient(cx - dx * half, cy - dy * half, cx + dx * half, cy + dy * half)
+    bg.addColorStop(0, gradient.first)
+    bg.addColorStop(gradient.end, gradient.last)
+    ctx.fillStyle = bg
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    if (scene.background) ctx.drawImage(await loadArt(scene.background), 0, 0)
+    if (scene.decoration) ctx.drawImage(await loadArt(scene.decoration), 0, 0)
+    const phoneFrame = scene.phoneFrame ? await loadArt(scene.phoneFrame) : undefined
+    if (scene.phoneOpacity < 1) {
+      phoneSurface ??= new OffscreenCanvas(canvas.width, canvas.height)
+      const phone = phoneSurface.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true })!
+      phone.clearRect(0, 0, canvas.width, canvas.height)
+      drawPhone(phone, scene, bitmap, phoneFrame)
+      ctx.save()
+      ctx.globalAlpha = scene.phoneOpacity
+      ctx.drawImage(phoneSurface, 0, 0)
+      ctx.restore()
+    } else drawPhone(ctx, scene, bitmap, phoneFrame)
+    if (callout && (callout.crop || callout.demoText)) await drawCallout(ctx, bitmap, callout)
+  }
+  if (base) await base(JSON.stringify([project.template, index, source.id, gradient, scene.background, frame.fit, frame.detail]), drawBase)
+  else await drawBase()
   if (scene.detailOutside) warnings.push({ code: 'DETAIL_OUTSIDE_CROP', params: {} })
 
   ctx.textBaseline = typography.baseline as CanvasTextBaseline

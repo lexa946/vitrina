@@ -119,7 +119,7 @@ test('A: дополнительные строки, замена глифа и �
     await page.getByRole('option').nth(index).click()
     await page.getByLabel('Заголовок кадра').fill(title)
   }
-  await expect(page.getByText('Заголовок не помещается. Сократите его.')).toBeVisible()
+  await expect(page.getByText('Заголовок кадра не помещается')).toBeVisible()
   await expect(page.getByText('Заголовок содержит символы, которых нет в шрифте.')).toBeVisible()
   await expect.poll(() => page.locator('.editor-frame canvas').evaluateAll(nodes => nodes.map(node => {
     const canvas = node as HTMLCanvasElement

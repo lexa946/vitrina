@@ -1,7 +1,8 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { prepareImport } from '../src/import-batch'
+import { completeImport, prepareImport } from '../src/import-batch'
 import { work } from '../src/worker-client'
-import type { Source } from '../src/model'
+import { apply, newProject, type Source } from '../src/model'
+import { sourceSlots } from '../src/v3-layout'
 
 vi.mock('../src/worker-client', () => ({ work: vi.fn() }))
 const decode = vi.mocked(work)
@@ -15,12 +16,29 @@ it('retains accepted files in a mixed batch and stops decoding when capacity is 
   const files = ['bad.png', 'good.png', 'extra.png'].map(file)
   const signal = new AbortController().signal
   decode.mockRejectedValueOnce(Error('DecodeFailed')).mockResolvedValueOnce(source)
-  const batch = await prepareImport(files, 'draft', 1, signal, message, 'frame')
+  const target = { kind: 'replace', frameId: 'frame' } as const
+  const batch = await prepareImport(files, 'draft', 1, signal, message, target)
   expect(batch?.accepted).toEqual([source])
-  expect(batch?.rejected.map(({ name, reason, frameId }) => [name, reason, frameId])).toEqual([
-    ['bad.png', 'DecodeFailed', 'frame'], ['extra.png', 'SeriesFull', 'frame'],
+  expect(batch?.rejected.map(({ name, reason, target }) => [name, reason, target])).toEqual([
+    ['bad.png', 'DecodeFailed', target], ['extra.png', 'SeriesFull', target],
   ])
   expect(decode).toHaveBeenCalledTimes(2)
+})
+
+it('retains the shared assignment on retry and rejects a stale layout', async () => {
+  const project = newProject('panorama')
+  project.frames = [{ id: 'existing', sourceId: 'existing', title: '' }]
+  const target = { kind: 'slot', key: '2', count: 4, template: 'panorama', projectId: project.id } as const
+  decode.mockRejectedValueOnce(Error('DecodeFailed')).mockResolvedValueOnce(source)
+  const signal = new AbortController().signal
+  const failed = await prepareImport([file('bad.png')], project.id, 1, signal, message, target)
+  const retry = failed!.rejected[0].target
+  const batch = (await prepareImport([file('good.png')], project.id, 1, signal, message, retry))!
+  const result = completeImport(project, retry, batch)
+  const updated = apply(project, result.command!)
+  expect(sourceSlots(updated, 'panorama').map(slot => slot.frame?.id)).toEqual(['existing', undefined, 'source'])
+  const changed = apply(project, { type: 'v3', value: { count: 5 } })
+  expect(completeImport(changed, retry, batch).command).toBeUndefined()
 })
 
 it('discards the entire batch if a late result arrives after cancellation', async () => {

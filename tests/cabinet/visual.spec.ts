@@ -33,10 +33,19 @@ async function login(page: Page) {
   await expect(page.getByRole('heading', { name: 'Мои проекты' })).toBeVisible()
 }
 
-test('экран нового проекта показывает пять шаблонов и возвращает в список', async ({ page }) => {
+test('карточка пустого кабинета открывает создание, а после отмены возвращает клавиатурный фокус', async ({ page }) => {
   await page.goto('/')
   await login(page)
-  await page.getByRole('button', { name: 'Новый проект' }).click()
+  const create = page.getByRole('button', { name: 'Новый проект', exact: true })
+  await expect(page.locator('header').getByRole('button', { name: 'Новый проект' })).toHaveCount(0)
+  await expect(page.getByText('У вас пока нет проектов. Создайте первый, чтобы сохранить серию.')).toBeVisible()
+  expect((await create.boundingBox())!.width).toBeCloseTo(314.5, 0)
+  await screenshot(page, '27-projects-create-card-empty')
+  await page.locator('header summary').focus()
+  await page.keyboard.press('Tab')
+  await expect(create).toBeFocused()
+  await expect(create).toHaveCSS('outline-style', 'solid')
+  await page.keyboard.press('Enter')
   const setup = page.getByRole('main', { name: 'Новый проект' })
   await expect(setup.getByLabel('Название проекта')).toBeEmpty()
   await setup.getByLabel('Название проекта').fill('Пункт — январский релиз')
@@ -44,17 +53,108 @@ test('экран нового проекта показывает пять ша�
   await setup.getByRole('heading', { name: 'Новый проект' }).click()
   await screenshot(page, '14-project-new')
   await page.setViewportSize({ width: 1280, height: 1000 })
-  const art = await setup.locator('.template-art.detail').boundingBox()
-  expect(art).not.toBeNull()
-  await page.mouse.click(art!.x + art!.width / 2, art!.y + art!.height / 2)
+  const detail = setup.locator('.template-art.detail')
+  await detail.scrollIntoViewIfNeeded()
+  await expect(detail).toBeInViewport({ ratio: 1 })
+  const art = (await detail.boundingBox())!
+  await page.mouse.click(art.x + art.width / 2, art.y + art.height / 2)
   await expect(setup.getByRole('radio', { name: 'Крупный план' })).toBeChecked()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1280)
   await page.getByRole('button', { name: 'Мои проекты' }).click()
   await expect(page.getByText('У вас пока нет проектов')).toBeVisible()
-  await page.getByRole('button', { name: 'Выбрать шаблон' }).click()
+  await expect(create).toBeFocused()
+  await page.setViewportSize({ width: 390, height: 900 })
+  expect((await create.boundingBox())!.width).toBeCloseTo(342, 0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  await page.keyboard.press('Space')
+  await expect(setup).toBeVisible()
+  await page.setViewportSize({ width: 1280, height: 1000 })
+  await setup.getByRole('button', { name: 'Примерить на своих скриншотах' }).click()
   await page.locator('.template-card').filter({ hasText: 'Крупный план' }).getByRole('button').click()
   await page.getByRole('button', { name: 'Использовать шаблон' }).click()
   await expect(setup.getByRole('radio', { name: 'Крупный план' })).toBeChecked()
+})
+
+for (const { width, height, touch } of [
+  { width: 1440, height: 1000, touch: false },
+  { width: 1280, height: 600, touch: false },
+  { width: 390, height: 700, touch: true },
+]) {
+  test(`прокрутка шаблонов внутри формы нового проекта на ${width} × ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    await login(page)
+    await page.getByRole('button', { name: 'Новый проект', exact: true }).click()
+    const form = page.getByRole('main', { name: 'Новый проект' })
+    const heading = form.getByRole('heading', { name: 'Новый проект' })
+    const name = form.getByLabel('Название проекта')
+    const submit = form.getByRole('button', { name: 'Создать проект', exact: true })
+    const grid = form.locator('.new-project-grid')
+    const last = grid.locator('.template-card').last()
+    await expect(heading).toBeInViewport({ ratio: 1 })
+    await expect(name).toBeInViewport({ ratio: 1 })
+    await expect(grid.locator('.template-card').first()).toBeInViewport()
+    await expect(submit).toBeInViewport({ ratio: 1 })
+    await expect(submit).toBeDisabled()
+    await name.fill(`Серия ${width} × ${height}`)
+    const fixedPositions = async () => Promise.all([heading, name, submit].map(element =>
+      element.evaluate(node => node.getBoundingClientRect().top)))
+    const before = await fixedPositions()
+    const box = (await grid.boundingBox())!
+    if (touch) {
+      const session = await page.context().newCDPSession(page)
+      await session.send('Emulation.setTouchEmulationEnabled', { enabled: true })
+      const x = box.x + box.width / 2
+      const start = box.y + box.height * 0.88
+      const distance = box.height * 0.76
+      for (let swipe = 0; swipe < 18; swipe++) {
+        await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: start }] })
+        for (let step = 1; step <= 5; step++) {
+          await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: start - distance * step / 5 }] })
+        }
+        await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+        if (await grid.evaluate(node => node.scrollTop + node.clientHeight >= node.scrollHeight - 1)) break
+      }
+    } else {
+      await grid.hover()
+      await page.mouse.wheel(0, 10000)
+    }
+    await expect.poll(() => grid.evaluate(node => node.scrollHeight - node.clientHeight - node.scrollTop)).toBeLessThan(2)
+    await expect(last).toBeInViewport({ ratio: 1 })
+    expect(await fixedPositions()).toEqual(before)
+    expect(await page.evaluate(() => [scrollY, document.documentElement.scrollWidth])).toEqual([0, width])
+    await last.locator('.new-project-option').click()
+    await expect(last.getByRole('radio')).toBeChecked()
+    await submit.click()
+    await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
+    await expect(page.getByText('Панорама экранов', { exact: true })).toBeVisible()
+  })
+}
+
+test('клавиатура прокручивает сетку к выбранному шаблону и переводит фокус на создание', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 })
+  await page.goto('/')
+  await login(page)
+  await page.getByRole('button', { name: 'Новый проект', exact: true }).click()
+  const form = page.getByRole('main', { name: 'Новый проект' })
+  await form.getByLabel('Название проекта').fill('Серия с клавиатуры')
+  const options = form.getByRole('radio')
+  await page.keyboard.press('Tab')
+  await expect(options.first()).toBeFocused()
+  const total = await options.count()
+  for (let index = 1; index < total; index++) await page.keyboard.press('ArrowRight')
+  const last = form.locator('.template-card').last()
+  await expect(options.last()).toBeFocused()
+  await expect(options.last()).toBeChecked()
+  await expect(last).toBeInViewport({ ratio: 1 })
+  await expect(last).toHaveCSS('outline-style', 'solid')
+  await page.keyboard.press('Tab')
+  await expect(form.getByRole('button', { name: 'Примерить на своих скриншотах' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  const submit = form.getByRole('button', { name: 'Создать проект' })
+  await expect(submit).toBeFocused()
+  await expect(submit).toBeInViewport({ ratio: 1 })
+  expect(await page.evaluate(() => scrollY)).toBe(0)
 })
 
 test('эталонная сетка, меню и диалоги при 1440 и 1280 px', async ({ page }) => {
@@ -67,10 +167,11 @@ test('эталонная сетка, меню и диалоги при 1440 и 1
     status: item.status, thumbnailUrl: item.cover ? `/api/v1/demo-covers/${index}` : null, deletionPending: false,
   }))
   let state: 'empty' | 'error' | 'demo' = 'empty'
-  await page.route('**/api/v1/projects', route => {
+  await page.route(/\/api\/v1\/projects(?:\?|$)/, route => {
     if (route.request().method() !== 'GET') return route.continue()
     if (state === 'error') return route.fulfill({ status: 503, json: { code: 'ServiceUnavailable' } })
-    return route.fulfill({ json: { projects: state === 'empty' ? [] : projects, nextCursor: null } })
+    const ordered = new URL(route.request().url()).searchParams.get('order') === 'asc' ? [...projects].reverse() : projects
+    return route.fulfill({ json: { projects: state === 'empty' ? [] : ordered, nextCursor: null } })
   })
   await page.route('**/api/v1/demo-covers/*', route =>
     route.fulfill({ path: path.join(demo, fixture[Number(new URL(route.request().url()).pathname.split('/').pop())].cover!) }))
@@ -86,20 +187,45 @@ test('эталонная сетка, меню и диалоги при 1440 и 1
   await screenshot(page, '08-projects-error')
   state = 'demo'
   await page.getByRole('button', { name: 'Повторить' }).click()
-  const cards = page.locator('.cabinet-card')
+  const create = page.getByRole('button', { name: 'Новый проект', exact: true })
+  const cards = page.locator('article.cabinet-card')
+  const firstItem = page.locator('.cabinet-grid > :first-child')
   await expect(cards).toHaveCount(4)
+  await expect(firstItem).toHaveAccessibleName('Новый проект')
+  await expect(page.locator('.cabinet-count > strong')).toHaveText('4 проекта')
+  await page.getByRole('button', { name: /сначала новые/ }).click()
+  await expect(cards.first().getByRole('heading')).toHaveText(projects[3].projectName)
+  await expect(firstItem).toHaveAccessibleName('Новый проект')
+  await create.locator('.cabinet-create-label').click()
+  await page.getByRole('button', { name: 'Мои проекты', exact: true }).click()
+  await expect(create).toBeFocused()
+  await expect(cards.first().getByRole('heading')).toHaveText(projects[3].projectName)
+  await page.getByRole('button', { name: /сначала старые/ }).click()
+  await expect(cards.first().getByRole('heading')).toHaveText(projects[0].projectName)
   await expect(page.locator('.cabinet-thumb.has-cover > img')).toHaveCount(3)
   await page.locator('.cabinet-thumb.has-cover > img').evaluateAll(images =>
     Promise.all(images.map(image => (image as HTMLImageElement).decode())))
   const boxes = await Promise.all((await cards.all()).map(card => card.boundingBox()))
   const cover = await cards.first().locator('.cabinet-thumb > img').boundingBox()
-  expect(boxes[0]!.x).toBeCloseTo(64, 0)
+  const createBox = (await create.boundingBox())!
+  expect(createBox.x).toBeCloseTo(64, 0)
+  expect(createBox.width).toBeCloseTo(boxes[0]!.width)
+  expect(createBox.height).toBeCloseTo(boxes[0]!.height)
   expect(boxes[0]!.y).toBeCloseTo(314, -1)
   expect(boxes[1]!.x - boxes[0]!.x - boxes[0]!.width).toBeCloseTo(18)
-  expect(new Set(boxes.map(box => box!.height)).size).toBe(1)
+  expect(new Set(boxes.filter(box => box!.y === createBox.y).map(box => box!.height)).size).toBe(1)
   expect(boxes[0]!.height).toBeCloseTo(488, -1)
   expect(cover!.width).toBeCloseTo(156.375, 0)
   expect(cover!.height).toBe(278)
+  await screenshot(page, '27-projects-create-card')
+  await create.hover()
+  await expect(create.locator('.cabinet-thumb')).toHaveCSS('background-color', 'rgb(232, 242, 223)')
+  await screenshot(page, '27-create-project-card-hover')
+  await page.getByRole('button', { name: /По дате изменения/ }).focus()
+  await page.keyboard.press('Tab')
+  await expect(create).toBeFocused()
+  await expect(create).toHaveCSS('outline-color', 'rgb(82, 110, 42)')
+  await screenshot(page, '27-create-project-card-focus')
   await expect(cards.last().locator('.cabinet-thumb')).toHaveCSS('background-color', 'rgb(237, 241, 233)')
   const first = cards.first().locator('summary')
   await first.click()
@@ -142,6 +268,7 @@ test('эталонная сетка, меню и диалоги при 1440 и 1
 test('перенос, загрузка и три состояния сохранения на реальном кабинете', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Загрузить скриншоты' }).click()
+  await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   const folder = path.join(demo, 'punkt-screens')
   await page.locator('input[type=file]').setInputFiles((await readdir(folder)).sort().map(name => path.join(folder, name)))
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
@@ -156,7 +283,7 @@ test('перенос, загрузка и три состояния сохран
   await login(page)
   const transfer = page.getByRole('dialog', { name: 'Найден локальный черновик' })
   await expectRendered(transfer.locator('.import-summary canvas'), 1)
-  await expect(page.locator('.cabinet-blank')).toContainText('У вас пока нет проектов')
+  await expect(page.locator('.cabinet-list .lede')).toContainText('У вас пока нет проектов')
   await screenshot(page, '11-import-local-draft')
   await page.route('**/api/v1/uploads/*/content', route => route.abort('failed'))
   await transfer.getByRole('button', { name: 'Сохранить в кабинете' }).click()

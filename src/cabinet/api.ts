@@ -1,5 +1,6 @@
 import type { Frame, Project, Source, TemplateId } from '../model'
 import { work } from '../worker-client'
+import { outputFrames } from '../output-frames'
 
 export const cabinetEnabled = import.meta.env.VITE_CABINET_ENABLED === '1' ||
   (import.meta.env.DEV && import.meta.env.VITE_CABINET_TEST === '1')
@@ -159,8 +160,8 @@ export async function stage(
     return { ...frame, sourceId, detail: frame.detail ? { ...frame.detail, sourceId } : undefined,
       fit: frame.fit ? { ...frame.fit, sourceId } : undefined }
   })
-  const thumbnailAssetId = existingThumbnail !== undefined ? existingThumbnail : first ? await upload(await work('projectThumb', { project, frame: first,
-    source: sources.get(first.sourceId)!, index: 0 }, signal, 1), 'thumbnail', scope, credentials, signal) : null
+  const thumbnailAssetId = existingThumbnail !== undefined ? existingThumbnail : first ? await upload(await work('projectThumb',
+    outputFrames(project, sources)[0], signal, 1), 'thumbnail', scope, credentials, signal) : null
   progress?.(total, total)
   return { schemaVersion: project.schemaVersion, template: project.template, projectName: name,
     series: project.series, frames, thumbnailAssetId }

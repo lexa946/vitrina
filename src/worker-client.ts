@@ -2,7 +2,7 @@ import type { Request, TaskName, Tasks } from './worker'
 
 type Job = {
   request: Request
-  priority: number
+  priority: number | (() => number)
   signal?: AbortSignal
   resolve: (value: unknown) => void
   reject: (error: Error) => void
@@ -38,7 +38,17 @@ function crash() {
 
 function pump() {
   if (running || !queue.length) return
-  running = queue.shift()!
+  const rank = (job: Job) => typeof job.priority === 'number' ? job.priority : job.priority()
+  let selected = 0
+  let highest = rank(queue[0])
+  for (let i = 1; i < queue.length; i++) {
+    const priority = rank(queue[i])
+    if (priority > highest) {
+      selected = i
+      highest = priority
+    }
+  }
+  running = queue.splice(selected, 1)[0]
   try {
     if (!worker) {
       worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
@@ -56,7 +66,7 @@ function pump() {
   }
 }
 
-export function work<K extends TaskName>(task: K, input: Tasks[K]['input'], signal?: AbortSignal, priority = 0) {
+export function work<K extends TaskName>(task: K, input: Tasks[K]['input'], signal?: AbortSignal, priority: Job['priority'] = 0) {
   return new Promise<Tasks[K]['output']>((resolve, reject) => {
     if (signal?.aborted) return reject(Error('Cancelled'))
     const request = { id: ++nextId, task, input } as Request
@@ -74,7 +84,6 @@ export function work<K extends TaskName>(task: K, input: Tasks[K]['input'], sign
     }
     signal?.addEventListener('abort', cancel, { once: true })
     queue.push(job)
-    queue.sort((a, b) => b.priority - a.priority)
-    pump()
+    queueMicrotask(pump)
   })
 }

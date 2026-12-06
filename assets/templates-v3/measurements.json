@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-04",
+  "native": {
+    "surface": "Мобильная карточка в приложении RuStore, официальный снимок",
+    "app": "Маруся",
+    "image": "https://www.rustore.ru/help/assets/images/download-f690244ac26c7242a94e303d8a03796e.webp",
+    "article": "https://www.rustore.ru/help/users/start/app-page",
+    "width": 271,
+    "gap": 13,
+    "frameWidth": 1080,
+    "unrounded": 51.808118081180815,
+    "skip": 52,
+    "scanLine": 715,
+    "second": [
+      323,
+      594
+    ],
+    "thirdStart": 607
+  },
+  "webDesktop": {
+    "surface": "Веб-карточка RuStore, окно 1440 × 950 CSS px",
+    "app": "Список задач — ToDo планировщик",
+    "url": "https://www.rustore.ru/catalog/app/com.anthill.todo",
+    "width": 172.125,
+    "gap": 16,
+    "equivalent": 100.3921568627451
+  },
+  "webMobile": {
+    "surface": "Та же веб-карточка, мобильный режим Chrome, ширина 390 CSS px",
+    "width": 169,
+    "gap": 12,
+    "equivalent": 76.68639053254438
+  }
+}

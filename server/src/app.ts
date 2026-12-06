@@ -119,8 +119,8 @@ export function createCabinet(options: CabinetOptions) {
         sessions.set(request, session)
       })
       scoped.get('/projects', async request => {
-        const { limit, cursor } = parse(listQuery, request.query, 'InvalidPage')
-        const page = await listProjects(pool, access(request).accountId, limit, cursor)
+        const { limit, cursor, order } = parse(listQuery, request.query, 'InvalidPage')
+        const page = await listProjects(pool, access(request).accountId, limit, cursor, order)
         if (page.projects.some(card => !isLegacyTemplate(card.template.id))) ensureSchema(request, 2)
         return page
       })

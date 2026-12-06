@@ -59,7 +59,7 @@ test('примерка, отмена смены, подгонка, истори�
   }
   await page.getByLabel('Скриншоты для примерки').setInputFiles([...fixtures.slice(0, 4), fixtures[0]])
   await expect(page.getByText('Загружено · 5 из 10')).toBeVisible()
-  await rendered(page, '.catalog canvas, .trial-preview canvas', 10)
+  await rendered(page, '.catalog canvas, .trial-preview canvas', 16)
   await capture(page, '15-template-try-loaded')
   const [chooser] = await Promise.all([
     page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Заменить исходники' }).click(),
@@ -80,13 +80,13 @@ test('примерка, отмена смены, подгонка, истори�
   await rendered(page, '.fit-result canvas', 1)
   await capture(page, '17-fit-screenshot')
   await fit.getByRole('button', { name: 'Применить', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Изменить подгонку' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Подогнать скриншот' })).toBeVisible()
   await capture(page, '17-fit-screenshot-applied')
   await switchTo(page, 'detail', false)
   await expect(page.getByLabel('Боковая подпись')).toHaveValue('Подпись сохранится')
   await switchTo(page, 'frameless')
   await expect(page.getByLabel('Заголовок кадра')).toHaveValue('Сохранённый заголовок')
-  await expect(page.getByRole('button', { name: 'Изменить подгонку' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Подогнать скриншот' })).toBeVisible()
   await page.getByRole('button', { name: 'Отменить действие' }).click()
   await expect(page.getByLabel('Боковая подпись')).toHaveValue('Подпись сохранится')
   await page.getByRole('button', { name: 'Повторить действие' }).click()
@@ -94,13 +94,13 @@ test('примерка, отмена смены, подгонка, истори�
   await expect(page.getByText('Черновик сохранён')).toBeVisible()
   await page.reload()
   await page.getByRole('button', { name: 'Продолжить черновик' }).click()
-  await page.getByRole('button', { name: 'Изменить подгонку' }).click()
+  await page.getByRole('button', { name: 'Подогнать скриншот' }).click()
   await fit.getByText('Координаты обрезки').click()
   await expect(fit.getByLabel('Ширина, %')).toHaveValue('80')
   await expect(fit.getByLabel('Масштаб', { exact: true })).toHaveValue('1')
   await fit.getByRole('button', { name: 'Отмена' }).click()
   await switchTo(page, 'offset')
-  await page.getByRole('button', { name: 'Изменить подгонку' }).click()
+  await page.getByRole('button', { name: 'Подогнать скриншот' }).click()
   await expect(fit.getByLabel('Масштаб', { exact: true })).toHaveValue('3')
   await fit.getByRole('button', { name: 'Отмена' }).click()
   await page.getByRole('button', { name: 'Предпросмотр', exact: true }).click()
@@ -191,6 +191,57 @@ test('кадры редактора остаются видимыми при б�
   await expect(cards.nth(2).locator('canvas')).toHaveAttribute('width', '1080')
   await expect(cards.first().locator('canvas')).toHaveAttribute('width', '270')
 })
+
+for (const { axis, width, height, left, top } of [
+  { axis: 'ширину', width: '100', height: '90', left: '0', top: '5' },
+  { axis: 'высоту', width: '90', height: '100', left: '5', top: '0' },
+]) {
+  test(`Alt-перетаскивание сохраняет размеры рамки на всю ${axis}`, async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Загрузить скриншоты', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
+    await page.getByLabel('Исходные скриншоты').setInputFiles(fixtures.slice(0, 3))
+    await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
+    await page.getByRole('button', { name: 'Подогнать скриншот' }).click()
+    const fit = page.getByRole('dialog', { name: 'Подгонка скриншота' })
+    await fit.getByText('Координаты обрезки').click()
+    const widthInput = fit.getByLabel('Ширина, %')
+    const heightInput = fit.getByLabel('Высота, %')
+    const leftInput = fit.getByLabel('Слева, %')
+    const topInput = fit.getByLabel('Сверху, %')
+    await widthInput.fill(width)
+    await heightInput.fill(height)
+    await leftInput.fill(left)
+    await topInput.fill(top)
+
+    const source = fit.locator('.fit-source')
+    await source.scrollIntoViewIfNeeded()
+    const box = (await source.boundingBox())!
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    await page.mouse.move(x, y)
+    await page.keyboard.down('Alt')
+    try {
+      await page.mouse.down()
+      await page.mouse.move(x + box.width * 0.2, y + box.height * 0.2, { steps: 4 })
+      await page.mouse.up()
+    } finally { await page.keyboard.up('Alt') }
+
+    const expectedLeft = width === '100' ? '0' : '10'
+    const expectedTop = height === '100' ? '0' : '10'
+    await expect(widthInput).toHaveValue(width)
+    await expect(heightInput).toHaveValue(height)
+    await expect(leftInput).toHaveValue(expectedLeft)
+    await expect(topInput).toHaveValue(expectedTop)
+    await fit.getByRole('button', { name: 'Применить', exact: true }).click()
+    await page.getByRole('button', { name: 'Подогнать скриншот' }).click()
+    await fit.getByText('Координаты обрезки').click()
+    await expect(widthInput).toHaveValue(width)
+    await expect(heightInput).toHaveValue(height)
+    await expect(leftInput).toHaveValue(expectedLeft)
+    await expect(topInput).toHaveValue(expectedTop)
+  })
+}
 
 test('живое превью подгонки остаётся видимым между обновлениями ползунка', async ({ page }) => {
   await page.addInitScript(() => {

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { isLegacyTemplate, templateIds, templateKey } from '../../src/template-registry'
+import { isLegacyTemplate, isV3Template, templateIds, templateKey, v3TemplateIds } from '../../src/template-registry'
 
 export class CabinetError extends Error {
   constructor(readonly status: number, readonly code: string, readonly details?: Record<string, unknown>) {
@@ -41,14 +41,39 @@ const placement = z.strictObject({ zoom: z.number().min(1).max(3),
   offsetX: z.number().min(-1).max(1), offsetY: z.number().min(-1).max(1) })
 const fit = z.strictObject({ sourceId: uuid, rect: rect.optional(),
   placements: z.record(z.string(), placement).optional() })
+const paletteVariant = z.enum(['primary', 'alternative'])
+const v3Colors = z.partialRecord(z.enum(['backgroundStart', 'backgroundEnd', 'heading', 'subtitle',
+  'accent', 'secondaryAccent', 'violet', 'orange', 'yellow', 'blue', 'line', 'glow']), hex)
+const v3Settings = z.strictObject({
+  count: z.number().int().min(3).max(10),
+  palette: paletteVariant.optional(),
+  colors: v3Colors.optional(),
+  colorsByPalette: z.partialRecord(paletteVariant, v3Colors).optional(),
+  slots: z.record(z.string().regex(/^[0-9]$/), uuid).optional(),
+  texts: z.record(z.string().regex(/^(?:[0-9]|1[0-9])$/), sized(500)).optional(),
+})
 const snapshotV1 = z.strictObject({ ...snapshotFields, schemaVersion: z.literal(1), frames: z.array(frame).max(10) })
 const snapshotV2 = z.strictObject({ ...snapshotFields, schemaVersion: z.literal(2),
+  series: snapshotFields.series.extend({
+    v3: v3Settings.optional(),
+    v3ByTemplate: z.partialRecord(z.enum(v3TemplateIds), v3Settings).optional(),
+  }),
   frames: z.array(frame.extend({ fit: fit.optional() })).max(10) })
 export const snapshot = z.discriminatedUnion('schemaVersion', [snapshotV1, snapshotV2]).superRefine((value, ctx) => {
   const fail = (message: string) => ctx.addIssue({ code: 'custom', message })
   if (new Set(value.frames.map(item => item.id)).size !== value.frames.length) fail('Duplicate frame IDs')
   if (Boolean(value.frames.length) !== Boolean(value.thumbnailAssetId)) fail('Thumbnail does not match frame count')
   if (value.schemaVersion === 1 && !isLegacyTemplate(value.template.id)) fail('Unsupported template for v1')
+  if (value.schemaVersion === 2) {
+    const { v3, v3ByTemplate } = value.series
+    if ((v3 && !isV3Template(value.template.id)) ||
+      (isV3Template(value.template.id) && v3ByTemplate?.[value.template.id])) fail('Invalid V3 layout')
+    for (const layout of [...(v3 ? [v3] : []), ...Object.values(v3ByTemplate ?? {})]) {
+      const assigned = Object.values(layout.slots ?? {})
+      if (new Set(assigned).size !== assigned.length ||
+        assigned.some(id => !value.frames.some(frame => frame.id === id))) fail('Invalid V3 layout')
+    }
+  }
   if (value.frames.some(item => item.detail &&
     ((value.schemaVersion === 1 && value.template.id !== 'detail') || item.detail.sourceId !== item.sourceId ||
       item.detail.rect.x + item.detail.rect.width > 1 + 1e-8 ||
@@ -74,6 +99,7 @@ export const fileParams = z.strictObject({ id: uuid, revision: z.string().regex(
 export const listQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(24),
   cursor: z.string().max(180).optional(),
+  order: z.enum(['asc', 'desc']).default('desc'),
 })
 
 export type Snapshot = z.output<typeof snapshot>

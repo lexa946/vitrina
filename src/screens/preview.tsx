@@ -1,8 +1,14 @@
-import { useRef, useState, type PointerEvent } from 'react'
+import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import punktIcon from '../../assets/brand/punkt-icon.png'
-import { validCount, type Project, type Source } from '../model'
+import measurements from '../../assets/templates-v3/measurements.json'
+import type { Project, Source } from '../model'
+import { canExport, missingScreens, outputFrames } from '../output-frames'
+import { isV3Template } from '../template-registry'
 import { FramePicture } from '../pictures'
 import { templateFor, two } from '../templates'
+import { slotNumbers, type SourceSlot } from '../v3-layout'
+
+const v3RailSpacing = { '--slide-gap-ratio': measurements.native.skip / measurements.native.frameWidth } as CSSProperties
 
 function nearestSlide(node: HTMLElement) {
   let distance = Infinity
@@ -22,13 +28,19 @@ function scrollToSlide(node: HTMLElement, index: number) {
   })
 }
 
-export function Preview({ project, sources, prototype, onEdit, onExport }: {
+export function Preview({ project, sources, prototype, onEdit, onExport, onAssignment, exportButton, firstAssignment }: {
   project: Project; sources: ReadonlyMap<string, Source>; prototype: boolean; onEdit: () => void; onExport: () => void
+  onAssignment: (slot: SourceSlot) => void; exportButton: React.Ref<HTMLButtonElement>
+  firstAssignment: React.Ref<HTMLButtonElement>
 }) {
   const [position, setPosition] = useState(0)
   const rail = useRef<HTMLDivElement>(null)
   const drag = useRef<{ id: number; x: number; left: number; slide: number } | null>(null)
   const name = project.series.appName || 'Без названия'
+  const targets = outputFrames(project, sources)
+  const v3 = isV3Template(project.template.id)
+  const ready = canExport(project, sources)
+  const missing = missingScreens(project, sources)
   function finishDrag(event: PointerEvent<HTMLDivElement>, cancelled = false) {
     const start = drag.current
     if (start?.id !== event.pointerId) return
@@ -48,17 +60,22 @@ export function Preview({ project, sources, prototype, onEdit, onExport }: {
       <p className="lede">Посмотрите, как серия будет выглядеть в карточке приложения на телефоне.</p>
       <div className="actions">
         <button onClick={onEdit}>Вернуться к редактированию</button>
-        <button className="primary" disabled={!validCount(project.frames.length)} onClick={onExport}>Экспорт</button>
+        <button className="primary" ref={exportButton} disabled={!ready} onClick={onExport}>Экспорт</button>
       </div>
+      {missing.length > 0 && <section className="missing-assignments" aria-label="Незаполненные назначения">
+        <p role="status">Назначьте исходники всем телефонам, чтобы скачать серию.</p>
+        <ul>{missing.map((slot, index) => <li key={slot.key}>
+          <button type="button" ref={index === 0 ? firstAssignment : undefined} className="primary" onClick={() => onAssignment(slot)}>Назначить исходник для {slotNumbers(slot)}</button>
+          {slot.tiles.length > 1 && <small>Один исходник для обоих кадров</small>}
+        </li>)}</ul>
+      </section>}
       <section className="preview-series">
-        <div className="board-heading"><strong>Вся серия</strong><small>{project.frames.length} КАДРОВ</small></div>
-        <div className="mini-strip">{project.frames.map((frame, index) => {
-          const source = sources.get(frame.sourceId)
-          return source && <button key={frame.id} className="plain" aria-label={`Показать кадр ${two(index + 1)}`}
-            aria-current={index === position ? 'true' : undefined} onClick={() => {
-              if (rail.current) scrollToSlide(rail.current, index)
-            }}><FramePicture target={{ project, frame, source, index }} /></button>
-        })}</div>
+        <div className="board-heading"><strong>Вся серия</strong><small>{targets.length} КАДРОВ</small></div>
+        <div className="mini-strip">{targets.map(target => (target.source || v3) &&
+          <button key={target.frame.id} className="plain" aria-label={`Показать кадр ${two(target.index + 1)}`}
+            aria-current={target.index === position ? 'true' : undefined} onClick={() => {
+              if (rail.current) scrollToSlide(rail.current, target.index)
+            }}><FramePicture target={target} /></button>)}</div>
       </section>
     </div>
     <div className="phone-stage">
@@ -71,7 +88,8 @@ export function Preview({ project, sources, prototype, onEdit, onExport }: {
             <div><h2>{name}</h2>{prototype && <p>Планировщик задач</p>}</div></div>
           <div className="store-install">Установить</div>
           <h3>Скриншоты</h3>
-          <div className="phone-rail" ref={rail} tabIndex={0} aria-label="Лента скриншотов"
+          <div className={`phone-rail${v3 ? ' v3-rail' : ''}`} ref={rail} tabIndex={0} aria-label="Лента скриншотов"
+            style={v3 ? v3RailSpacing : undefined}
             onScroll={event => setPosition(nearestSlide(event.currentTarget))}
             onKeyDown={event => {
               const node = event.currentTarget
@@ -100,12 +118,11 @@ export function Preview({ project, sources, prototype, onEdit, onExport }: {
             onPointerUp={finishDrag}
             onPointerCancel={event => finishDrag(event, true)}
             onLostPointerCapture={event => finishDrag(event, true)}>
-            {project.frames.map((frame, index) => {
-              const source = sources.get(frame.sourceId)
-              return source && <div className="phone-slide" key={frame.id}><FramePicture target={{ project, frame, source, index }} /></div>
-            })}
+            {targets.map(target => (target.source || v3) && <div className="phone-slide" key={target.frame.id}>
+              <FramePicture target={target} />
+            </div>)}
           </div>
-          <div className="rail-dots" aria-hidden="true">{project.frames.map((frame, i) => <i key={frame.id} className={i === position ? 'active' : ''} />)}</div>
+          <div className="rail-dots" aria-hidden="true">{targets.map(target => <i key={target.frame.id} className={target.index === position ? 'active' : ''} />)}</div>
           <div className="store-about"><strong>О приложении</strong>{prototype && <p>Задачи, проекты и таймер фокуса.</p>}</div>
         </div>
         <div className="home-indicator" />

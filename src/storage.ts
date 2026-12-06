@@ -1,7 +1,7 @@
 import { openDB, type DBSchema } from 'idb'
 import { validCrop } from './crop'
 import { maxFrames, references, validFitRect, validPlacement, type Project, type Snapshot, type Source } from './model'
-import { isLegacyTemplate, templateIds, templateKey } from './template-registry'
+import { isLegacyTemplate, isV3Template, templateIds, templateKey } from './template-registry'
 
 export type Head = { draftId: string; revision: number }
 type Record = Snapshot & Head & { schemaVersion: 1 | 2; savedAt: number }
@@ -54,6 +54,8 @@ function validateProject(project: Project, id: string) {
     (project.schemaVersion === 1 && !isLegacyTemplate(project.template.id))) throw Error('UnsupportedVersion')
   const hex = (color: string) => /^#[0-9a-f]{6}$/i.test(color)
   const gradient = project.series?.gradientOverride
+  const settings = project.series?.v3
+  const saved = project.series?.v3ByTemplate
   if (project.id !== id || !Array.isArray(project.frames) ||
     project.frames.length > maxFrames || new Set(project.frames.map(frame => frame.id)).size !== project.frames.length ||
     typeof project.series?.appName !== 'string' || !['png', 'jpg'].includes(project.series.exportFormat) ||
@@ -64,6 +66,22 @@ function validateProject(project: Project, id: string) {
       (frame.fit && (project.schemaVersion !== 2 || frame.fit.sourceId !== frame.sourceId ||
         Object.entries(frame.fit.placements ?? {}).some(([key, p]) => !templateIds.map(templateKey).includes(key) || !validPlacement(p)))))) {
     throw Error('BrokenReferences')
+  }
+  if ((settings && !isV3Template(project.template.id)) ||
+    (saved && Object.keys(saved).some(key => !isV3Template(key) || key === project.template.id))) throw Error('BrokenReferences')
+  for (const layout of [...(settings ? [settings] : []), ...Object.values(saved ?? {})]) {
+    if (!layout) throw Error('BrokenReferences')
+    const assigned = Object.values(layout.slots ?? {})
+    if (project.schemaVersion !== 2 || !Number.isInteger(layout.count) ||
+      layout.count < 3 || layout.count > maxFrames ||
+      (layout.palette !== undefined && !['primary', 'alternative'].includes(layout.palette)) ||
+      Object.values(layout.colors ?? {}).some(color => typeof color !== 'string' || !hex(color)) ||
+      Object.entries(layout.colorsByPalette ?? {}).some(([variant, colors]) =>
+        !['primary', 'alternative'].includes(variant) || !colors || typeof colors !== 'object' ||
+        Object.values(colors).some(color => typeof color !== 'string' || !hex(color))) ||
+      Object.keys(layout.slots ?? {}).some(key => !/^[0-9]$/.test(key)) ||
+      new Set(assigned).size !== assigned.length || assigned.some(key => !project.frames.some(frame => frame.id === key)) ||
+      Object.values(layout.texts ?? {}).some(value => typeof value !== 'string' || value.length > 8000)) throw Error('BrokenReferences')
   }
 }
 

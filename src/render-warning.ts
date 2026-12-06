@@ -1,7 +1,10 @@
+import type { Rect } from './model'
+
 export type TextField = 'title' | 'sideText' | 'appName'
 
 export type RenderWarning =
-  | { code: 'TEXT_CLIPPED' | 'MISSING_GLYPHS'; params: { field: TextField } }
+  | { code: 'TEXT_CLIPPED'; params: { field: TextField; zone?: number }; bounds?: Rect }
+  | { code: 'MISSING_GLYPHS'; params: { field: TextField } }
   | { code: 'DETAIL_OUTSIDE_CROP'; params: Record<string, never> }
 
 const fieldLabels: Record<TextField, string> = {
