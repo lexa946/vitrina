@@ -1,4 +1,4 @@
-import type { Rect } from './model'
+import type { Rect } from '../model'
 
 const linear = Array.from({ length: 256 }, (_, channel) => {
   const value = channel / 255

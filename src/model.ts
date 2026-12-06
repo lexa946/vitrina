@@ -1,7 +1,7 @@
-import { validCrop } from './crop'
-import { isLegacyTemplate, isV3Template, templateKey, type TemplateId, type V3TemplateId } from './template-registry'
+import { validCrop } from './editor/crop'
+import { isLegacyTemplate, isV3Template, templateKey, type TemplateId, type V3TemplateId } from './templates/template-registry'
 
-export type { TemplateId } from './template-registry'
+export type { TemplateId } from './templates/template-registry'
 export type Format = 'png' | 'jpg'
 export type Rect = { x: number; y: number; width: number; height: number }
 export type Placement = { zoom: number; offsetX: number; offsetY: number }

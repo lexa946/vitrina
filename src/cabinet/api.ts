@@ -1,6 +1,6 @@
 import type { Frame, Project, Source, TemplateId } from '../model'
-import { work } from '../worker-client'
-import { outputFrames } from '../output-frames'
+import { work } from '../rendering/worker-client'
+import { outputFrames } from '../templates/output-frames'
 
 export const cabinetEnabled = import.meta.env.VITE_CABINET_ENABLED === '1' ||
   (import.meta.env.DEV && import.meta.env.VITE_CABINET_TEST === '1')

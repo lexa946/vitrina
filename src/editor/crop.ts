@@ -1,5 +1,5 @@
-import rules from '../assets/templates/render-v1.json'
-import type { Rect } from './model'
+import rules from '../../assets/templates/render-v1.json'
+import type { Rect } from '../model'
 
 export type Dimensions = { width: number; height: number }
 export const cropAspect = rules.callout.imageWidth / rules.callout.imageHeight

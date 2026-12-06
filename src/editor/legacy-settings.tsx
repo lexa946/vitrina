@@ -1,15 +1,15 @@
 import { useState } from 'react'
-import { overrideGradient } from '../color'
-import { CropDialog } from '../crop-dialog'
-import { FitDialog } from '../editor-dialogs'
-import * as session from '../editor-session'
+import { overrideGradient } from '../templates/color'
+import { CropDialog } from './crop-dialog'
+import { FitDialog } from './editor-dialogs'
+import * as session from './editor-session'
 import { maxFrames, type Project } from '../model'
-import type { RenderTarget } from '../render'
-import { editorV2Write, gradientStops, templateFor, two } from '../templates'
+import type { RenderTarget } from '../rendering/render'
+import { editorV2Write, gradientStops, templateFor, two } from '../templates/templates'
 import { FrameTextInput, frameTextFields, overflowFor } from './frame-text-fields'
 import { OrderButtons, type FrameControls } from './frame-controls'
 import { AppNameInput, ColorField, hasFitForTemplate, SettingsSection } from './settings-fields'
-import type { RenderWarning } from '../render-warning'
+import type { RenderWarning } from '../rendering/render-warning'
 
 const swatches = [
   ['Синий', '#2547ED'], ['Зелёный', '#215E50'], ['Персиковый', '#F79478'], ['Лиловый', '#8A63B7'], ['Тёмный', '#172820'],

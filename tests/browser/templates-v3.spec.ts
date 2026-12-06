@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { unzipSync } from 'fflate'
-import { inspectImage } from '../../src/images'
+import { inspectImage } from '../../src/rendering/images'
 
 const templates = ['red-ribbon', 'soft-diagonal', 'geometry', 'gradient-collection', 'acid-accent', 'panorama']
 const fixtures = ['01-today', '02-calendar', '03-projects', '04-focus', '05-progress']
@@ -132,7 +132,7 @@ test('V3: базовые раскладки сверяются с PNG дизай
   await page.goto('http://localhost:4174/')
   for (const id of templates) {
     const scores = await page.evaluate(async ({ id }) => {
-      const demoModule = '/src/demo.ts', outputModule = '/src/output-frames.ts', workerModule = '/src/worker-client.ts'
+      const demoModule = '/src/templates/demo.ts', outputModule = '/src/templates/output-frames.ts', workerModule = '/src/rendering/worker-client.ts'
       const { demoProjects, loadDemo } = await import(demoModule)
       const { outputFrames } = await import(outputModule)
       const { work } = await import(workerModule)
@@ -175,7 +175,7 @@ test('V3: базовые раскладки сверяются с PNG дизай
       if (id === 'panorama') {
         const pending = page.waitForEvent('download')
         await page.evaluate(async () => {
-          const demoModule = '/src/demo.ts', exportModule = '/src/prepare-export.ts'
+          const demoModule = '/src/templates/demo.ts', exportModule = '/src/export/prepare-export.ts'
           const { demoProjects, loadDemo } = await import(demoModule)
           const { prepareExport } = await import(exportModule)
           const result = await prepareExport(demoProjects.panorama, await loadDemo(), new AbortController().signal, () => {})

@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import type { Pool } from 'pg'
-import { inputLimits } from '../../src/images'
+import { inputLimits } from '../../src/rendering/images'
 import type { Session } from './auth'
 import { CabinetError, parse, uploadBody } from './contracts'
 import { accountTransaction } from './operations'

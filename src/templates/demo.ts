@@ -1,4 +1,4 @@
-import type { Project, Source, TemplateId } from './model'
+import type { Project, Source, TemplateId } from '../model'
 import { additionalDemoTitles, demoId, demoName, demoScreens, demoTitles } from './templates'
 import { v3TemplateIds } from './template-registry'
 import { v3Model } from './v3-layout'

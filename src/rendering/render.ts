@@ -1,10 +1,10 @@
 import { clearRenderBases, renderBase } from './render-base'
 import { decodeSource, exportSize } from './images'
-import { compose, demoId, fonts, fontUrl, typography } from './templates'
+import { compose, demoId, fonts, fontUrl, typography } from '../templates/templates'
 import { inkBounds, readableInk } from './text-contrast'
-import type { Frame, Project, Source } from './model'
+import type { Frame, Project, Source } from '../model'
 import type { RenderWarning, TextField } from './render-warning'
-import { isV3Template } from './template-registry'
+import { isV3Template } from '../templates/template-registry'
 import { renderV3 } from './render-v3'
 
 const scale = 4

@@ -94,7 +94,7 @@ const fonts = Object.fromEntries(Object.entries(rules.typography.fonts).map(([na
 const manifest = {
   ...layout, templates: normalized, demoAssets, fonts, typography: rules.typography,
 }
-const path = new URL('src/templates.v1.json', root)
+const path = new URL('src/templates/templates.v1.json', root)
 const json = JSON.stringify(manifest) + '\n'
 if (process.argv.includes('--write')) writeFileSync(path, json)
 else assert(readFileSync(path, 'utf8').trimEnd() === json.trimEnd(), 'Манифест версии разошёлся с исходниками. Нужна проверка версии.')
@@ -121,7 +121,7 @@ v2.templates = v2.templates.map(item => {
   }))
   return { ...item, version: 1, sceneVersion: 2, assets }
 })
-const v2Path = new URL('src/templates.v2.json', root)
+const v2Path = new URL('src/templates/templates.v2.json', root)
 const v2Json = JSON.stringify(v2, null, 2) + '\n'
 if (process.argv.includes('--write')) writeFileSync(v2Path, v2Json)
 else assert(readFileSync(v2Path, 'utf8').replaceAll('\r\n', '\n') === v2Json, 'Манифест v2 расходится с рабочими ресурсами')

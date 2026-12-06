@@ -1,12 +1,12 @@
-import { messageFor } from './error-message'
-import { validCount, type Project, type Source } from './model'
-import { missingScreens, outputFrames } from './output-frames'
-import { isV3Template } from './template-registry'
-import { resolveV3 } from './v3-layout'
-import type { RenderWarning } from './render-warning'
-import { two } from './templates'
-import type { Encoded } from './worker'
-import { work } from './worker-client'
+import { messageFor } from '../error-message'
+import { validCount, type Project, type Source } from '../model'
+import { missingScreens, outputFrames } from '../templates/output-frames'
+import { isV3Template } from '../templates/template-registry'
+import { resolveV3 } from '../templates/v3-layout'
+import type { RenderWarning } from '../rendering/render-warning'
+import { two } from '../templates/templates'
+import type { Encoded } from '../rendering/worker'
+import { work } from '../rendering/worker-client'
 
 type Row = Omit<Encoded, 'blob' | 'thumb' | 'warnings'> & { id: string; name: string; index: number; thumb?: Blob }
 type Issue = (RenderWarning & { severity: 'warning'; stage: 'compose'; frameId: string }) | {

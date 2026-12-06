@@ -1,8 +1,8 @@
-import { addTarget, completeImport, importCapacity, prepareImport, remainingRejections, type ImportTarget } from '../import-batch'
+import { addTarget, completeImport, importCapacity, prepareImport, remainingRejections, type ImportTarget } from '../editor/import-batch'
 import { thumbnailComposition, type Command, type Project, type Source } from '../model'
-import { editSnapshot, finishGroup, stepSnapshot, type EditGroup } from '../workspace-edit'
+import { editSnapshot, finishGroup, stepSnapshot, type EditGroup } from '../editor/workspace-edit'
 import { messageFor, type State } from '../session'
-import { work } from '../worker-client'
+import { work } from '../rendering/worker-client'
 import { api, ApiError, errorText, file, mapTwo, retry, stage, type CloudDetail, type CloudHead, type CloudSnapshot, type Credentials } from './api'
 
 type CloudState = State & { projectName: string; locked: boolean; conflict: boolean }

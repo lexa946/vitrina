@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import * as session from '../editor-session'
+import * as session from './editor-session'
 import type { Frame } from '../model'
-import { templateKey, type TemplateId } from '../template-registry'
+import { templateKey, type TemplateId } from '../templates/template-registry'
 
 export const hasFitForTemplate = (frame: Frame, id: TemplateId) =>
   Boolean(frame.fit?.rect || frame.fit?.placements?.[templateKey(id)])

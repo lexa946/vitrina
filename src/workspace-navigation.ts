@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
-import * as session from './editor-session'
-import type { ExportTextField } from './export'
-import { canExport } from './output-frames'
+import * as session from './editor/editor-session'
+import type { ExportTextField } from './export/export'
+import { canExport } from './templates/output-frames'
 
 export type View = 'home' | 'catalog' | 'template' | 'upload' | 'editor' | 'series-texts' | 'preview' | 'projects' | 'new-project'
 export type ExportCorrection = { slot: string } | { text: ExportTextField & { frameId: string } }

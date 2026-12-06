@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { unzipSync } from 'fflate'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { isV3Template, templateIds } from '../../src/template-registry'
+import { isV3Template, templateIds } from '../../src/templates/template-registry'
 
 const files = ['01-today', '02-calendar', '03-projects', '04-focus', '05-progress']
   .map(name => path.resolve(`assets/punkt-screens/${name}.png`))

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('B: восемь ориентаций JPEG и PNG eXIf, неподвижный кадр APNG', async ({ page }) => {
   await page.goto('http://localhost:4174/')
   const result = await page.evaluate(async () => {
-    const { decodeSource } = await import('/src/images.ts') as typeof import('../../src/images')
+    const { decodeSource } = await import('/src/rendering/images.ts') as typeof import('../../src/rendering/images')
     const canvas = new OffscreenCanvas(120, 80)
     const ctx = canvas.getContext('2d')!
     const colors = ['#fa3030', '#30dc30', '#3040f0', '#fadc30']

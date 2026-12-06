@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import { apply, compactSnapshot, newProject, recordEdit, sourcesAfterCommand, trimHistory, undoRedo, type Project, type Source } from '../src/model'
-import { decodeSource, validateOutput } from '../src/images'
-import { compose, contain } from '../src/templates'
-import { wrapText } from '../src/render'
-import { cropAspect, cropRect, validCrop } from '../src/crop'
-import { contrastingInk, luminance, readableInk } from '../src/text-contrast'
+import { decodeSource, validateOutput } from '../src/rendering/images'
+import { compose, contain } from '../src/templates/templates'
+import { wrapText } from '../src/rendering/render'
+import { cropAspect, cropRect, validCrop } from '../src/editor/crop'
+import { contrastingInk, luminance, readableInk } from '../src/rendering/text-contrast'
 
 const source = (id: string, byteLength = 1): Source => ({
   id, draftId: 'draft', blob: new Blob(['x']), name: id, byteLength, mime: 'image/png',

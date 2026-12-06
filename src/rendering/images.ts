@@ -1,4 +1,4 @@
-import type { Format } from './model'
+import type { Format } from '../model'
 
 export const inputLimits = { bytes: 12_000_000, pixels: 16_000_000, side: 8192 }
 export const outputLimit = 3_000_000

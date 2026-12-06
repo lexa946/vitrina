@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react'
-import { BlobPicture, FramePicture } from '../pictures'
+import { BlobPicture, FramePicture } from '../rendering/pictures'
 import { loadDraft, pinImport, pinnedSources, readImport, releaseImport, type ImportPin } from '../storage'
-import { selectableTemplates, templateFor } from '../templates'
+import { selectableTemplates, templateFor } from '../templates/templates'
 import { outputCount, type TemplateId } from '../model'
-import { outputFrames } from '../output-frames'
+import { outputFrames } from '../templates/output-frames'
 import { api, ApiError, cabinetOrigin, errorText, file, stage, type Card, type Credentials } from './api'
 import { CabinetIcon, CabinetMenu } from './visual'
 

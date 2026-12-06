@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FrameBatch } from './frame-batch'
-import type { Source } from './model'
+import type { Source } from '../model'
 import type { RenderTarget } from './render'
 import { useFrameRender, type RenderedFrame } from './use-frame-render'
 import { work } from './worker-client'

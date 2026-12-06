@@ -1,11 +1,11 @@
 import type { RenderBase } from './render-base'
-import { defaultPlacement, fullRect, paletteOverrides, type MainFit, type Project, type Source } from './model'
+import { defaultPlacement, fullRect, paletteOverrides, type MainFit, type Project, type Source } from '../model'
 import type { RenderWarning } from './render-warning'
 import { readableInk, inkBounds } from './text-contrast'
-import { contain, demoId, typography, v3ArtUrl } from './templates'
-import { templateKey, type V3TemplateId } from './template-registry'
-import { displayQuad, paletteFor, phoneTouches, resolveV3, v3LayerOrder, v3Model, type Phone, type Point } from './v3-layout'
-import loraUrl from '../assets/templates-v3/licenses/Lora-Variable.ttf?url'
+import { contain, demoId, typography, v3ArtUrl } from '../templates/templates'
+import { templateKey, type V3TemplateId } from '../templates/template-registry'
+import { displayQuad, paletteFor, phoneTouches, resolveV3, v3LayerOrder, v3Model, type Phone, type Point } from '../templates/v3-layout'
+import loraUrl from '../../assets/templates-v3/licenses/Lora-Variable.ttf?url'
 
 type Canvas = OffscreenCanvasRenderingContext2D
 type BitmapLoader = (source: Source) => Promise<ImageBitmap>

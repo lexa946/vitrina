@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
-import { validCrop } from '../../src/crop'
+import { validCrop } from '../../src/editor/crop'
 import { activeV3Composition, frameComposition, outputCount, thumbnailComposition, validFitRect, type Frame, type Series } from '../../src/model'
-import { canExport } from '../../src/series-readiness'
-import { isLegacyTemplate } from '../../src/template-registry'
+import { canExport } from '../../src/export/series-readiness'
+import { isLegacyTemplate } from '../../src/templates/template-registry'
 import { CabinetError, conflict, invalid, notFound, uuid, type Kind, type Snapshot } from './contracts'
 import { canonical } from './operations'
 

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { isLegacyTemplate, isV3Template, templateIds, templateKey, v3TemplateIds } from '../../src/template-registry'
+import { isLegacyTemplate, isV3Template, templateIds, templateKey, v3TemplateIds } from '../../src/templates/template-registry'
 
 export class CabinetError extends Error {
   constructor(readonly status: number, readonly code: string, readonly details?: Record<string, unknown>) {

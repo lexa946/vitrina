@@ -1,6 +1,6 @@
-import { validCount, type Project, type Source } from './model'
-import { isV3Template } from './template-registry'
-import { resolveV3 } from './v3-layout'
+import { validCount, type Project, type Source } from '../model'
+import { isV3Template } from '../templates/template-registry'
+import { resolveV3 } from '../templates/v3-layout'
 
 export function canExport(project: Pick<Project, 'template' | 'series' | 'frames'>, sources?: ReadonlyMap<string, Source>) {
   const id = project.template.id

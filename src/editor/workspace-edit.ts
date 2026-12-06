@@ -1,4 +1,4 @@
-import { apply, compactSnapshot, recordEdit, sourcesAfterCommand, undoRedo, type Command, type Snapshot, type Source } from './model'
+import { apply, compactSnapshot, recordEdit, sourcesAfterCommand, undoRedo, type Command, type Snapshot, type Source } from '../model'
 
 export type EditGroup = { field: string; previous: Snapshot }
 type Sources = ReadonlyMap<string, Source>

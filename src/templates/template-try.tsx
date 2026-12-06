@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { messageFor } from './error-message'
-import { prepareImport } from './import-batch'
+import { messageFor } from '../error-message'
+import { prepareImport } from '../editor/import-batch'
 import { outputFrames } from './output-frames'
 import { isV3Template } from './template-registry'
-import { apply, newProject, maxFrames, type Project, type Source, type TemplateId, type V3Settings } from './model'
-import { FramePicture, SourcePicture } from './pictures'
+import { apply, newProject, maxFrames, type Project, type Source, type TemplateId, type V3Settings } from '../model'
+import { FramePicture, SourcePicture } from '../rendering/pictures'
 import { assignSlot, sourceSlots } from './v3-layout'
 import { two } from './templates'
-import { work } from './worker-client'
+import { work } from '../rendering/worker-client'
 
 export function useTemplateTry() {
   const [files, setFiles] = useState<Source[]>([])

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Source } from '../model'
-import { SourcePicture } from '../pictures'
+import { SourcePicture } from '../rendering/pictures'
 import { FileName } from './v3-settings'
 
 export function SourceRow({ source, chosen, v3, cabinet, position, select }: {

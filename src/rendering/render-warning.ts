@@ -1,4 +1,4 @@
-import type { Rect } from './model'
+import type { Rect } from '../model'
 
 export type TextField = 'title' | 'sideText' | 'appName'
 

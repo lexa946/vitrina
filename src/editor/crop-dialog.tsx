@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { cropRect, cropScale } from './crop'
-import type { Rect, Source } from './model'
-import { SourcePicture } from './pictures'
-import { contain } from './templates'
+import type { Rect, Source } from '../model'
+import { SourcePicture } from '../rendering/pictures'
+import { contain } from '../templates/templates'
 
 type Point = { x: number; y: number }
 const center = (rect: Rect): Point => ({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 })

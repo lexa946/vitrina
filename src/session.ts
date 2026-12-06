@@ -1,13 +1,13 @@
 import { messageFor } from './error-message'
-import { addTarget, completeImport, importCapacity, prepareImport, remainingRejections, type ImportTarget, type Rejected } from './import-batch'
+import { addTarget, completeImport, importCapacity, prepareImport, remainingRejections, type ImportTarget, type Rejected } from './editor/import-batch'
 import { apply, maxFrames, newProject, compactSnapshot, type Command, type Snapshot, type Source, type TemplateId, type V3Settings } from './model'
-import { editSnapshot, finishGroup, stepSnapshot, type EditGroup } from './workspace-edit'
+import { editSnapshot, finishGroup, stepSnapshot, type EditGroup } from './editor/workspace-edit'
 import { acquireDraftLock, commitDraft, loadDraft, readHead, sameHead, storageEvents, type Draft, type Head } from './storage'
-import { work } from './worker-client'
+import { work } from './rendering/worker-client'
 
 export { messageFor } from './error-message'
 
-export type { Rejected } from './import-batch'
+export type { Rejected } from './editor/import-batch'
 type Status = 'idle' | 'changed' | 'saving' | 'saved' | 'error'
 export type State = {
   snapshot: Snapshot | null

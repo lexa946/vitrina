@@ -1,8 +1,8 @@
-import type { Project, Source } from './model'
-import type { RenderTarget } from './render'
+import type { Project, Source } from '../model'
+import type { RenderTarget } from '../rendering/render'
 import { isV3Template } from './template-registry'
 import { resolveV3 } from './v3-layout'
-export { canExport } from './series-readiness'
+export { canExport } from '../export/series-readiness'
 
 export function outputFrames(project: Project, sources: ReadonlyMap<string, Source>): RenderTarget[] {
   const id = project.template.id

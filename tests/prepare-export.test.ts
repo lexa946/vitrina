@@ -1,10 +1,10 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { newProject, type Source } from '../src/model'
-import { prepareExport, type ExportProgress } from '../src/prepare-export'
-import type { Encoded } from '../src/worker'
-import { work } from '../src/worker-client'
+import { prepareExport, type ExportProgress } from '../src/export/prepare-export'
+import type { Encoded } from '../src/rendering/worker'
+import { work } from '../src/rendering/worker-client'
 
-vi.mock('../src/worker-client', () => ({ work: vi.fn() }))
+vi.mock('../src/rendering/worker-client', () => ({ work: vi.fn() }))
 const worker = vi.mocked(work)
 const zip = new Blob(['archive'], { type: 'application/zip' })
 const encoded: Encoded = {

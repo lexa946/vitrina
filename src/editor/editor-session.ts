@@ -1,7 +1,7 @@
-import * as guest from './session'
-import * as cloud from './cabinet/session'
-import type { Command, Source } from './model'
-import type { TemplateId, V3Settings } from './model'
+import * as guest from '../session'
+import * as cloud from '../cabinet/session'
+import type { Command, Source } from '../model'
+import type { TemplateId, V3Settings } from '../model'
 import type { ImportTarget } from './import-batch'
 
 let mode: 'guest' | 'cloud' = 'guest'

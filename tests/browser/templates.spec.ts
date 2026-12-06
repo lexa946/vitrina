@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { unzipSync } from 'fflate'
-import { inspectImage } from '../../src/images'
+import { inspectImage } from '../../src/rendering/images'
 
 const fixtures = ['01-today', '02-calendar', '03-projects', '04-focus'].map(file =>
   path.resolve(`assets/punkt-screens/${file}.png`))

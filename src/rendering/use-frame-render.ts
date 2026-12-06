@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { messageFor } from './error-message'
+import { messageFor } from '../error-message'
 import type { FrameBatch } from './frame-batch'
 import { frameRenderKey } from './frame-render-key'
 import type { RenderTarget } from './render'

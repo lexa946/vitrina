@@ -1,8 +1,8 @@
 import { useRef } from 'react'
-import * as session from '../editor-session'
+import * as session from './editor-session'
 import type { Frame } from '../model'
-import { two } from '../templates'
-import type { ImportTarget } from '../import-batch'
+import { two } from '../templates/templates'
+import type { ImportTarget } from './import-batch'
 
 export type FrameControls = {
   choose: (target?: ImportTarget, retryId?: string) => void

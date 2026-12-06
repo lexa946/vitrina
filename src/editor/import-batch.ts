@@ -1,7 +1,7 @@
-import { apply, maxFrames, outputCount, type Command, type Project, type Source } from './model'
-import { isV3Template } from './template-registry'
-import { assignSlot, sourceSlots } from './v3-layout'
-import { work } from './worker-client'
+import { apply, maxFrames, outputCount, type Command, type Project, type Source } from '../model'
+import { isV3Template } from '../templates/template-registry'
+import { assignSlot, sourceSlots } from '../templates/v3-layout'
+import { work } from '../rendering/worker-client'
 
 export type ImportTarget = { kind: 'add' } | { kind: 'replace'; frameId: string } |
   { kind: 'slot'; projectId: string; template: Project['template']['id']; count: number; key: string }

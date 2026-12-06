@@ -16,3 +16,9 @@ npm run dev
 - [Архитектура MVP](docs/architecture/ARCHITECTURE.md), [редактора](docs/architecture/EDITOR-ARCHITECTURE.md) и [кабинета](docs/architecture/CABINET-ARCHITECTURE.md)
 - [Размещение и откат](docs/operations/DEPLOY.md) и [запуск API кабинета](server/README.md)
 - [Брифы](docs/briefs/), [макеты](design/README.md) и [материалы приёмки](docs/qa/README.md)
+
+## Структура
+
+- `src/editor/`, `src/templates/`, `src/rendering/` и `src/export/` — редактор, раскладки, рендер и экспорт.
+- `src/cabinet/` и `src/screens/` — кабинет и экраны сценариев. `server/` содержит API.
+- `assets/` и `public/` — ресурсы сборки. `tests/fixtures/` — тестовые данные.

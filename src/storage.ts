@@ -1,7 +1,7 @@
 import { openDB, type DBSchema } from 'idb'
-import { validCrop } from './crop'
+import { validCrop } from './editor/crop'
 import { maxFrames, references, validFitRect, validPlacement, type Project, type Snapshot, type Source } from './model'
-import { isLegacyTemplate, isV3Template, templateIds, templateKey } from './template-registry'
+import { isLegacyTemplate, isV3Template, templateIds, templateKey } from './templates/template-registry'
 
 export type Head = { draftId: string; revision: number }
 type Record = Snapshot & Head & { schemaVersion: 1 | 2; savedAt: number }

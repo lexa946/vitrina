@@ -1,5 +1,5 @@
 import sharp from 'sharp'
-import { prepareSource } from '../../src/images'
+import { prepareSource } from '../../src/rendering/images'
 
 sharp.cache(false)
 sharp.concurrency(1)

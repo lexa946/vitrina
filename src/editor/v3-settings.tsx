@@ -1,14 +1,14 @@
-import type { RenderTarget } from '../render'
-import type { RenderWarning } from '../render-warning'
+import type { RenderTarget } from '../rendering/render'
+import type { RenderWarning } from '../rendering/render-warning'
 import { frameTextFields, FrameTextInput, noFrameText, overflowFor } from './frame-text-fields'
 import { AppNameInput, ColorField, hasFitForTemplate, SettingsSection } from './settings-fields'
 import { useState } from 'react'
-import { EditorDialog, FitDialog } from '../editor-dialogs'
-import * as session from '../editor-session'
+import { EditorDialog, FitDialog } from './editor-dialogs'
+import * as session from './editor-session'
 import { maxFrames, paletteOverrides, type Source, type V3Settings } from '../model'
-import type { V3TemplateId } from '../template-registry'
-import { two } from '../templates'
-import { assignSlot, paletteFor, resolveV3, slotNumbers, sourceSlots } from '../v3-layout'
+import type { V3TemplateId } from '../templates/template-registry'
+import { two } from '../templates/templates'
+import { assignSlot, paletteFor, resolveV3, slotNumbers, sourceSlots } from '../templates/v3-layout'
 
 const colorNames: Record<string, string> = {
   backgroundStart: 'Начало фона', backgroundEnd: 'Конец фона', heading: 'Цвет заголовка', subtitle: 'Цвет подписи',

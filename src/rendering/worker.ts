@@ -1,7 +1,7 @@
 import { Zip, ZipPassThrough } from 'fflate'
 import { decodeSource, validateOutput } from './images'
 import { clearSource, loadFonts, rasterize, releaseRenderer, sourceBitmap, thumbnail, type RenderTarget } from './render'
-import type { Format, Source } from './model'
+import type { Format, Source } from '../model'
 import type { RenderWarning } from './render-warning'
 
 export type Encoded = { blob: Blob | null; bytes: number; issue: string | null; thumb: Blob; warnings?: RenderWarning[] }

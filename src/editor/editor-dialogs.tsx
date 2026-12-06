@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
-import { apply, defaultPlacement, fullRect, validFitRect, type Frame, type Placement, type Project, type Rect, type Source, type TemplateId } from './model'
-import { FramePicture, SourcePicture } from './pictures'
-import { outputFrames } from './output-frames'
-import { renderWarningMessage } from './render-warning'
-import { isV3Template, templateKey } from './template-registry'
-import { compose, contain, selectableTemplates, templateFor, two } from './templates'
-import { sourceSlots, type Phone } from './v3-layout'
+import { apply, defaultPlacement, fullRect, validFitRect, type Frame, type Placement, type Project, type Rect, type Source, type TemplateId } from '../model'
+import { FramePicture, SourcePicture } from '../rendering/pictures'
+import { outputFrames } from '../templates/output-frames'
+import { renderWarningMessage } from '../rendering/render-warning'
+import { isV3Template, templateKey } from '../templates/template-registry'
+import { compose, contain, selectableTemplates, templateFor, two } from '../templates/templates'
+import { sourceSlots, type Phone } from '../templates/v3-layout'
 
 export function EditorDialog({ title, className, close, children }: {
   title: string; className: string; close: () => void; children: ReactNode

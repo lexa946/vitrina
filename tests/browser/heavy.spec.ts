@@ -77,7 +77,7 @@ test('B: тяжёлый импорт 10 × 16 Мп и экспорт обоих 
 test('B: реальный высокоэнтропийный PNG превышает ограничение веса', async ({ page }) => {
   await page.goto('http://localhost:4174/')
   const result = await page.evaluate(async () => {
-    const { validateOutput } = await import('/src/images.ts') as typeof import('../../src/images')
+    const { validateOutput } = await import('/src/rendering/images.ts') as typeof import('../../src/rendering/images')
     const canvas = new OffscreenCanvas(1080, 1920)
     const ctx = canvas.getContext('2d', { alpha: false })!
     const raster = ctx.createImageData(canvas.width, canvas.height)

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Format, Project, Source } from './model'
-import { validCount } from './model'
-import { BlobPicture } from './pictures'
+import type { Format, Project, Source } from '../model'
+import { validCount } from '../model'
+import { BlobPicture } from '../rendering/pictures'
 import { prepareExport, type ExportOutcome, type ExportProgress } from './prepare-export'
-import { renderWarningMessage } from './render-warning'
-import { missingScreens, outputFrames } from './output-frames'
-import { templateFor, two } from './templates'
+import { renderWarningMessage } from '../rendering/render-warning'
+import { missingScreens, outputFrames } from '../templates/output-frames'
+import { templateFor, two } from '../templates/templates'
 
 type Result = (ExportProgress | ExportOutcome) & {
   key: Project

@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { type S3Client } from '@aws-sdk/client-s3'
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify'
 import type { Pool } from 'pg'
-import { inputLimits } from '../../src/images'
-import { isLegacyTemplate } from '../../src/template-registry'
+import { inputLimits } from '../../src/rendering/images'
+import { isLegacyTemplate } from '../../src/templates/template-registry'
 import { checkMutation, checkSession, readSession, sessionCookie, type Session } from './auth'
 import {
   CabinetError, conflict, createProjectBody, draftImportBody, exportBody, fileParams, forkBody, idParams,

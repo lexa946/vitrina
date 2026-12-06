@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { apply, newProject, paletteOverrides } from '../src/model'
-import { v3TemplateIds } from '../src/template-registry'
-import { assignSlot, resolveV3, sourceSlots, v3Model } from '../src/v3-layout'
-import { canExport, outputFrames } from '../src/output-frames'
-import { frameRenderKey } from '../src/frame-render-key'
+import { v3TemplateIds } from '../src/templates/template-registry'
+import { assignSlot, resolveV3, sourceSlots, v3Model } from '../src/templates/v3-layout'
+import { canExport, outputFrames } from '../src/templates/output-frames'
+import { frameRenderKey } from '../src/rendering/frame-render-key'
 
 describe('раскладки V3', () => {
   it('инвалидирует только выходной кадр с изменённой текстовой зоной', () => {

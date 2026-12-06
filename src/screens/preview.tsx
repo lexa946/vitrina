@@ -2,11 +2,11 @@ import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import punktIcon from '../../assets/brand/punkt-icon.png'
 import measurements from '../../assets/templates-v3/measurements.json'
 import type { Project, Source } from '../model'
-import { canExport, missingScreens, outputFrames } from '../output-frames'
-import { isV3Template } from '../template-registry'
-import { FramePicture } from '../pictures'
-import { templateFor, two } from '../templates'
-import { slotNumbers, type SourceSlot } from '../v3-layout'
+import { canExport, missingScreens, outputFrames } from '../templates/output-frames'
+import { isV3Template } from '../templates/template-registry'
+import { FramePicture } from '../rendering/pictures'
+import { templateFor, two } from '../templates/templates'
+import { slotNumbers, type SourceSlot } from '../templates/v3-layout'
 
 const v3RailSpacing = { '--slide-gap-ratio': measurements.native.skip / measurements.native.frameWidth } as CSSProperties
 

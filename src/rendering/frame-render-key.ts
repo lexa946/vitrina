@@ -1,7 +1,7 @@
-import { outputCount, paletteOverrides } from './model'
+import { outputCount, paletteOverrides } from '../model'
 import type { RenderTarget } from './render'
-import { isV3Template } from './template-registry'
-import { resolveV3 } from './v3-layout'
+import { isV3Template } from '../templates/template-registry'
+import { resolveV3 } from '../templates/v3-layout'
 
 const identities = new WeakMap<object, number>()
 let lastIdentity = 0

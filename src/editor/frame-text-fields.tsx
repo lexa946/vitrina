@@ -1,12 +1,12 @@
 import { useId } from 'react'
 import { CabinetIcon } from '../cabinet/visual'
-import * as session from '../editor-session'
+import * as session from './editor-session'
 import { maxFrameTextLength } from '../model'
-import type { RenderTarget } from '../render'
-import type { RenderWarning } from '../render-warning'
-import { isV3Template } from '../template-registry'
-import { templateFor } from '../templates'
-import { resolveV3 } from '../v3-layout'
+import type { RenderTarget } from '../rendering/render'
+import type { RenderWarning } from '../rendering/render-warning'
+import { isV3Template } from '../templates/template-registry'
+import { templateFor } from '../templates/templates'
+import { resolveV3 } from '../templates/v3-layout'
 
 export type FrameText = { type: 'title' | 'sideText'; label: string; key: string; zone?: number }
 const title: FrameText = { type: 'title', label: 'Заголовок кадра', key: 'title' }

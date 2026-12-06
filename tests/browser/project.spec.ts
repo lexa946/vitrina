@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { unzipSync } from 'fflate'
-import { inspectImage } from '../../src/images'
+import { inspectImage } from '../../src/rendering/images'
 import { delayImport } from '../delayed-import'
 
 const screenshotPaths = [
