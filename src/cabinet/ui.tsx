@@ -240,6 +240,12 @@ function PrivateThumbnail({ src, auth, count }: { src: string | null; auth: Cred
   </div>
 }
 
+function SearchIcon() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+    <circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" />
+  </svg>
+}
+
 export function Projects({ auth, seed, open, create, createRef, createDisabled, order, changeOrder, onAuthError, hidden }: {
   auth: Credentials; seed: number; open: (id: string) => Promise<void>; create: () => void;
   createRef: Ref<HTMLButtonElement>; createDisabled: boolean
@@ -248,6 +254,8 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
   const [list, setList] = useState<Listing>()
   const [problem, setProblem] = useState('')
   const [query, setQuery] = useState(0)
+  const [search, setSearch] = useState('')
+  const searchField = useRef<HTMLInputElement>(null)
   const [opening, setOpening] = useState('')
   const [action, setAction] = useState<{ type: 'rename' | 'duplicate' | 'delete'; card: Card }>()
   const controller = useRef<AbortController | null>(null)
@@ -264,6 +272,37 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
     })
     return () => load.abort()
   }, [auth, seed, query, order, onAuthError])
+
+  const term = search.trim().toLocaleLowerCase('ru')
+  const searching = Boolean(term)
+  const projects = list?.projects.filter(card => card.projectName.toLocaleLowerCase('ru').includes(term)) ?? []
+  const pendingSearch = searching && Boolean(list?.nextCursor)
+  function clearSearch() {
+    setSearch('')
+    searchField.current?.focus()
+  }
+
+  useEffect(() => {
+    if (!searching || !list?.nextCursor || opening || problem) return
+    const load = new AbortController()
+    async function completeList(initial: Listing) {
+      const projects = new Map(initial.projects.map(card => [card.projectId, card]))
+      let cursor = initial.nextCursor
+      try {
+        while (cursor && !load.signal.aborted) {
+          const params = new URLSearchParams({ cursor, order })
+          const page = await api<Listing>(`/projects?${params}`, { signal: load.signal }, auth)
+          for (const card of page.projects) projects.set(card.projectId, card)
+          cursor = page.nextCursor
+        }
+        if (!load.signal.aborted) setList({ projects: [...projects.values()], nextCursor: null })
+      } catch (error) {
+        if (!load.signal.aborted) { setProblem(errorText(error)); onAuthError(error) }
+      }
+    }
+    void completeList(list)
+    return () => load.abort()
+  }, [auth, list, onAuthError, opening, order, problem, searching])
 
   async function more() {
     const signal = controller.current?.signal
@@ -291,22 +330,39 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
   return <main className="shell public-page cabinet cabinet-list" hidden={hidden}>
     <h1>Мои проекты</h1><p className="lede">{list?.projects.length === 0
       ? 'У вас пока нет проектов. Создайте первый, чтобы сохранить серию.' : 'Сохранённые серии для ваших приложений.'}</p>
-    {problem && (list ? <p className="alert" role="alert">{problem}</p> :
+    {problem && (list ? <p className="alert" role="alert">{problem} {pendingSearch && <button type="button" onClick={() => setProblem('')}>Повторить</button>}</p> :
       <div className="cabinet-blank" role="alert"><CabinetIcon name="load-error" /><h2>Не удалось загрузить проекты</h2>
         <button className="primary" onClick={() => setQuery(value => value + 1)}><CabinetIcon name="retry" />Повторить</button></div>)}
     {!problem && !list && <div className="cabinet-blank" role="status">Загружаем проекты…</div>}
     {list && list.projects.length > 0 &&
-      <div className="cabinet-count"><strong>{quantity(list.projects.length, { one: 'проект', few: 'проекта', many: 'проектов' })}</strong>
+      <><div className="cabinet-count cabinet-search-toolbar">
+        <div className="cabinet-search" role="search">
+          <label htmlFor="cabinet-project-search">Поиск по проектам</label>
+          <div className="cabinet-search-field">
+            <SearchIcon />
+            <input id="cabinet-project-search" ref={searchField} type="search" value={search}
+              placeholder="Введите название проекта" onChange={event => setSearch(event.currentTarget.value)}
+              onKeyDown={event => { if (event.key === 'Escape' && search) { event.preventDefault(); clearSearch() } }} />
+            {search && <button type="button" aria-label="Очистить запрос" onClick={clearSearch}>×</button>}
+          </div>
+        </div>
         <span className="cabinet-sort">Сортировка <button type="button" onClick={changeOrder} disabled={Boolean(opening)}
           aria-label={`По дате изменения: ${order === 'asc' ? 'сначала старые' : 'сначала новые'}`}
-          data-order={order}>По дате изменения <CabinetIcon name="sort-desc" /></button></span></div>}
+          data-order={order}>По дате изменения <CabinetIcon name="sort-desc" /></button></span></div>
+      <strong className="cabinet-search-count" role="status">{pendingSearch ? (problem ? 'Поиск прерван' : 'Ищем проекты…') :
+        (searching ? 'Найдено ' : '') + quantity(projects.length, { one: 'проект', few: 'проекта', many: 'проектов' })}</strong></>}
     {(list || problem) && <>
       <div className={`cabinet-grid${list?.projects.length ? '' : ' cabinet-grid-empty'}`}>
         <button type="button" ref={createRef} className="cabinet-card cabinet-create-card" disabled={createDisabled || Boolean(opening)} onClick={create}>
           <span className="cabinet-thumb" aria-hidden="true"><span className="cabinet-create-plus" /></span>
           <span className="cabinet-create-label">Новый проект</span>
         </button>
-        {list?.projects.map(card => <article
+        {searching && !pendingSearch && !projects.length && list?.projects.length ? <section className="cabinet-search-empty">
+          <span><SearchIcon /></span><h2>Проекты не найдены</h2>
+          <p>Попробуйте другой запрос или вернитесь ко всем проектам.</p>
+          <button type="button" onClick={clearSearch}>Очистить поиск</button>
+        </section> : null}
+        {projects.map(card => <article
         className={`cabinet-card ${card.template.id}${opening || card.deletionPending ? '' : ' openable'}`} key={card.projectId}
         onClick={event => {
           if (event.target instanceof Element && !event.target.closest('button, .project-menu')) void openCard(card)
@@ -327,7 +383,7 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
           </div>
         </div>
       </article>)}</div>
-      {list?.nextCursor && <button className="cabinet-more" disabled={Boolean(opening)} onClick={() => void more()}>Показать ещё</button>}
+      {!searching && list?.nextCursor && <button className="cabinet-more" disabled={Boolean(opening)} onClick={() => void more()}>Показать ещё</button>}
     </>}
     {action && <ProjectAction {...action} auth={auth} onAuthError={onAuthError} close={() => setAction(undefined)}
       done={() => { setAction(undefined); setQuery(value => value + 1) }} />}

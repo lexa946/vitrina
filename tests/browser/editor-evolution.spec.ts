@@ -8,6 +8,23 @@ const fixtures = ['01-today', '02-calendar', '03-projects', '04-focus', '05-prog
   .map(name => path.resolve(`assets/punkt-screens/${name}.png`))
 const evidence = process.env.VITRINA_EDITOR_EVIDENCE
 
+async function drawCrop(page: Page, source: ReturnType<Page['locator']>, width: number, height: number, left = 0, top = 0) {
+  await source.scrollIntoViewIfNeeded()
+  const box = (await source.boundingBox())!
+  await page.mouse.move(box.x + left * box.width + 0.5, box.y + top * box.height + 0.5)
+  await page.mouse.down()
+  await page.mouse.move(box.x + (left + width) * box.width - 0.5, box.y + (top + height) * box.height - 0.5, { steps: 4 })
+  await page.mouse.up()
+}
+
+async function expectCrop(source: ReturnType<Page['locator']>, expected: number[]) {
+  const values = await source.locator('.fit-outline').evaluate(node => {
+    const { left, top, width, height } = (node as HTMLElement).style
+    return [left, top, width, height].map(parseFloat)
+  })
+  values.forEach((value, i) => expect(Math.abs(value - expected[i])).toBeLessThan(1.5))
+}
+
 async function capture(page: Page, name: string) {
   if (!evidence) return
   await mkdir(evidence, { recursive: true })
@@ -73,9 +90,8 @@ test('примерка, отмена смены, подгонка, истори�
   await page.getByLabel('Боковая подпись').fill('Подпись сохранится')
   await page.getByRole('button', { name: 'Подогнать скриншот' }).click()
   const fit = page.getByRole('dialog', { name: 'Подгонка скриншота' })
-  await fit.getByText('Координаты обрезки').click()
-  await fit.getByLabel('Ширина, %').fill('80')
-  await fit.getByLabel('Высота, %').fill('75')
+  await expect(fit.getByText('Координаты обрезки')).toHaveCount(0)
+  await drawCrop(page, fit.locator('.fit-source'), 0.8, 0.75)
   await fit.getByLabel('Масштаб', { exact: true }).press('End')
   await rendered(page, '.fit-result canvas', 1)
   await capture(page, '17-fit-screenshot')
@@ -95,8 +111,7 @@ test('примерка, отмена смены, подгонка, истори�
   await page.reload()
   await page.getByRole('button', { name: 'Продолжить черновик' }).click()
   await page.getByRole('button', { name: 'Подогнать скриншот' }).click()
-  await fit.getByText('Координаты обрезки').click()
-  await expect(fit.getByLabel('Ширина, %')).toHaveValue('80')
+  await expectCrop(fit.locator('.fit-source'), [0, 0, 80, 75])
   await expect(fit.getByLabel('Масштаб', { exact: true })).toHaveValue('1')
   await fit.getByRole('button', { name: 'Отмена' }).click()
   await switchTo(page, 'offset')
@@ -204,17 +219,8 @@ for (const { axis, width, height, left, top } of [
     await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
     await page.getByRole('button', { name: 'Подогнать скриншот' }).click()
     const fit = page.getByRole('dialog', { name: 'Подгонка скриншота' })
-    await fit.getByText('Координаты обрезки').click()
-    const widthInput = fit.getByLabel('Ширина, %')
-    const heightInput = fit.getByLabel('Высота, %')
-    const leftInput = fit.getByLabel('Слева, %')
-    const topInput = fit.getByLabel('Сверху, %')
-    await widthInput.fill(width)
-    await heightInput.fill(height)
-    await leftInput.fill(left)
-    await topInput.fill(top)
-
     const source = fit.locator('.fit-source')
+    await drawCrop(page, source, Number(width) / 100, Number(height) / 100, Number(left) / 100, Number(top) / 100)
     await source.scrollIntoViewIfNeeded()
     const box = (await source.boundingBox())!
     const x = box.x + box.width / 2
@@ -229,17 +235,10 @@ for (const { axis, width, height, left, top } of [
 
     const expectedLeft = width === '100' ? '0' : '10'
     const expectedTop = height === '100' ? '0' : '10'
-    await expect(widthInput).toHaveValue(width)
-    await expect(heightInput).toHaveValue(height)
-    await expect(leftInput).toHaveValue(expectedLeft)
-    await expect(topInput).toHaveValue(expectedTop)
+    await expectCrop(source, [expectedLeft, expectedTop, width, height].map(Number))
     await fit.getByRole('button', { name: 'Применить', exact: true }).click()
     await page.getByRole('button', { name: 'Подогнать скриншот' }).click()
-    await fit.getByText('Координаты обрезки').click()
-    await expect(widthInput).toHaveValue(width)
-    await expect(heightInput).toHaveValue(height)
-    await expect(leftInput).toHaveValue(expectedLeft)
-    await expect(topInput).toHaveValue(expectedTop)
+    await expectCrop(source, [expectedLeft, expectedTop, width, height].map(Number))
   })
 }
 

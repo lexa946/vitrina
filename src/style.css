@@ -260,7 +260,7 @@ button.primary.series-texts-button:hover:enabled { background: #c5ee59; border-c
 .editor-dialog > .caption { margin-top: 4px; }
 .editor-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-block: 14px; }
 .editor-comparison section { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #edf3e6; }
-.editor-comparison select, .trial-preview select, .fit-controls input[type=number] { font: inherit; color: inherit; background: white; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+.editor-comparison select, .trial-preview select { font: inherit; color: inherit; background: white; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
 .editor-dialog-actions { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .editor-dialog-actions > p { max-width: 64ch; }
 .fit-source, .fit-result { position: relative; margin: 10px auto; touch-action: none; user-select: none; }
@@ -273,7 +273,6 @@ button.primary.series-texts-button:hover:enabled { background: #c5ee59; border-c
 .fit-controls { display: flex; gap: 14px; flex-wrap: wrap; padding-block: 8px; }
 .fit-controls label { display: grid; gap: 4px; min-width: 100px; flex: 1; font-size: .85rem; }
 .fit-controls input { width: 100%; accent-color: #759c40; }
-.fit-coordinates summary { cursor: pointer; font-size: .88rem; }
 .export-warnings { margin-top: 12px; padding: 10px 12px; border: 1px solid #e6d6a5; border-radius: 8px; background: #fff5d8; }
 .export-warnings ul { margin-block: 5px 0; padding-inline-start: 20px; }
 .export-warnings li { padding-block: 4px; }

@@ -135,7 +135,7 @@ test('выход из облачного проекта отбрасывает �
   await page.getByRole('button', { name: 'Мои проекты' }).click()
   await expect(page.getByText('Нет кадров')).toBeVisible()
   await expect(page.locator('.cabinet-grid').locator(':scope > *').first()).toHaveRole('button')
-  await expect(page.locator('.cabinet-count > strong')).toHaveText('1 проект')
+  await expect(page.locator('.cabinet-search-count')).toHaveText('1 проект')
   await delayed.release()
   await page.reload()
   await expect(page.getByText('Нет кадров')).toBeVisible()

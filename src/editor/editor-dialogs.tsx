@@ -164,11 +164,6 @@ export function FitDialog({ project, frame, source, close, confirm, v3 }: {
         <label key={field}>{label}<input type="range" min={min} max={max} step="0.01" value={placement[field]}
           onChange={event => { setReset(false); setPlacement({ ...placement, [field]: Number(event.target.value) }) }} /></label>)}
     </div>
-    <details className="fit-coordinates"><summary>Координаты обрезки</summary><div className="fit-controls">
-      {([['x', 'Слева'], ['y', 'Сверху'], ['width', 'Ширина'], ['height', 'Высота']] as const).map(([field, label]) =>
-        <label key={field}>{label}, %<input type="number" min="0" max="100" step="any" value={Math.round(rect[field] * 10000) / 100}
-          onChange={event => { setReset(false); setRect({ ...rect, [field]: Number(event.target.value) / 100 }) }} /></label>)}
-    </div></details>
     <div className="editor-dialog-actions">
       <button onClick={() => { setRect(fullRect); setPlacement(defaultPlacement); setReset(true) }}>Сбросить</button>
       <div className="actions"><button onClick={close}>Отмена</button>
