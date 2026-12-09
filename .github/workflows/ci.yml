@@ -12,6 +12,8 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - run: docker compose config --quiet
+      - run: VITRINA_ORIGIN=http://localhost:5173 docker compose --profile dev config --quiet
       - run: npm ci
       - run: npm run typecheck
       - run: npm run validate:templates

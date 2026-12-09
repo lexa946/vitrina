@@ -9,3 +9,5 @@ test-results/
 /vitrina-dist.zip
 /vitrina-0.1.1-dist.zip
 .idea
+.env
+.env.local

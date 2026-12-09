@@ -1,38 +1,24 @@
 # Размещение Витрины
 
-## Продуктивный запуск через Docker Compose
+## Запуск через Docker Compose
+
+Используется один `compose.yaml`. При первой настройке скопируйте `.env.example` в `.env` (не перезаписывайте существующий файл). Укажите `VITRINA_ORIGIN` — точный внешний адрес без завершающего слеша. По умолчанию сохраняется существующий HTTPS-домен. Одинаковое значение передаётся фронтенду и API.
 
 ```sh
 docker compose up --build -d --wait web
 ```
 
-Compose публикует порт `8905` на всех сетевых интерфейсах хоста. На самом хосте откройте <http://localhost:8905>, с другой машины используйте `http://<адрес-хоста>:8905`. Для прямого доступа входящий TCP-порт `8905` должен быть доступен в сети. Чтобы выбрать другой порт, задайте переменную `VITRINA_PORT` перед запуском. Для остановки выполните `docker compose stop`.
+Nginx публикует порт 8905 (настраивается через VITRINA_PORT), проксирует API; PostgreSQL и SeaweedFS остаются внутри сети Compose. Для HTTPS настройте reverse proxy с исходным Host. Для локального запуска собранного приложения установите VITRINA_ORIGIN=http://localhost:8905 (или фактический порт). Тестовая авторизация предназначена только для закрытого стенда.
 
-Production Compose также запускает Fastify, PostgreSQL и SeaweedFS. Nginx проксирует `/api/v1/` к API. Кабинет включён в интерфейс для `https://vitrina.pozhar.keenetic.pro`. Настройте Keenetic как HTTPS reverse proxy на порт `8905` и передавайте исходный заголовок `Host`.
-
-Текущий вход остаётся тестовым. API возвращает код подтверждения в ответе, поэтому этот режим предназначен только для закрытого тестирования.
-
-## Разработка через Docker Compose
+## Разработка с кабинетом
 
 ```sh
-docker compose up -d --wait dev
+VITRINA_ORIGIN=http://localhost:5173 docker compose -p vitrina-dev --profile dev up --build -d --wait dev
 ```
 
-Откройте <http://localhost:5173>. Vite применяет правки в `src/`, `assets/`, `public/` и `index.html` при сохранении. Некоторые изменения обновляют страницу целиком. Чтобы выбрать другой порт, задайте `VITRINA_DEV_PORT` перед запуском.
+Откройте http://localhost:5173. Vite проксирует API и применяет изменения исходников. При изменении VITRINA_DEV_PORT укажите соответствующий origin. Отдельное имя проекта изолирует тестовые тома от рабочего кабинета. Для тестов задайте VITRINA_CABINET_BASE_URL=http://localhost:5173 и выполните npm run test:cabinet. Остановить стенд: `docker compose -p vitrina-dev stop`. Для разработки без кабинета можно по-прежнему использовать npm run dev.
 
-После изменения `package.json` или `package-lock.json` выполните `docker compose up --build -d --wait dev`. Чтобы остановить сервер разработки, выполните `docker compose stop dev`.
-
-## Локальный стенд кабинета
-
-```sh
-docker compose -f compose.yaml -f compose.cabinet.yaml up --build -d --wait dev
-```
-
-Откройте <http://localhost:5173>. Vite проксирует запросы кабинета к Fastify через `/api/v1`. PostgreSQL и S3 хранят данные в томах Compose. На хосте опубликован только порт Vite на loopback. Используйте имя `localhost` для входа с тестовым кодом.
-
-При изменении `VITRINA_DEV_PORT` открывайте `http://localhost:<новый порт>`. Проверка готовности сервиса `dev` обращается к `/api/v1/session` через прокси. Для проверки через браузер задайте `VITRINA_CABINET_BASE_URL=http://localhost:5173` и выполните `npm run test:cabinet`.
-
-Для остановки стенда выполните `docker compose -f compose.yaml -f compose.cabinet.yaml stop dev cabinet-api cabinet-db cabinet-objects`. Обычный продуктивный запуск `web` на порту `8905` не включает тестовый кабинет.
+При переходе со старого compose.cabinet.yaml остановите прежний dev-сервис командой `docker compose stop dev`, сохраните имя рабочего Compose-проекта и его тома. Не используйте down -v. Для проверки конфигурации выполните `docker compose config --quiet`.
 
 ## Размещение на статическом HTTPS-хосте
 
