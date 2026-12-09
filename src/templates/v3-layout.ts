@@ -4,6 +4,7 @@ import diagonal from '../../assets/templates/soft-diagonal/layout.json'
 import geometry from '../../assets/templates/geometry/layout.json'
 import gradient from '../../assets/templates/gradient-collection/layout.json'
 import acid from '../../assets/templates/acid-accent/layout.json'
+import neon from '../../assets/templates/neon-events/layout.json'
 import panorama from '../../assets/templates/panorama/layout.json'
 import { outputCount, type Project, type Rect } from '../model'
 import type { V3TemplateId } from './template-registry'
@@ -33,7 +34,7 @@ type Manifest = {
 }
 
 const layouts: Record<V3TemplateId, Manifest> = {
-  'red-ribbon': red, 'soft-diagonal': diagonal, geometry, 'gradient-collection': gradient, 'acid-accent': acid, panorama,
+  'red-ribbon': red, 'soft-diagonal': diagonal, geometry, 'gradient-collection': gradient, 'acid-accent': acid, panorama, 'neon-events': neon,
 }
 const paperAlternatives: Record<'geometry' | 'panorama', Record<string, string>> = {
   geometry: { paper: '#EDF4ED', paperEnd: '#DCEADC', ink: '#1B4239', sub: '#456758', violet: '#5579C5', orange: '#C34E77', yellow: '#E1A94D', blue: '#5BB59A', line: '#809D8C' },

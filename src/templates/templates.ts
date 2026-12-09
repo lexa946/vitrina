@@ -7,7 +7,7 @@ import { validCrop } from '../editor/crop'
 import { paletteFor, v3Catalog } from './v3-layout'
 
 const artwork = import.meta.glob<string>(['../../assets/templates/{clean,offset,detail,frameless,title-bottom}/*.png',
-  '../../assets/templates/*/layers/*/*.png', '../../assets/templates/*/catalog.png'], {
+  '../../assets/templates/*/layers/*/*.png', '../../assets/templates/*/catalog.png', '../../assets/templates/*/catalog.svg'], {
   eager: true, import: 'default', query: '?url',
 })
 const screens = import.meta.glob<string>('../../assets/punkt-screens/*.png', {
@@ -56,7 +56,7 @@ export const typography = layout.typography
 export const fontUrl = (font: keyof typeof fonts) => fontUrls[`../../${fonts[font].path}`]
 export const artUrl = (path: string) => artwork[`../../assets/templates/${path}`]
 export const v3ArtUrl = (id: string, layer: string, frame: number) => artwork[`../../assets/templates/${id}/layers/${layer}/${two(frame)}.png`]
-export const v3CatalogUrl = (id: string) => artwork[`../../assets/templates/${id}/catalog.png`]
+export const v3CatalogUrl = (id: string) => artwork[`../../assets/templates/${id}/catalog.png`] ?? artwork[`../../assets/templates/${id}/catalog.svg`]
 
 export function templateFor(id: string) {
   const template = templates.find(item => item.id === id)

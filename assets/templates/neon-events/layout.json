@@ -1,0 +1,1863 @@
+{
+  "layerOrder": [
+    "background",
+    "decor",
+    "shadow",
+    "screen",
+    "frame",
+    "text"
+  ],
+  "palettes": {
+    "roles": [
+      "backgroundStart",
+      "backgroundEnd",
+      "heading",
+      "subtitle",
+      "accent"
+    ],
+    "primary": [
+      "#08051F",
+      "#160D55",
+      "#F28AA7",
+      "#FFFFFF",
+      "#C42BD9"
+    ],
+    "alternative": [
+      "#041527",
+      "#123F60",
+      "#8BE8F4",
+      "#FFFFFF",
+      "#36B6E9"
+    ]
+  },
+  "models": [
+    {
+      "count": 3,
+      "canvas": {
+        "width": 3240,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 2,
+          "x": 1080,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 3,
+          "x": 2160,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        }
+      ],
+      "omitted": [],
+      "phones": [
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 150,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              95,
+              355
+            ],
+            [
+              705,
+              220
+            ],
+            [
+              1010,
+              1640
+            ],
+            [
+              380,
+              1810
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 2310,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              2315,
+              190
+            ],
+            [
+              3085,
+              190
+            ],
+            [
+              3085,
+              1730
+            ],
+            [
+              2315,
+              1730
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        }
+      ],
+      "texts": [
+        {
+          "kind": "headline",
+          "value": "Откройте мир\nярких событий",
+          "font": "Noto Sans",
+          "fontSize": 138,
+          "weight": 800,
+          "lh": 1.12,
+          "maxLines": 3,
+          "align": "center",
+          "x": 1145,
+          "y": 180,
+          "width": 950,
+          "height": 480
+        }
+      ]
+    },
+    {
+      "count": 4,
+      "canvas": {
+        "width": 4320,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 2,
+          "x": 1080,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 3,
+          "x": 2160,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 4,
+          "x": 3240,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        }
+      ],
+      "omitted": [],
+      "phones": [
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 150,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              95,
+              355
+            ],
+            [
+              705,
+              220
+            ],
+            [
+              1010,
+              1640
+            ],
+            [
+              380,
+              1810
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 2310,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              2315,
+              190
+            ],
+            [
+              3085,
+              190
+            ],
+            [
+              3085,
+              1730
+            ],
+            [
+              2315,
+              1730
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 3390,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              3370,
+              165
+            ],
+            [
+              4070,
+              95
+            ],
+            [
+              4090,
+              1780
+            ],
+            [
+              3365,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        }
+      ],
+      "texts": [
+        {
+          "kind": "headline",
+          "value": "Откройте мир\nярких событий",
+          "font": "Noto Sans",
+          "fontSize": 138,
+          "weight": 800,
+          "lh": 1.12,
+          "maxLines": 3,
+          "align": "center",
+          "x": 1145,
+          "y": 180,
+          "width": 950,
+          "height": 480
+        }
+      ]
+    },
+    {
+      "count": 5,
+      "canvas": {
+        "width": 5400,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 2,
+          "x": 1080,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 3,
+          "x": 2160,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 4,
+          "x": 3240,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 5,
+          "x": 4320,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        }
+      ],
+      "omitted": [],
+      "phones": [
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 150,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              95,
+              355
+            ],
+            [
+              705,
+              220
+            ],
+            [
+              1010,
+              1640
+            ],
+            [
+              380,
+              1810
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 2310,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              2315,
+              190
+            ],
+            [
+              3085,
+              190
+            ],
+            [
+              3085,
+              1730
+            ],
+            [
+              2315,
+              1730
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 3390,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              3370,
+              165
+            ],
+            [
+              4070,
+              95
+            ],
+            [
+              4090,
+              1780
+            ],
+            [
+              3365,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 4470,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              4450,
+              165
+            ],
+            [
+              5150,
+              95
+            ],
+            [
+              5170,
+              1780
+            ],
+            [
+              4445,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        }
+      ],
+      "texts": [
+        {
+          "kind": "headline",
+          "value": "Откройте мир\nярких событий",
+          "font": "Noto Sans",
+          "fontSize": 138,
+          "weight": 800,
+          "lh": 1.12,
+          "maxLines": 3,
+          "align": "center",
+          "x": 1145,
+          "y": 180,
+          "width": 950,
+          "height": 480
+        }
+      ]
+    },
+    {
+      "count": 6,
+      "canvas": {
+        "width": 6480,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 2,
+          "x": 1080,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 3,
+          "x": 2160,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 4,
+          "x": 3240,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 5,
+          "x": 4320,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 6,
+          "x": 5400,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        }
+      ],
+      "omitted": [],
+      "phones": [
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 150,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              95,
+              355
+            ],
+            [
+              705,
+              220
+            ],
+            [
+              1010,
+              1640
+            ],
+            [
+              380,
+              1810
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 2310,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              2315,
+              190
+            ],
+            [
+              3085,
+              190
+            ],
+            [
+              3085,
+              1730
+            ],
+            [
+              2315,
+              1730
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 3390,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              3370,
+              165
+            ],
+            [
+              4070,
+              95
+            ],
+            [
+              4090,
+              1780
+            ],
+            [
+              3365,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 4470,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              4450,
+              165
+            ],
+            [
+              5150,
+              95
+            ],
+            [
+              5170,
+              1780
+            ],
+            [
+              4445,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 5550,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              5530,
+              165
+            ],
+            [
+              6230,
+              95
+            ],
+            [
+              6250,
+              1780
+            ],
+            [
+              5525,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        }
+      ],
+      "texts": [
+        {
+          "kind": "headline",
+          "value": "Откройте мир\nярких событий",
+          "font": "Noto Sans",
+          "fontSize": 138,
+          "weight": 800,
+          "lh": 1.12,
+          "maxLines": 3,
+          "align": "center",
+          "x": 1145,
+          "y": 180,
+          "width": 950,
+          "height": 480
+        }
+      ]
+    },
+    {
+      "count": 7,
+      "canvas": {
+        "width": 7560,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 2,
+          "x": 1080,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 3,
+          "x": 2160,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 4,
+          "x": 3240,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 5,
+          "x": 4320,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 6,
+          "x": 5400,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 7,
+          "x": 6480,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        }
+      ],
+      "omitted": [],
+      "phones": [
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 150,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              95,
+              355
+            ],
+            [
+              705,
+              220
+            ],
+            [
+              1010,
+              1640
+            ],
+            [
+              380,
+              1810
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 2310,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              2315,
+              190
+            ],
+            [
+              3085,
+              190
+            ],
+            [
+              3085,
+              1730
+            ],
+            [
+              2315,
+              1730
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 3390,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              3370,
+              165
+            ],
+            [
+              4070,
+              95
+            ],
+            [
+              4090,
+              1780
+            ],
+            [
+              3365,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 4470,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              4450,
+              165
+            ],
+            [
+              5150,
+              95
+            ],
+            [
+              5170,
+              1780
+            ],
+            [
+              4445,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 5550,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              5530,
+              165
+            ],
+            [
+              6230,
+              95
+            ],
+            [
+              6250,
+              1780
+            ],
+            [
+              5525,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 6630,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              6610,
+              165
+            ],
+            [
+              7310,
+              95
+            ],
+            [
+              7330,
+              1780
+            ],
+            [
+              6605,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        }
+      ],
+      "texts": [
+        {
+          "kind": "headline",
+          "value": "Откройте мир\nярких событий",
+          "font": "Noto Sans",
+          "fontSize": 138,
+          "weight": 800,
+          "lh": 1.12,
+          "maxLines": 3,
+          "align": "center",
+          "x": 1145,
+          "y": 180,
+          "width": 950,
+          "height": 480
+        }
+      ]
+    },
+    {
+      "count": 8,
+      "canvas": {
+        "width": 8640,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 2,
+          "x": 1080,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 3,
+          "x": 2160,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 4,
+          "x": 3240,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 5,
+          "x": 4320,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 6,
+          "x": 5400,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 7,
+          "x": 6480,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 8,
+          "x": 7560,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        }
+      ],
+      "omitted": [],
+      "phones": [
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 150,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              95,
+              355
+            ],
+            [
+              705,
+              220
+            ],
+            [
+              1010,
+              1640
+            ],
+            [
+              380,
+              1810
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 2310,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              2315,
+              190
+            ],
+            [
+              3085,
+              190
+            ],
+            [
+              3085,
+              1730
+            ],
+            [
+              2315,
+              1730
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 3390,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              3370,
+              165
+            ],
+            [
+              4070,
+              95
+            ],
+            [
+              4090,
+              1780
+            ],
+            [
+              3365,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 4470,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              4450,
+              165
+            ],
+            [
+              5150,
+              95
+            ],
+            [
+              5170,
+              1780
+            ],
+            [
+              4445,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 5550,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              5530,
+              165
+            ],
+            [
+              6230,
+              95
+            ],
+            [
+              6250,
+              1780
+            ],
+            [
+              5525,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 6630,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              6610,
+              165
+            ],
+            [
+              7310,
+              95
+            ],
+            [
+              7330,
+              1780
+            ],
+            [
+              6605,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 7710,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              7690,
+              165
+            ],
+            [
+              8390,
+              95
+            ],
+            [
+              8410,
+              1780
+            ],
+            [
+              7685,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        }
+      ],
+      "texts": [
+        {
+          "kind": "headline",
+          "value": "Откройте мир\nярких событий",
+          "font": "Noto Sans",
+          "fontSize": 138,
+          "weight": 800,
+          "lh": 1.12,
+          "maxLines": 3,
+          "align": "center",
+          "x": 1145,
+          "y": 180,
+          "width": 950,
+          "height": 480
+        }
+      ]
+    },
+    {
+      "count": 9,
+      "canvas": {
+        "width": 9720,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 2,
+          "x": 1080,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 3,
+          "x": 2160,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 4,
+          "x": 3240,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 5,
+          "x": 4320,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 6,
+          "x": 5400,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 7,
+          "x": 6480,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 8,
+          "x": 7560,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 9,
+          "x": 8640,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        }
+      ],
+      "omitted": [],
+      "phones": [
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 150,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              95,
+              355
+            ],
+            [
+              705,
+              220
+            ],
+            [
+              1010,
+              1640
+            ],
+            [
+              380,
+              1810
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 2310,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              2315,
+              190
+            ],
+            [
+              3085,
+              190
+            ],
+            [
+              3085,
+              1730
+            ],
+            [
+              2315,
+              1730
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 3390,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              3370,
+              165
+            ],
+            [
+              4070,
+              95
+            ],
+            [
+              4090,
+              1780
+            ],
+            [
+              3365,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 4470,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              4450,
+              165
+            ],
+            [
+              5150,
+              95
+            ],
+            [
+              5170,
+              1780
+            ],
+            [
+              4445,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 5550,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              5530,
+              165
+            ],
+            [
+              6230,
+              95
+            ],
+            [
+              6250,
+              1780
+            ],
+            [
+              5525,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 6630,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              6610,
+              165
+            ],
+            [
+              7310,
+              95
+            ],
+            [
+              7330,
+              1780
+            ],
+            [
+              6605,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 7710,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              7690,
+              165
+            ],
+            [
+              8390,
+              95
+            ],
+            [
+              8410,
+              1780
+            ],
+            [
+              7685,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 8790,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              8770,
+              165
+            ],
+            [
+              9470,
+              95
+            ],
+            [
+              9490,
+              1780
+            ],
+            [
+              8765,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        }
+      ],
+      "texts": [
+        {
+          "kind": "headline",
+          "value": "Откройте мир\nярких событий",
+          "font": "Noto Sans",
+          "fontSize": 138,
+          "weight": 800,
+          "lh": 1.12,
+          "maxLines": 3,
+          "align": "center",
+          "x": 1145,
+          "y": 180,
+          "width": 950,
+          "height": 480
+        }
+      ]
+    },
+    {
+      "count": 10,
+      "canvas": {
+        "width": 10800,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 2,
+          "x": 1080,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 3,
+          "x": 2160,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 4,
+          "x": 3240,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 5,
+          "x": 4320,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 6,
+          "x": 5400,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 7,
+          "x": 6480,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 8,
+          "x": 7560,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 9,
+          "x": 8640,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        },
+        {
+          "frame": 10,
+          "x": 9720,
+          "y": 0,
+          "width": 1080,
+          "height": 1920
+        }
+      ],
+      "omitted": [],
+      "phones": [
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 150,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              95,
+              355
+            ],
+            [
+              705,
+              220
+            ],
+            [
+              1010,
+              1640
+            ],
+            [
+              380,
+              1810
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 2310,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              2315,
+              190
+            ],
+            [
+              3085,
+              190
+            ],
+            [
+              3085,
+              1730
+            ],
+            [
+              2315,
+              1730
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 3390,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              3370,
+              165
+            ],
+            [
+              4070,
+              95
+            ],
+            [
+              4090,
+              1780
+            ],
+            [
+              3365,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 4470,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              4450,
+              165
+            ],
+            [
+              5150,
+              95
+            ],
+            [
+              5170,
+              1780
+            ],
+            [
+              4445,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 5550,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              5530,
+              165
+            ],
+            [
+              6230,
+              95
+            ],
+            [
+              6250,
+              1780
+            ],
+            [
+              5525,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 6630,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              6610,
+              165
+            ],
+            [
+              7310,
+              95
+            ],
+            [
+              7330,
+              1780
+            ],
+            [
+              6605,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 7710,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              7690,
+              165
+            ],
+            [
+              8390,
+              95
+            ],
+            [
+              8410,
+              1780
+            ],
+            [
+              7685,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 8790,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              8770,
+              165
+            ],
+            [
+              9470,
+              95
+            ],
+            [
+              9490,
+              1780
+            ],
+            [
+              8765,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 9870,
+          "y": 180,
+          "width": 770,
+          "height": 1540,
+          "rotationDegrees": 0,
+          "displayQuad": [
+            [
+              9850,
+              165
+            ],
+            [
+              10550,
+              95
+            ],
+            [
+              10570,
+              1780
+            ],
+            [
+              9845,
+              1820
+            ]
+          ],
+          "screenInset": 16,
+          "cornerRadius": 90
+        }
+      ],
+      "texts": [
+        {
+          "kind": "headline",
+          "value": "Откройте мир\nярких событий",
+          "font": "Noto Sans",
+          "fontSize": 138,
+          "weight": 800,
+          "lh": 1.12,
+          "maxLines": 3,
+          "align": "center",
+          "x": 1145,
+          "y": 180,
+          "width": 950,
+          "height": 480
+        }
+      ]
+    }
+  ]
+}

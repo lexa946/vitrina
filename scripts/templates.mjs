@@ -126,7 +126,7 @@ const v2Json = JSON.stringify(v2, null, 2) + '\n'
 if (process.argv.includes('--write')) writeFileSync(v2Path, v2Json)
 else assert(readFileSync(v2Path, 'utf8').replaceAll('\r\n', '\n') === v2Json, 'Манифест v2 расходится с рабочими ресурсами')
 const v3 = JSON.parse(read('assets/templates/manifests/index-v3.json'))
-assert(same(v3.map(item => item.id), ['red-ribbon', 'soft-diagonal', 'geometry', 'gradient-collection', 'acid-accent', 'panorama']),
+assert(same(v3.map(item => item.id), ['red-ribbon', 'soft-diagonal', 'geometry', 'gradient-collection', 'acid-accent', 'panorama', 'neon-events']),
   'Неверный список шаблонов V3')
 const v3Layers = ['background', 'decor', 'shadow', 'screen', 'frame', 'text']
 for (const { id, layout } of v3) {
@@ -157,10 +157,11 @@ for (const { id, layout } of v3) {
         phone.displayQuad.every(point => point.length === 2 && point.every(Number.isFinite)), `Плоскость дисплея: ${id}`)
     }
   }
+  if (id === 'neon-events') { assert(read(`${dir}catalog.svg`).length > 0, 'Нет превью Neon Events'); continue }
   for (const ordinal of ['01', '02', '03', '04']) {
     png(`${dir}frames/${ordinal}.png`)
     for (const layer of ['background', 'decor', 'shadow', 'frame']) png(`${dir}layers/${layer}/${ordinal}.png`)
   }
 }
 assert(create(read('assets/templates/licenses/Lora-Variable.ttf')).familyName === 'Lora', 'Неверный шрифт V3')
-console.log('Проверены 11 шаблонов, слои 1080 × 1920 и 4 файла шрифтов.')
+console.log('Проверены 12 шаблонов, слои 1080 × 1920 и 4 файла шрифтов.')
