@@ -66,7 +66,13 @@ services:
       - "127.0.0.1:${VITRINA_DEV_PORT:-5173}:5173"
     environment:
       CHOKIDAR_USEPOLLING: "true"
+      VITE_CABINET_TEST: "1"
+      VITE_CABINET_ORIGIN: "${VITRINA_ORIGIN:-https://vitrina.pozhar.keenetic.pro}"
+      CABINET_PROXY_TARGET: http://cabinet-api:5181
       VITE_EDITOR_V2_WRITE: "${VITRINA_EDITOR_V2_WRITE:-1}"
+    depends_on:
+      cabinet-api:
+        condition: service_healthy
     volumes:
       - ./src:/app/src:ro
       - ./assets:/app/assets:ro
@@ -75,7 +81,7 @@ services:
       - ./tsconfig.json:/app/tsconfig.json:ro
       - ./vite.config.ts:/app/vite.config.ts:ro
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/').then(res => { if (!res.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/api/v1/session').then(async res => { if (!res.ok || !(await res.json()).testMode) process.exit(1) }).catch(() => process.exit(1))"]
       interval: 5s
       timeout: 3s
       retries: 3
