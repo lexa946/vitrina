@@ -1937,7 +1937,8 @@
                       "geometry",
                       "gradient-collection",
                       "acid-accent",
-                      "panorama"
+                      "panorama",
+                      "neon-events"
                     ]
                   },
                   "version": {
@@ -2132,7 +2133,8 @@
                       "geometry",
                       "gradient-collection",
                       "acid-accent",
-                      "panorama"
+                      "panorama",
+                      "neon-events"
                     ]
                   },
                   "version": {
@@ -2301,7 +2303,8 @@
                         "geometry",
                         "gradient-collection",
                         "acid-accent",
-                        "panorama"
+                        "panorama",
+                        "neon-events"
                       ]
                     },
                     "additionalProperties": {
@@ -2626,7 +2629,8 @@
                   "geometry",
                   "gradient-collection",
                   "acid-accent",
-                  "panorama"
+                  "panorama",
+                  "neon-events"
                 ]
               },
               "version": {
@@ -3083,7 +3087,8 @@
                         "geometry",
                         "gradient-collection",
                         "acid-accent",
-                        "panorama"
+                        "panorama",
+                        "neon-events"
                       ]
                     },
                     "version": {

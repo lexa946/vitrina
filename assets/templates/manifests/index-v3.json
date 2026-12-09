@@ -37,7 +37,7 @@
   },
   {
     "id": "neon-events",
-    "title": "Neon Events",
+    "title": "Неоновое свечение",
     "layout": "../neon-events/layout.json",
     "preview": "../neon-events/catalog.svg"
   }
