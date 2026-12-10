@@ -1,0 +1,2405 @@
+{
+  "layerOrder": [
+    "background",
+    "decor",
+    "shadow",
+    "screen",
+    "frame",
+    "text"
+  ],
+  "palettes": {
+    "roles": [
+      "backgroundStart",
+      "backgroundEnd",
+      "heading",
+      "subtitle",
+      "accent"
+    ],
+    "primary": [
+      "#111426",
+      "#27204E",
+      "#F5F2FF",
+      "#D9CFF3",
+      "#BC83FF"
+    ],
+    "alternative": [
+      "#0C2228",
+      "#144854",
+      "#F0FFFA",
+      "#CEF1E5",
+      "#5EDFC1"
+    ]
+  },
+  "models": [
+    {
+      "count": 3,
+      "canvas": {
+        "width": 3344,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 2,
+          "x": 1132,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Типографическая пауза"
+        },
+        {
+          "frame": 3,
+          "x": 2264,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        }
+      ],
+      "omitted": [
+        {
+          "between": [
+            1,
+            2
+          ],
+          "x": 1080,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            2,
+            3
+          ],
+          "x": 2212,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        }
+      ],
+      "phones": [
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 183,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": 0,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 1
+        },
+        {
+          "source": "../../punkt-screens/03-projects.png",
+          "x": 2447,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 3
+        }
+      ],
+      "texts": [
+        {
+          "kind": "headline",
+          "value": "От плана\nк результату",
+          "font": "Noto Sans",
+          "fontSize": 138,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 1224,
+          "y": 478,
+          "width": 896,
+          "height": 310,
+          "frame": 2
+        },
+        {
+          "kind": "subtitle",
+          "value": "Задачи, проекты и время — в одном месте.",
+          "font": "Noto Sans",
+          "fontSize": 56,
+          "weight": 600,
+          "lh": 1.2,
+          "maxLines": 2,
+          "align": "left",
+          "x": 1224,
+          "y": 886,
+          "width": 896,
+          "height": 160,
+          "frame": 2
+        },
+        {
+          "kind": "headline",
+          "value": "Соберите\nсвой день",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 92,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 1
+        },
+        {
+          "kind": "headline",
+          "value": "Всё по\nплану",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 2356,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 3
+        }
+      ]
+    },
+    {
+      "count": 4,
+      "canvas": {
+        "width": 4476,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 2,
+          "x": 1132,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Типографическая пауза"
+        },
+        {
+          "frame": 3,
+          "x": 2264,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 4,
+          "x": 3396,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        }
+      ],
+      "omitted": [
+        {
+          "between": [
+            1,
+            2
+          ],
+          "x": 1080,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            2,
+            3
+          ],
+          "x": 2212,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            3,
+            4
+          ],
+          "x": 3344,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        }
+      ],
+      "phones": [
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 183,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": 0,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 1
+        },
+        {
+          "source": "../../punkt-screens/03-projects.png",
+          "x": 2447,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 3
+        },
+        {
+          "source": "../../punkt-screens/04-focus.png",
+          "x": 3579,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": 5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 4
+        }
+      ],
+      "texts": [
+        {
+          "kind": "headline",
+          "value": "От плана\nк результату",
+          "font": "Noto Sans",
+          "fontSize": 138,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 1224,
+          "y": 478,
+          "width": 896,
+          "height": 310,
+          "frame": 2
+        },
+        {
+          "kind": "subtitle",
+          "value": "Задачи, проекты и время — в одном месте.",
+          "font": "Noto Sans",
+          "fontSize": 56,
+          "weight": 600,
+          "lh": 1.2,
+          "maxLines": 2,
+          "align": "left",
+          "x": 1224,
+          "y": 886,
+          "width": 896,
+          "height": 160,
+          "frame": 2
+        },
+        {
+          "kind": "headline",
+          "value": "Соберите\nсвой день",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 92,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 1
+        },
+        {
+          "kind": "headline",
+          "value": "Всё по\nплану",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 2356,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 3
+        },
+        {
+          "kind": "headline",
+          "value": "Фокус без\nотвлечений",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 3488,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 4
+        }
+      ]
+    },
+    {
+      "count": 5,
+      "canvas": {
+        "width": 5608,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 2,
+          "x": 1132,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Типографическая пауза"
+        },
+        {
+          "frame": 3,
+          "x": 2264,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 4,
+          "x": 3396,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 5,
+          "x": 4528,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        }
+      ],
+      "omitted": [
+        {
+          "between": [
+            1,
+            2
+          ],
+          "x": 1080,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            2,
+            3
+          ],
+          "x": 2212,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            3,
+            4
+          ],
+          "x": 3344,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            4,
+            5
+          ],
+          "x": 4476,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        }
+      ],
+      "phones": [
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 183,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": 0,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 1
+        },
+        {
+          "source": "../../punkt-screens/03-projects.png",
+          "x": 2447,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 3
+        },
+        {
+          "source": "../../punkt-screens/04-focus.png",
+          "x": 3579,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": 5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 4
+        },
+        {
+          "source": "../../punkt-screens/05-progress.png",
+          "x": 4711,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 5
+        }
+      ],
+      "texts": [
+        {
+          "kind": "headline",
+          "value": "От плана\nк результату",
+          "font": "Noto Sans",
+          "fontSize": 138,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 1224,
+          "y": 478,
+          "width": 896,
+          "height": 310,
+          "frame": 2
+        },
+        {
+          "kind": "subtitle",
+          "value": "Задачи, проекты и время — в одном месте.",
+          "font": "Noto Sans",
+          "fontSize": 56,
+          "weight": 600,
+          "lh": 1.2,
+          "maxLines": 2,
+          "align": "left",
+          "x": 1224,
+          "y": 886,
+          "width": 896,
+          "height": 160,
+          "frame": 2
+        },
+        {
+          "kind": "headline",
+          "value": "Соберите\nсвой день",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 92,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 1
+        },
+        {
+          "kind": "headline",
+          "value": "Всё по\nплану",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 2356,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 3
+        },
+        {
+          "kind": "headline",
+          "value": "Фокус без\nотвлечений",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 3488,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 4
+        },
+        {
+          "kind": "headline",
+          "value": "Прогресс\nна виду",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 4620,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 5
+        }
+      ]
+    },
+    {
+      "count": 6,
+      "canvas": {
+        "width": 6740,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 2,
+          "x": 1132,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Типографическая пауза"
+        },
+        {
+          "frame": 3,
+          "x": 2264,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 4,
+          "x": 3396,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 5,
+          "x": 4528,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 6,
+          "x": 5660,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        }
+      ],
+      "omitted": [
+        {
+          "between": [
+            1,
+            2
+          ],
+          "x": 1080,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            2,
+            3
+          ],
+          "x": 2212,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            3,
+            4
+          ],
+          "x": 3344,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            4,
+            5
+          ],
+          "x": 4476,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            5,
+            6
+          ],
+          "x": 5608,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        }
+      ],
+      "phones": [
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 183,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": 0,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 1
+        },
+        {
+          "source": "../../punkt-screens/03-projects.png",
+          "x": 2447,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 3
+        },
+        {
+          "source": "../../punkt-screens/04-focus.png",
+          "x": 3579,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": 5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 4
+        },
+        {
+          "source": "../../punkt-screens/05-progress.png",
+          "x": 4711,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 5
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 5843,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 6
+        }
+      ],
+      "texts": [
+        {
+          "kind": "headline",
+          "value": "От плана\nк результату",
+          "font": "Noto Sans",
+          "fontSize": 138,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 1224,
+          "y": 478,
+          "width": 896,
+          "height": 310,
+          "frame": 2
+        },
+        {
+          "kind": "subtitle",
+          "value": "Задачи, проекты и время — в одном месте.",
+          "font": "Noto Sans",
+          "fontSize": 56,
+          "weight": 600,
+          "lh": 1.2,
+          "maxLines": 2,
+          "align": "left",
+          "x": 1224,
+          "y": 886,
+          "width": 896,
+          "height": 160,
+          "frame": 2
+        },
+        {
+          "kind": "headline",
+          "value": "Соберите\nсвой день",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 92,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 1
+        },
+        {
+          "kind": "headline",
+          "value": "Всё по\nплану",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 2356,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 3
+        },
+        {
+          "kind": "headline",
+          "value": "Фокус без\nотвлечений",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 3488,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 4
+        },
+        {
+          "kind": "headline",
+          "value": "Прогресс\nна виду",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 4620,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 5
+        },
+        {
+          "kind": "headline",
+          "value": "Соберите\nсвой день",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 5752,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 6
+        }
+      ]
+    },
+    {
+      "count": 7,
+      "canvas": {
+        "width": 7872,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 2,
+          "x": 1132,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Типографическая пауза"
+        },
+        {
+          "frame": 3,
+          "x": 2264,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 4,
+          "x": 3396,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 5,
+          "x": 4528,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 6,
+          "x": 5660,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 7,
+          "x": 6792,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        }
+      ],
+      "omitted": [
+        {
+          "between": [
+            1,
+            2
+          ],
+          "x": 1080,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            2,
+            3
+          ],
+          "x": 2212,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            3,
+            4
+          ],
+          "x": 3344,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            4,
+            5
+          ],
+          "x": 4476,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            5,
+            6
+          ],
+          "x": 5608,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            6,
+            7
+          ],
+          "x": 6740,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        }
+      ],
+      "phones": [
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 183,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": 0,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 1
+        },
+        {
+          "source": "../../punkt-screens/03-projects.png",
+          "x": 2447,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 3
+        },
+        {
+          "source": "../../punkt-screens/04-focus.png",
+          "x": 3579,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": 5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 4
+        },
+        {
+          "source": "../../punkt-screens/05-progress.png",
+          "x": 4711,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 5
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 5843,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 6
+        },
+        {
+          "source": "../../punkt-screens/02-calendar.png",
+          "x": 6975,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 7
+        }
+      ],
+      "texts": [
+        {
+          "kind": "headline",
+          "value": "От плана\nк результату",
+          "font": "Noto Sans",
+          "fontSize": 138,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 1224,
+          "y": 478,
+          "width": 896,
+          "height": 310,
+          "frame": 2
+        },
+        {
+          "kind": "subtitle",
+          "value": "Задачи, проекты и время — в одном месте.",
+          "font": "Noto Sans",
+          "fontSize": 56,
+          "weight": 600,
+          "lh": 1.2,
+          "maxLines": 2,
+          "align": "left",
+          "x": 1224,
+          "y": 886,
+          "width": 896,
+          "height": 160,
+          "frame": 2
+        },
+        {
+          "kind": "headline",
+          "value": "Соберите\nсвой день",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 92,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 1
+        },
+        {
+          "kind": "headline",
+          "value": "Всё по\nплану",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 2356,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 3
+        },
+        {
+          "kind": "headline",
+          "value": "Фокус без\nотвлечений",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 3488,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 4
+        },
+        {
+          "kind": "headline",
+          "value": "Прогресс\nна виду",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 4620,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 5
+        },
+        {
+          "kind": "headline",
+          "value": "Соберите\nсвой день",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 5752,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 6
+        },
+        {
+          "kind": "headline",
+          "value": "От плана\nк результату",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 6884,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 7
+        }
+      ]
+    },
+    {
+      "count": 8,
+      "canvas": {
+        "width": 9004,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 2,
+          "x": 1132,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Типографическая пауза"
+        },
+        {
+          "frame": 3,
+          "x": 2264,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 4,
+          "x": 3396,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 5,
+          "x": 4528,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 6,
+          "x": 5660,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 7,
+          "x": 6792,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 8,
+          "x": 7924,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        }
+      ],
+      "omitted": [
+        {
+          "between": [
+            1,
+            2
+          ],
+          "x": 1080,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            2,
+            3
+          ],
+          "x": 2212,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            3,
+            4
+          ],
+          "x": 3344,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            4,
+            5
+          ],
+          "x": 4476,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            5,
+            6
+          ],
+          "x": 5608,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            6,
+            7
+          ],
+          "x": 6740,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            7,
+            8
+          ],
+          "x": 7872,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        }
+      ],
+      "phones": [
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 183,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": 0,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 1
+        },
+        {
+          "source": "../../punkt-screens/03-projects.png",
+          "x": 2447,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 3
+        },
+        {
+          "source": "../../punkt-screens/04-focus.png",
+          "x": 3579,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": 5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 4
+        },
+        {
+          "source": "../../punkt-screens/05-progress.png",
+          "x": 4711,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 5
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 5843,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 6
+        },
+        {
+          "source": "../../punkt-screens/02-calendar.png",
+          "x": 6975,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 7
+        },
+        {
+          "source": "../../punkt-screens/03-projects.png",
+          "x": 8107,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 8
+        }
+      ],
+      "texts": [
+        {
+          "kind": "headline",
+          "value": "От плана\nк результату",
+          "font": "Noto Sans",
+          "fontSize": 138,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 1224,
+          "y": 478,
+          "width": 896,
+          "height": 310,
+          "frame": 2
+        },
+        {
+          "kind": "subtitle",
+          "value": "Задачи, проекты и время — в одном месте.",
+          "font": "Noto Sans",
+          "fontSize": 56,
+          "weight": 600,
+          "lh": 1.2,
+          "maxLines": 2,
+          "align": "left",
+          "x": 1224,
+          "y": 886,
+          "width": 896,
+          "height": 160,
+          "frame": 2
+        },
+        {
+          "kind": "headline",
+          "value": "Соберите\nсвой день",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 92,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 1
+        },
+        {
+          "kind": "headline",
+          "value": "Всё по\nплану",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 2356,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 3
+        },
+        {
+          "kind": "headline",
+          "value": "Фокус без\nотвлечений",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 3488,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 4
+        },
+        {
+          "kind": "headline",
+          "value": "Прогресс\nна виду",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 4620,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 5
+        },
+        {
+          "kind": "headline",
+          "value": "Соберите\nсвой день",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 5752,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 6
+        },
+        {
+          "kind": "headline",
+          "value": "От плана\nк результату",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 6884,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 7
+        },
+        {
+          "kind": "headline",
+          "value": "Всё по\nплану",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 8016,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 8
+        }
+      ]
+    },
+    {
+      "count": 9,
+      "canvas": {
+        "width": 10136,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 2,
+          "x": 1132,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Типографическая пауза"
+        },
+        {
+          "frame": 3,
+          "x": 2264,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 4,
+          "x": 3396,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 5,
+          "x": 4528,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 6,
+          "x": 5660,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 7,
+          "x": 6792,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 8,
+          "x": 7924,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 9,
+          "x": 9056,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        }
+      ],
+      "omitted": [
+        {
+          "between": [
+            1,
+            2
+          ],
+          "x": 1080,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            2,
+            3
+          ],
+          "x": 2212,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            3,
+            4
+          ],
+          "x": 3344,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            4,
+            5
+          ],
+          "x": 4476,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            5,
+            6
+          ],
+          "x": 5608,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            6,
+            7
+          ],
+          "x": 6740,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            7,
+            8
+          ],
+          "x": 7872,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            8,
+            9
+          ],
+          "x": 9004,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        }
+      ],
+      "phones": [
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 183,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": 0,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 1
+        },
+        {
+          "source": "../../punkt-screens/03-projects.png",
+          "x": 2447,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 3
+        },
+        {
+          "source": "../../punkt-screens/04-focus.png",
+          "x": 3579,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": 5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 4
+        },
+        {
+          "source": "../../punkt-screens/05-progress.png",
+          "x": 4711,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 5
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 5843,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 6
+        },
+        {
+          "source": "../../punkt-screens/02-calendar.png",
+          "x": 6975,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 7
+        },
+        {
+          "source": "../../punkt-screens/03-projects.png",
+          "x": 8107,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 8
+        },
+        {
+          "source": "../../punkt-screens/04-focus.png",
+          "x": 9239,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 9
+        }
+      ],
+      "texts": [
+        {
+          "kind": "headline",
+          "value": "От плана\nк результату",
+          "font": "Noto Sans",
+          "fontSize": 138,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 1224,
+          "y": 478,
+          "width": 896,
+          "height": 310,
+          "frame": 2
+        },
+        {
+          "kind": "subtitle",
+          "value": "Задачи, проекты и время — в одном месте.",
+          "font": "Noto Sans",
+          "fontSize": 56,
+          "weight": 600,
+          "lh": 1.2,
+          "maxLines": 2,
+          "align": "left",
+          "x": 1224,
+          "y": 886,
+          "width": 896,
+          "height": 160,
+          "frame": 2
+        },
+        {
+          "kind": "headline",
+          "value": "Соберите\nсвой день",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 92,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 1
+        },
+        {
+          "kind": "headline",
+          "value": "Всё по\nплану",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 2356,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 3
+        },
+        {
+          "kind": "headline",
+          "value": "Фокус без\nотвлечений",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 3488,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 4
+        },
+        {
+          "kind": "headline",
+          "value": "Прогресс\nна виду",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 4620,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 5
+        },
+        {
+          "kind": "headline",
+          "value": "Соберите\nсвой день",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 5752,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 6
+        },
+        {
+          "kind": "headline",
+          "value": "От плана\nк результату",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 6884,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 7
+        },
+        {
+          "kind": "headline",
+          "value": "Всё по\nплану",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 8016,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 8
+        },
+        {
+          "kind": "headline",
+          "value": "Фокус без\nотвлечений",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 9148,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 9
+        }
+      ]
+    },
+    {
+      "count": 10,
+      "canvas": {
+        "width": 11268,
+        "height": 1920,
+        "origin": "top-left"
+      },
+      "exports": [
+        {
+          "frame": 1,
+          "x": 0,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 2,
+          "x": 1132,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Типографическая пауза"
+        },
+        {
+          "frame": 3,
+          "x": 2264,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 4,
+          "x": 3396,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 5,
+          "x": 4528,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 6,
+          "x": 5660,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 7,
+          "x": 6792,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 8,
+          "x": 7924,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 9,
+          "x": 9056,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        },
+        {
+          "frame": 10,
+          "x": 10188,
+          "y": 0,
+          "width": 1080,
+          "height": 1920,
+          "role": "Скриншот приложения"
+        }
+      ],
+      "omitted": [
+        {
+          "between": [
+            1,
+            2
+          ],
+          "x": 1080,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            2,
+            3
+          ],
+          "x": 2212,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            3,
+            4
+          ],
+          "x": 3344,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            4,
+            5
+          ],
+          "x": 4476,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            5,
+            6
+          ],
+          "x": 5608,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            6,
+            7
+          ],
+          "x": 6740,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            7,
+            8
+          ],
+          "x": 7872,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            8,
+            9
+          ],
+          "x": 9004,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        },
+        {
+          "between": [
+            9,
+            10
+          ],
+          "x": 10136,
+          "y": 0,
+          "width": 52,
+          "height": 1920
+        }
+      ],
+      "phones": [
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 183,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": 0,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 1
+        },
+        {
+          "source": "../../punkt-screens/03-projects.png",
+          "x": 2447,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 3
+        },
+        {
+          "source": "../../punkt-screens/04-focus.png",
+          "x": 3579,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": 5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 4
+        },
+        {
+          "source": "../../punkt-screens/05-progress.png",
+          "x": 4711,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 5
+        },
+        {
+          "source": "../../punkt-screens/01-today.png",
+          "x": 5843,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 6
+        },
+        {
+          "source": "../../punkt-screens/02-calendar.png",
+          "x": 6975,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 7
+        },
+        {
+          "source": "../../punkt-screens/03-projects.png",
+          "x": 8107,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 8
+        },
+        {
+          "source": "../../punkt-screens/04-focus.png",
+          "x": 9239,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 9
+        },
+        {
+          "source": "../../punkt-screens/05-progress.png",
+          "x": 10371,
+          "y": 523,
+          "width": 714,
+          "height": 1268,
+          "rotationDegrees": -5,
+          "screenInset": 17,
+          "cornerRadius": 82,
+          "frame": 10
+        }
+      ],
+      "texts": [
+        {
+          "kind": "headline",
+          "value": "От плана\nк результату",
+          "font": "Noto Sans",
+          "fontSize": 138,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 1224,
+          "y": 478,
+          "width": 896,
+          "height": 310,
+          "frame": 2
+        },
+        {
+          "kind": "subtitle",
+          "value": "Задачи, проекты и время — в одном месте.",
+          "font": "Noto Sans",
+          "fontSize": 56,
+          "weight": 600,
+          "lh": 1.2,
+          "maxLines": 2,
+          "align": "left",
+          "x": 1224,
+          "y": 886,
+          "width": 896,
+          "height": 160,
+          "frame": 2
+        },
+        {
+          "kind": "headline",
+          "value": "Соберите\nсвой день",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 92,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 1
+        },
+        {
+          "kind": "headline",
+          "value": "Всё по\nплану",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 2356,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 3
+        },
+        {
+          "kind": "headline",
+          "value": "Фокус без\nотвлечений",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 3488,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 4
+        },
+        {
+          "kind": "headline",
+          "value": "Прогресс\nна виду",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 4620,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 5
+        },
+        {
+          "kind": "headline",
+          "value": "Соберите\nсвой день",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 5752,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 6
+        },
+        {
+          "kind": "headline",
+          "value": "От плана\nк результату",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 6884,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 7
+        },
+        {
+          "kind": "headline",
+          "value": "Всё по\nплану",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 8016,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 8
+        },
+        {
+          "kind": "headline",
+          "value": "Фокус без\nотвлечений",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 9148,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 9
+        },
+        {
+          "kind": "headline",
+          "value": "Прогресс\nна виду",
+          "font": "Noto Sans",
+          "fontSize": 112,
+          "weight": 800,
+          "lh": 1.04,
+          "maxLines": 2,
+          "align": "left",
+          "x": 10280,
+          "y": 132,
+          "width": 896,
+          "height": 310,
+          "frame": 10
+        }
+      ]
+    }
+  ],
+  "id": "neon-events",
+  "title": "Неоновое свечение"
+}

@@ -34,5 +34,11 @@
     "title": "Панорама экранов",
     "layout": "../panorama/layout.json",
     "preview": "../../../design/26-template-screen-panorama.png"
+  },
+  {
+    "id": "neon-events",
+    "title": "Неоновое свечение",
+    "layout": "../neon-events/layout.json",
+    "preview": "../neon-events/catalog.png"
   }
 ]

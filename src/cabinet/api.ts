@@ -87,7 +87,7 @@ export const errorText = (error: unknown) => {
     case 'NotFound': return 'Проект или файл недоступен.'
     case 'QuotaExceeded':
     case 'UploadQuotaExceeded': return 'Достигнут лимит места или количества проектов.'
-    case 'InvalidProject': return 'Проверьте название и длину полей. Допустимо до 120 символов в названии проекта, до 80 в имени приложения и до 500 в заголовке и подписи.'
+    case 'InvalidProject': return 'Сервер отклонил данные проекта. Проверьте доступность шаблона и длину полей: до 120 символов в названии проекта, до 80 в имени приложения и до 500 в заголовке и подписи.'
     case 'ClientUpgradeRequired': return 'Обновите вкладку, чтобы открыть или сохранить эту версию проекта.'
     case 'InvalidFit': return 'Проверьте границы обрезки и положение скриншота.'
     case 'EditorWriteDisabled': return 'Запись новых настроек временно отключена.'

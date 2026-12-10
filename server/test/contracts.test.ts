@@ -100,3 +100,13 @@ test('libvips checks actual pixels and server preserves oriented sizes for EXIF 
   assert.equal(result.height, 320)
   await assert.rejects(decode(png, 'thumbnail'), { message: 'InvalidImage' })
 })
+
+test('Neon Events accepts project creation and V3 snapshots', () => {
+  const template = { id: 'neon-events', version: 1 }
+  const projectName = 'Новый проект'
+  assert.deepEqual(createProjectBody.parse({ projectName, template }), { projectName, template })
+  const project = { schemaVersion: 2, projectName, template,
+    series: { appName: '', gradientOverride: null, exportFormat: 'png', v3: { count: 4 } },
+    frames: [], thumbnailAssetId: null }
+  assert.deepEqual(parseSnapshot(project), project)
+})
