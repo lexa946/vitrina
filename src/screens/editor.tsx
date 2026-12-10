@@ -1,6 +1,7 @@
 import { SourceRow } from '../editor/source-row'
+import { FitDialog } from '../editor/editor-dialogs'
 import { frameRenderKey } from '../rendering/frame-render-key'
-import { LegacySettings } from '../editor/legacy-settings'
+import { FrameSeriesSettings } from '../editor/frame-series-settings'
 import { frameTextFields, overflowFor } from '../editor/frame-text-fields'
 import type { RenderTarget } from '../rendering/render'
 import type { RenderWarning } from '../rendering/render-warning'
@@ -12,27 +13,38 @@ import * as session from '../editor/editor-session'
 import { maxFrames, paletteOverrides, type Frame, type Project, type Source } from '../model'
 import { outputFrames } from '../templates/output-frames'
 import { renderWarningMessage } from '../rendering/render-warning'
-import { isV3Template } from '../templates/template-registry'
-import { resolveV3 } from '../templates/v3-layout'
-import { FileName, V3SettingsPanel } from '../editor/v3-settings'
+import { hasSourceAssignments } from '../templates/template-registry'
+import { assignSlot, resolveV3, slotNumbers } from '../templates/v3-layout'
+import { FileName, CompositionSettingsPanel } from '../editor/composition-settings'
 import { FramePicture, SourcePicture } from '../rendering/pictures'
 import { editorV2Write, templateFor, two } from '../templates/templates'
 import { useSorting, type FrameControls } from '../editor/frame-controls'
 
-export function Editor({ project, sources, frame, selected, select, importing, prototype, choose, chooseSlot, move, undo, redo, projectName, onRename, onUpload, onTexts, mobile, status, requestSlot, children }: FrameControls & {
+export function Editor({ project, sources, frame, selected, select, importing, prototype, choose, move, undo, redo, projectName, onRename, onUpload, onTexts, mobile, status, requestSlot, children }: FrameControls & {
   project: Project; sources: ReadonlyMap<string, Source>; frame?: Frame; selected: string; select: (id: string) => void
   importing: boolean; prototype: boolean; undo: boolean; redo: boolean; projectName?: string; onUpload?: () => void;
   onRename?: () => void; onTexts: () => void; children: ReactNode; mobile: boolean; status?: ReactNode
-  requestSlot?: string; chooseSlot: (frame?: string, slot?: string) => void
+  requestSlot?: string
 }) {
   const count = project.frames.length
   const id = project.template.id
-  const v3 = isV3Template(id) ? id : undefined
+  const v3 = hasSourceAssignments(id) ? id : undefined
   const outputs = outputFrames(project, sources)
   const selectedOutput = v3 ? Math.max(0, outputs.findIndex(target => target.frame.id === selected)) : -1
   const activeOutput = v3 ? outputs[selectedOutput] : outputs.find(target => target.frame === frame)
   const [tab, setTab] = useState<'frames' | 'settings'>(requestSlot === undefined ? 'frames' : 'settings')
+  const [sourceTab, setSourceTab] = useState<'sources' | 'assignments'>(requestSlot ? 'assignments' : 'sources')
   const slots = v3 ? resolveV3(project, v3).slots : []
+  const [editing, setEditing] = useState<string>()
+  const editedFrame = project.frames.find(item => item.id === editing)
+  const editedSource = editedFrame && sources.get(editedFrame.sourceId)
+  const editedSlot = slots.find(slot => slot.frame?.id === editing)
+  useEffect(() => {
+    if (requestSlot) { setTab('frames'); setSourceTab('assignments') }
+  }, [requestSlot])
+  useEffect(() => {
+    if (requestSlot) document.querySelector<HTMLElement>(`[data-slot="${requestSlot}"]`)?.focus()
+  }, [requestSlot, tab])
   const mobileFrame = mobile && activeOutput ? slots.find(slot => slot.tiles.includes(activeOutput.index + 1))?.frame : undefined
   const mobileSource = activeOutput?.source ?? (mobileFrame && sources.get(mobileFrame.sourceId))
   const index = frame ? project.frames.indexOf(frame) : -1
@@ -62,19 +74,39 @@ export function Editor({ project, sources, frame, selected, select, importing, p
     return () => window.removeEventListener('keydown', onKey)
   }, [prototype, comparison])
   return <main className={`editor ${onUpload ? 'cabinet-editor' : ''}`}>
-    <aside className="sources-panel">
-      <h2>Исходники</h2><p className="caption">{onUpload ? `Загружено скриншотов: ${count}` : `Загружено · ${count} из 10`}</p>
+    <aside className="sources-panel" hidden={mobile && tab === 'settings'}>
+      <div className="source-panel-tabs" role="tablist" aria-label="Исходники и назначения">
+        <button type="button" role="tab" aria-selected={sourceTab === 'sources'} onClick={() => setSourceTab('sources')}>Исходники</button>
+        <button type="button" role="tab" aria-selected={sourceTab === 'assignments'} onClick={() => setSourceTab('assignments')}>Назначения</button>
+      </div>
+      {sourceTab === 'sources' && <><p className="caption">{onUpload ? `Загружено скриншотов: ${count}` : `Загружено · ${count} из 10`}</p>
       <div className="source-list">
         {project.frames.map((item, position) => {
           const source = sources.get(item.sourceId)
           const positions = slots.find(slot => slot.frame?.id === item.id)?.tiles
-          return source && <SourceRow key={item.id + ':' + source.id} source={source} v3={Boolean(v3)} cabinet={Boolean(onUpload)}
+          return source && <SourceRow key={item.id + ':' + source.id} source={source} frameId={item.id}
             chosen={v3 ? Boolean(positions?.includes(selectedOutput + 1)) : frame?.id === item.id}
-            position={v3 ? positions?.map(two).join('–') ?? 'Вне серии' : two(position + 1)}
+            position={v3 ? positions?.length ? `${positions.length > 1 ? 'Кадры' : 'Кадр'} ${positions.map(two).join('–')}` : 'Вне серии' : `Кадр ${two(position + 1)}`}
+            edit={() => setEditing(item.id)}
             select={() => { if (!v3) select(item.id); else if (positions?.length) select(`output-${positions[0]}`) }} />
         })}
       </div>
-      {!prototype && <button className="add-source" disabled={importing || count >= maxFrames} onClick={() => choose()}>{importing ? 'Проверяем файлы…' : '＋ Добавить файл'}</button>}
+      {!prototype && <button className="add-source" disabled={importing || count >= maxFrames} onClick={() => choose()}>{importing ? 'Проверяем файлы…' : '＋ Добавить файл'}</button>}</>}
+      {v3 && sourceTab === 'assignments' && <div className="source-assignments">{slots.map(slot => <label key={slot.key}>
+        {slot.tiles.length > 1 ? 'Кадры' : 'Кадр'} {slotNumbers(slot)}
+        <select data-slot={slot.key} value={slot.frame?.id ?? ''} disabled={importing} onChange={event =>
+          void session.command({ type: 'v3', value: { count: outputs.length, ...project.series.v3,
+            slots: assignSlot(project, v3, slot.key, event.target.value) } })}>
+          <option value="" disabled>Назначить исходник</option>
+          {project.frames.map(item => <option key={item.id} value={item.id}>{sources.get(item.sourceId)?.name}</option>)}
+        </select></label>)}</div>}
+      {!v3 && sourceTab === 'assignments' && <div className="source-assignments">{project.frames.map((item, position) => <label key={item.id}>
+        Кадр {two(position + 1)}
+        <select value={item.id} disabled={importing} onChange={event => move(event.target.value, position)}>
+          {project.frames.map(candidate => <option key={candidate.id} value={candidate.id}>{sources.get(candidate.sourceId)?.name}</option>)}
+        </select></label>)}</div>}
+      {v3 && sourceTab === 'assignments' && activeOutput && !slots.some(slot => slot.tiles.includes(activeOutput.index + 1)) &&
+        <p className="caption">Для этого кадра исходник не требуется.</p>}
       {onUpload && <button className="plain cabinet-upload-link" onClick={onUpload}>К загрузке</button>}
     </aside>
     <section className="workspace">
@@ -136,9 +168,9 @@ export function Editor({ project, sources, frame, selected, select, importing, p
     <aside className="settings-panel" hidden={mobile && tab === 'frames'}>
       <h2>Настройки</h2><p className="caption">{templateFor(project.template.id).name}</p>
       <div className="v3-settings">
-        {v3 && activeOutput ? <V3SettingsPanel key={v3} id={v3} target={activeOutput} sources={sources} importing={importing}
-          choose={chooseSlot} requestSlot={requestSlot} warnings={frameWarnings} /> :
-          <LegacySettings key={id} project={project} target={activeOutput} importing={importing}
+        {v3 && activeOutput ? <CompositionSettingsPanel key={v3} id={v3} target={activeOutput} importing={importing}
+          warnings={frameWarnings} /> :
+          <FrameSeriesSettings key={id} project={project} target={activeOutput} importing={importing}
             prototype={prototype} choose={choose} move={move} warnings={frameWarnings} />}
       </div>
       {frameWarnings.filter(warning => !activeOutput || !frameTextFields(activeOutput).some(field => overflowFor([warning], field)))
@@ -154,6 +186,17 @@ export function Editor({ project, sources, frame, selected, select, importing, p
         if (latest && latest !== comparison) { setComparison(latest); return }
         setComparison(undefined)
         void session.command({ type: 'template', id, base: comparison })
+      }} />}
+    {editedFrame && editedSource && <FitDialog key={editedFrame.id + editedSource.id} project={project}
+      frame={editedFrame} source={editedSource}
+      v3={v3 && slots.length ? { index: (editedSlot?.tiles[0] ?? 1) - 1, phone: (editedSlot ?? slots[0]).phone,
+        sources, tiles: editedSlot?.tiles, outside: !editedSlot } : undefined}
+      close={() => { setEditing(undefined); requestAnimationFrame(() =>
+        document.querySelector<HTMLElement>(`[data-edit-frame="${editedFrame.id}"]`)?.focus()) }} confirm={(value, replacement) => {
+        setEditing(undefined)
+        requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-edit-frame="${editedFrame.id}"]`)?.focus())
+        void session.command(replacement ? { type: 'replaceFit', id: editedFrame.id, source: replacement,
+          template: id, value } : { type: 'fit', id: editedFrame.id, source: editedSource, template: id, value })
       }} />}
   </main>
 }

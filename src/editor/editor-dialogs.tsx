@@ -6,6 +6,8 @@ import { renderWarningMessage } from '../rendering/render-warning'
 import { isV3Template, templateKey } from '../templates/template-registry'
 import { compose, contain, selectableTemplates, templateFor, two } from '../templates/templates'
 import { sourceSlots, type Phone } from '../templates/v3-layout'
+import { work } from '../rendering/worker-client'
+import * as session from './editor-session'
 
 export function EditorDialog({ title, className, close, children }: {
   title: string; className: string; close: () => void; children: ReactNode
@@ -69,11 +71,17 @@ function AssignmentSummary({ project, id, sources }: {
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
-export function FitDialog({ project, frame, source, close, confirm, v3 }: {
+export function FitDialog({ project, frame, source: original, close, confirm, v3 }: {
   project: Project; frame: Frame; source: Source; close: () => void
-  confirm: (value: { rect: Rect; placement: Placement } | null) => void
-  v3?: { index: number; phone: Phone; sources: ReadonlyMap<string, Source>; tiles?: number[] }
+  confirm: (value: { rect: Rect; placement: Placement } | null, replacement?: Source) => void
+  v3?: { index: number; phone: Phone; sources: ReadonlyMap<string, Source>; tiles?: number[]; outside?: boolean }
 }) {
+  const [replacement, setReplacement] = useState<Source>()
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const request = useRef<AbortController | null>(null)
+  useEffect(() => () => request.current?.abort(), [])
+  const source = replacement ?? original
   const active = frame.fit?.placements?.[templateKey(project.template.id)]
   const [rect, setRect] = useState<Rect>(frame.fit?.rect ?? fullRect)
   const [placement, setPlacement] = useState(active ?? defaultPlacement)
@@ -82,7 +90,9 @@ export function FitDialog({ project, frame, source, close, confirm, v3 }: {
   const pan = useRef<{ id: number; x: number; y: number; placement: Placement } | null>(null)
   const valid = validFitRect(rect, source)
   const command = { type: 'fit' as const, id: frame.id, source, template: project.template.id, value: reset ? null : { rect, placement } }
-  const candidate = valid ? apply(project, command) : project
+  const candidate = valid ? apply(project, replacement ? {
+    type: 'replaceFit', id: frame.id, source, template: project.template.id, value: command.value,
+  } : command) : project
   const index = project.frames.indexOf(frame)
   const nextFrame = candidate.frames[index]
   const dimensions = v3 && { x: 0, y: 0, width: v3.phone.width / 4, height: v3.phone.height / 4 }
@@ -90,19 +100,45 @@ export function FitDialog({ project, frame, source, close, confirm, v3 }: {
     box: dimensions, image: contain(dimensions, source.width * rect.width, source.height * rect.height),
     rotation: { degrees: v3.phone.rotationDegrees }, detailOutside: false,
   } : compose(candidate.template, nextFrame, source, candidate.series, index, candidate.frames.length)
-  const target = v3 ? outputFrames(candidate, v3.sources)[v3.index] : { project: candidate, frame: nextFrame, source, index }
+  const previewSources = replacement && v3 ? new Map(v3.sources).set(replacement.id, replacement) : v3?.sources
+  const targets = previewSources ? outputFrames(candidate, previewSources) : undefined
+  const target = targets ? targets[v3!.index] : { project: candidate, frame: nextFrame, source, index }
+  const affected = v3?.tiles && targets ? v3.tiles.map(number => targets[number - 1]) : [target]
   const point = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
     return { x: clamp((event.clientX - box.left) / box.width, 0, 1),
       y: clamp((event.clientY - box.top) / box.height, 0, 1) }
   }
-  return <EditorDialog title="Подгонка скриншота" className="fit-dialog" close={close}>
+  return <EditorDialog title="Редактировать скриншот" className="fit-dialog" close={close}>
     <p className="caption">Кадр {two((v3?.index ?? index) + 1)} · {source.name}</p>
     {v3?.tiles && v3.tiles.length > 1 && <p className="alert">Изменения применятся к кадрам {v3.tiles.map(two).join('–')}.</p>}
+    <label className="fit-replace button-surface"><span>Заменить файл</span><input aria-label="Заменить файл" type="file" accept="image/png,image/jpeg" disabled={loading}
+      onChange={async event => {
+        const file = event.currentTarget.files?.[0]
+        event.currentTarget.value = ''
+        if (!file) return
+        request.current?.abort()
+        const controller = new AbortController()
+        request.current = controller
+        setLoading(true)
+        setError('')
+        try {
+          const next = await work('import', { file, draftId: project.id }, controller.signal, 2) as Source
+          if (controller.signal.aborted) return
+          setReplacement(next)
+          setRect(fullRect)
+          setPlacement(defaultPlacement)
+          setReset(false)
+        } catch (reason) {
+          if (!controller.signal.aborted) setError(session.messageFor(reason))
+        } finally { if (!controller.signal.aborted) setLoading(false) }
+      }} /></label>
+    {loading && <p role="status">Проверяем файл…</p>}
+    {error && <p role="alert" className="alert">{error} Выберите файл ещё раз.</p>}
+    {replacement && <p className="fit-replacement-notice">После «Применить» новый файл заменит {original.name}, а прежняя подгонка сбросится. Крестик вернёт исходный файл и его настройки.</p>}
     <div className="editor-comparison">
-      <section><strong>Оригинал и область обрезки</strong>
-        <div className="fit-source" style={{ aspectRatio: source.width / source.height,
-          width: `min(100%, ${350 * source.width / source.height}px)` }}
+      <section><strong>{replacement ? 'Новый исходник' : 'Исходник и область обрезки'}</strong>
+        <div className="fit-source" style={{ aspectRatio: source.width / source.height }}
           onPointerDown={event => {
             if (event.button !== 0) return
             const move = event.altKey
@@ -131,10 +167,10 @@ export function FitDialog({ project, frame, source, close, confirm, v3 }: {
             style={{ left: `${frame.detail.rect.x * 100}%`, top: `${frame.detail.rect.y * 100}%`,
               width: `${frame.detail.rect.width * 100}%`, height: `${frame.detail.rect.height * 100}%` }} />}
         </div>
-        <p className="caption">Нарисуйте область заново. Alt + перетаскивание передвигает рамку.</p>
+        <p className="caption fit-hint">Нарисуйте область заново. Alt + перетаскивание передвигает рамку.</p>
       </section>
-      <section><strong>Результат в шаблоне · {templateFor(project.template.id).name}</strong>
-        <div className="fit-result"
+      <section><strong>Предпросмотр · {v3?.tiles?.length ? `кадры ${v3.tiles.map(two).join('–')}` : `кадр ${two((v3?.index ?? index) + 1)}`}</strong>
+        <div className={`fit-result${affected.length > 1 ? ' shared' : ''}`}
           onPointerDown={event => {
             if (event.button !== 0 || (event.target instanceof Element && event.target.closest('button'))) return
             pan.current = { id: event.pointerId, x: event.clientX, y: event.clientY, placement }
@@ -152,9 +188,14 @@ export function FitDialog({ project, frame, source, close, confirm, v3 }: {
               offsetY: freeY ? clamp(start.placement.offsetY + (Math.cos(angle) * dy - Math.sin(angle) * dx) / freeY, -1, 1) : 0 })
             setReset(false)
           }} onLostPointerCapture={() => { pan.current = null }}>
-          <FramePicture target={target} width={270} priority={6} live />
+          {v3?.outside ? <div className="fit-result-empty" role="status">
+            <div className="fit-result-empty-art" aria-hidden="true"><span className="fit-result-empty-frame"><i /><i /><i /></span><span className="fit-result-empty-plus">＋</span></div>
+            <strong>Скриншот пока вне серии</strong>
+            <p>Назначьте ему позицию, чтобы увидеть результат на кадре.</p>
+          </div> :
+            <div className="fit-result-frames">{affected.map(item => <FramePicture key={item.frame.id} target={item} width={270} priority={6} live />)}</div>}
         </div>
-        <p className="caption">Перетащите скриншот в нужное положение.</p>
+        <p className="caption fit-hint">Перетащите скриншот в нужное положение.</p>
       </section>
     </div>
     {scene.detailOutside && <p className="alert">Выноска выходит за основную обрезку и показывает фрагмент оригинала.</p>}
@@ -166,8 +207,7 @@ export function FitDialog({ project, frame, source, close, confirm, v3 }: {
     </div>
     <div className="editor-dialog-actions">
       <button onClick={() => { setRect(fullRect); setPlacement(defaultPlacement); setReset(true) }}>Сбросить</button>
-      <div className="actions"><button onClick={close}>Отмена</button>
-        <button className="primary" disabled={!valid} onClick={() => confirm(command.value)}>Применить</button></div>
+      <button className="primary fit-apply" disabled={!valid || loading} onClick={() => confirm(command.value, replacement)}>Применить</button>
     </div>
   </EditorDialog>
 }

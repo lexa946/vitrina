@@ -511,9 +511,6 @@ function App() {
 
     {view === 'editor' && project && <Editor project={project} sources={sources} frame={currentFrame} selected={selected} projectName={hosted ? projectLabel : undefined}
       mobile={narrowTexts} status={saveStatus} requestSlot={exportCorrection && 'slot' in exportCorrection ? exportCorrection.slot : undefined}
-      chooseSlot={(frame, slot) => choose(frame ? { kind: 'replace', frameId: frame } : slot === undefined ? addTarget : {
-        kind: 'slot', key: slot, template: project.template.id, count: outputCount(project), projectId: project.id,
-      })}
       onTexts={() => { void session.save(); navigate('series-texts') }}
       onRename={cloudEditor && auth ? () => setRenaming(true) : undefined}
       onUpload={cloudEditor ? () => { void session.save(); navigate('upload') } : undefined}

@@ -77,6 +77,22 @@ describe('Модель', () => {
     expect(undoRedo(undo, 'future').project).toEqual(formatted)
   })
 
+  it('заменяет файл вместе с подгонкой одним шагом истории', () => {
+    const before = apply(project(), { type: 'text', id: 'a', field: 'title', value: 'Сохраняется' })
+    const replacement = source('new')
+    const command = { type: 'replaceFit' as const, id: 'a', source: replacement, template: 'clean' as const,
+      value: { rect: { x: .1, y: .1, width: .8, height: .8 },
+        placement: { zoom: 1.5, offsetX: .2, offsetY: 0 } } }
+    const after = apply(before, command)
+    expect(after.frames[0].sourceId).toBe('new')
+    expect(after.frames[0].title).toBe('Сохраняется')
+    expect(after.frames[0].fit?.rect).toEqual(command.value.rect)
+    expect(sourcesAfterCommand(new Map([['a', source('a')]]), command).has('new')).toBe(true)
+    const edited = recordEdit({ project: before, past: [], future: [] }, after)
+    expect(undoRedo(edited, 'past').project).toEqual(before)
+    expect(undoRedo(undoRedo(edited, 'past'), 'future').project).toEqual(after)
+  })
+
   it('переносит обрезку исходника между сценами, хранит размещение и очищает его при замене', () => {
     const rect = { x: .125, y: .25, width: .5, height: .4 }
     const placement = { zoom: 2, offsetX: .25, offsetY: -.3 }
