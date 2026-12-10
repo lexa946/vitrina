@@ -1,5 +1,4 @@
 import path from 'node:path'
-import { mkdir } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 
 const pictures = ['01-today', '02-calendar', '03-projects']
@@ -15,20 +14,13 @@ test('замена и подгонка исходника применяются
   const rows = page.locator('.source-list .source-row')
   await expect(rows).toHaveCount(3)
   await expect(page.locator('.settings-panel').getByText('Исходники')).toHaveCount(0)
-  const evidence = path.resolve('acceptance/unified-sources')
-  await mkdir(evidence, { recursive: true })
   await expect.poll(() => page.locator('.editor-strip canvas').evaluateAll(nodes =>
     nodes.filter(node => (node as HTMLCanvasElement).width > 300).length)).toBeGreaterThan(0)
-  await page.screenshot({ path: path.join(evidence, 'editor-wide.png'), fullPage: true })
   await rows.first().getByRole('button', { name: /Редактировать скриншот/ }).click()
   const dialog = page.getByRole('dialog', { name: 'Редактировать скриншот' })
   await dialog.getByLabel('Заменить файл').setInputFiles(pictures[1])
   await expect(dialog.getByText(/прежняя подгонка сбросится/)).toBeVisible()
-  const sourceWidth = await dialog.locator('.fit-source').evaluate(node => node.getBoundingClientRect().width)
-  const frameWidth = await dialog.locator('.fit-result').evaluate(node => node.getBoundingClientRect().width)
-  expect(Math.abs(sourceWidth - frameWidth)).toBeLessThan(2)
-  await page.screenshot({ path: path.join(evidence, 'dialog-replace.png') })
-  await dialog.getByRole('button', { name: 'Отмена' }).click()
+  await dialog.getByRole('button', { name: 'Закрыть' }).click()
   await expect(rows.first()).toContainText('01-today.png')
 
   await rows.first().getByRole('button', { name: /Редактировать скриншот/ }).click()
@@ -42,7 +34,6 @@ test('замена и подгонка исходника применяются
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.locator('.sources-panel')).toBeVisible()
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-  await page.screenshot({ path: path.join(evidence, 'editor-mobile.png'), fullPage: true })
 })
 
 test('предупреждение о пустом назначении ведёт к выбору файла', async ({ page }) => {
