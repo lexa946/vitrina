@@ -120,6 +120,8 @@ export type Command =
   | { type: 'remove'; id: string }
   | { type: 'move'; id: string; to: number }
   | { type: 'replace'; id: string; source: Source }
+  | { type: 'replaceFit'; id: string; source: Source; template: TemplateId;
+      value: { rect: Rect; placement: Placement } | null }
   | { type: 'text'; id: string; field: 'title' | 'sideText'; value: string }
   | { type: 'v3Text'; zone: number; value: string }
   | { type: 'v3Palette'; value: PaletteVariant }
@@ -228,6 +230,18 @@ export function apply(project: Project, command: Command): Project {
     case 'replace':
       frames[index] = { ...frame, sourceId: command.source.id, detail: undefined, fit: undefined }
       break
+    case 'replaceFit': {
+      if (command.template !== project.template.id) return project
+      const { value, source } = command
+      if (value && (!validFitRect(value.rect, source) || !validPlacement(value.placement))) return project
+      const cropped = value && JSON.stringify(value.rect) !== JSON.stringify(fullRect)
+      const placed = value && JSON.stringify(value.placement) !== JSON.stringify(defaultPlacement)
+      frames[index] = { ...frame, sourceId: source.id, detail: undefined,
+        fit: cropped || placed ? { sourceId: source.id,
+          ...(cropped ? { rect: value.rect } : {}),
+          ...(placed ? { placements: { [templateKey(command.template)]: value.placement } } : {}) } : undefined }
+      break
+    }
     case 'fit': {
       if (frame.sourceId !== command.source.id || command.template !== project.template.id) return project
       let fit: MainFit | undefined
@@ -296,7 +310,7 @@ export function recordEdit(before: Snapshot, project: Project): Snapshot {
 export function sourcesAfterCommand(sources: ReadonlyMap<string, Source>, command: Command) {
   const next = new Map(sources)
   if (command.type === 'add') for (const source of command.sources) next.set(source.id, source)
-  if (command.type === 'replace') next.set(command.source.id, command.source)
+  if (command.type === 'replace' || command.type === 'replaceFit') next.set(command.source.id, command.source)
   return next
 }
 
