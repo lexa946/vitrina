@@ -5,7 +5,8 @@ import { inkBounds, readableInk } from './text-contrast'
 import type { Frame, Project, Source } from '../model'
 import type { RenderWarning, TextField } from './render-warning'
 import { isV3Template } from '../templates/template-registry'
-import { renderV3 } from './render-v3'
+import { createV3Scene } from './render-v3'
+import { drawFrameScene, type FrameScene } from './frame-scene'
 
 const scale = 4
 const latin = fonts['noto-sans-latin'].codepoints
@@ -278,24 +279,28 @@ function drawTextBlock(
   return foreground
 }
 
-export async function rasterize({ project, frame, source, index, v3Sources }: RenderTarget, reuseBase = false) {
+export async function rasterize(target: RenderTarget, reuseBase = false) {
   await loadFonts()
   const canvas = surface ??= new OffscreenCanvas(exportSize.width, exportSize.height)
   const ctx = canvas.getContext('2d', { alpha: false, colorSpace: 'srgb', willReadFrequently: true })!
-  const base = reuseBase ? renderBase(ctx, project.id) : undefined
+  const { project, index, v3Sources } = target
   const id = project.template.id
-  if (isV3Template(id) && v3Sources) {
-    const warnings = await renderV3(ctx, id, project, v3Sources, index, loadArt, sourceBitmap, wrapText, base)
-    return { canvas, warnings }
-  }
+  const scene = isV3Template(id) && v3Sources
+    ? createV3Scene(ctx, id, project, v3Sources, index, loadArt, sourceBitmap, wrapText)
+    : createLegacyScene(ctx, target)
+  const warnings = await drawFrameScene(scene, reuseBase ? renderBase(ctx, project.id) : undefined)
+  return { canvas, warnings }
+}
+
+function createLegacyScene(ctx: Canvas, { project, frame, source, index }: RenderTarget): FrameScene {
+  const { canvas } = ctx
   if (!source) throw Error('MissingExportSource')
   const scene = compose(project.template, frame, source, project.series, index, project.frames.length, project.id === demoId)
   const warnings: RenderWarning[] = []
   const adapt = project.series.gradientOverride !== null
   const preferred = project.series.textColor
   const { gradient, title, header, sideText, callout } = scene
-  const drawBase = async () => {
-    const bitmap = await sourceBitmap(source)
+  const drawBackground = async () => {
     const angle = gradient.angle * Math.PI / 180
     const dx = Math.sin(angle)
     const dy = -Math.cos(angle)
@@ -309,6 +314,9 @@ export async function rasterize({ project, frame, source, index, v3Sources }: Re
     ctx.fillRect(0, 0, canvas.width, canvas.height)
     if (scene.background) ctx.drawImage(await loadArt(scene.background), 0, 0)
     if (scene.decoration) ctx.drawImage(await loadArt(scene.decoration), 0, 0)
+  }
+  const drawDevice = async () => {
+    const bitmap = await sourceBitmap(source)
     const phoneFrame = scene.phoneFrame ? await loadArt(scene.phoneFrame) : undefined
     if (scene.phoneOpacity < 1) {
       phoneSurface ??= new OffscreenCanvas(canvas.width, canvas.height)
@@ -320,71 +328,81 @@ export async function rasterize({ project, frame, source, index, v3Sources }: Re
       ctx.drawImage(phoneSurface, 0, 0)
       ctx.restore()
     } else drawPhone(ctx, scene, bitmap, phoneFrame)
-    if (callout && (callout.crop || callout.demoText)) await drawCallout(ctx, bitmap, callout)
   }
-  if (base) await base(JSON.stringify([project.template, index, source.id, gradient, scene.background, frame.fit, frame.detail]), drawBase)
-  else await drawBase()
-  if (scene.detailOutside) warnings.push({ code: 'DETAIL_OUTSIDE_CROP', params: {} })
+  const drawDetail = async () => {
+    if (callout && (callout.crop || callout.demoText)) await drawCallout(ctx, await sourceBitmap(source), callout)
+  }
+  const drawTexts = () => {
+    if (scene.detailOutside) warnings.push({ code: 'DETAIL_OUTSIDE_CROP', params: {} })
 
-  ctx.textBaseline = typography.baseline as CanvasTextBaseline
-  ctx.textAlign = 'right'
-  ctx.letterSpacing = '0px'
-  ctx.font = `${typography.indexWeight} ${scaled(header.indexFontSize)}px ${typography.families.mono}`
-  const indexX = scaled(270 - header.insetX)
-  const headerY = scaled(header.top)
-  const metrics = typography.header
-  const indexMetrics = ctx.measureText(header.index)
-  const nameRight = indexX - indexMetrics.width - scaled(metrics.indexGap)
-  ctx.fillStyle = readableInk(ctx, header.indexColor, adapt, [inkBounds(indexMetrics, indexX, headerY)], {
-    x: nameRight + scaled(2), y: 0, width: canvas.width - nameRight - scaled(2),
-    height: headerY + scaled(metrics.height),
-  }, scaled(2), preferred)
-  ctx.fillText(header.index, indexX, headerY)
+    ctx.textBaseline = typography.baseline as CanvasTextBaseline
+    ctx.textAlign = 'right'
+    ctx.letterSpacing = '0px'
+    ctx.font = `${typography.indexWeight} ${scaled(header.indexFontSize)}px ${typography.families.mono}`
+    const indexX = scaled(270 - header.insetX)
+    const headerY = scaled(header.top)
+    const metrics = typography.header
+    const indexMetrics = ctx.measureText(header.index)
+    const nameRight = indexX - indexMetrics.width - scaled(metrics.indexGap)
+    ctx.fillStyle = readableInk(ctx, header.indexColor, adapt, [inkBounds(indexMetrics, indexX, headerY)], {
+      x: nameRight + scaled(2), y: 0, width: canvas.width - nameRight - scaled(2),
+      height: headerY + scaled(metrics.height),
+    }, scaled(2), preferred)
+    ctx.fillText(header.index, indexX, headerY)
 
-  if (header.appName) {
-    const x = scaled(header.insetX)
-    const nameX = x + scaled(metrics.nameOffset)
-    const lineY = headerY + scaled(metrics.tickY)
-    ctx.save()
-    ctx.font = `${header.labelWeight} ${scaled(header.labelFontSize)}px ${typography.families.sans}`
-    ctx.textAlign = 'left'
-    const name = fieldText(header.appName, () => warnings.push({ code: 'MISSING_GLYPHS', params: { field: 'appName' } }))
-    const firstLine = name.split('\n')[0]
-    const nameMetrics = ctx.measureText(firstLine)
-    if (name.includes('\n') || nameMetrics.width > nameRight - nameX) {
-      warnings.push({ code: 'TEXT_CLIPPED', params: { field: 'appName' } })
+    if (header.appName) {
+      const x = scaled(header.insetX)
+      const nameX = x + scaled(metrics.nameOffset)
+      const lineY = headerY + scaled(metrics.tickY)
+      ctx.save()
+      ctx.font = `${header.labelWeight} ${scaled(header.labelFontSize)}px ${typography.families.sans}`
+      ctx.textAlign = 'left'
+      const name = fieldText(header.appName, () => warnings.push({ code: 'MISSING_GLYPHS', params: { field: 'appName' } }))
+      const firstLine = name.split('\n')[0]
+      const nameMetrics = ctx.measureText(firstLine)
+      if (name.includes('\n') || nameMetrics.width > nameRight - nameX) {
+        warnings.push({ code: 'TEXT_CLIPPED', params: { field: 'appName' } })
+      }
+      const nameInk = inkBounds(nameMetrics, nameX, headerY)
+      const top = Math.min(headerY, Math.floor(nameInk.y) - 1)
+      const clip = { x, y: top, width: nameRight - x, height: headerY + scaled(metrics.height) - top }
+      ctx.beginPath()
+      ctx.rect(clip.x, clip.y, clip.width, clip.height)
+      ctx.clip()
+      ctx.strokeStyle = ctx.fillStyle = readableInk(ctx, header.labelColor, adapt, [
+        nameInk, { x, y: lineY - scaled(4), width: scaled(9), height: scaled(8) },
+      ], clip, scaled(2), preferred)
+      ctx.lineWidth = scaled(metrics.tickStroke)
+      ctx.beginPath()
+      const [[firstX, firstY], ...rest] = metrics.tickPoints
+      ctx.moveTo(x + scaled(firstX), lineY + scaled(firstY))
+      for (const [dx, dy] of rest) ctx.lineTo(x + scaled(dx), lineY + scaled(dy))
+      ctx.stroke()
+      ctx.fillText(firstLine, nameX, headerY)
+      ctx.restore()
     }
-    const nameInk = inkBounds(nameMetrics, nameX, headerY)
-    const top = Math.min(headerY, Math.floor(nameInk.y) - 1)
-    const clip = { x, y: top, width: nameRight - x, height: headerY + scaled(metrics.height) - top }
-    ctx.beginPath()
-    ctx.rect(clip.x, clip.y, clip.width, clip.height)
-    ctx.clip()
-    ctx.strokeStyle = ctx.fillStyle = readableInk(ctx, header.labelColor, adapt, [
-      nameInk, { x, y: lineY - scaled(4), width: scaled(9), height: scaled(8) },
-    ], clip, scaled(2), preferred)
-    ctx.lineWidth = scaled(metrics.tickStroke)
-    ctx.beginPath()
-    const [[firstX, firstY], ...rest] = metrics.tickPoints
-    ctx.moveTo(x + scaled(firstX), lineY + scaled(firstY))
-    for (const [dx, dy] of rest) ctx.lineTo(x + scaled(dx), lineY + scaled(dy))
-    ctx.stroke()
-    ctx.fillText(firstLine, nameX, headerY)
-    ctx.restore()
-  }
 
-  if (title.text) drawTextBlock(ctx, title, 'title', warnings, adapt, preferred)
-  if (sideText?.text) {
-    const color = drawTextBlock(ctx, { ...sideText, y: sideText.y + sideText.verticalPaddingTop },
-      'sideText', warnings, adapt, preferred)
-    ctx.save()
-    ctx.strokeStyle = adapt ? color : sideText.lineAboveColor
-    ctx.lineWidth = scaled(1)
-    ctx.beginPath()
-    ctx.moveTo(scaled(sideText.x), scaled(sideText.y))
-    ctx.lineTo(scaled(sideText.x + sideText.width), scaled(sideText.y))
-    ctx.stroke()
-    ctx.restore()
+    if (title.text) drawTextBlock(ctx, title, 'title', warnings, adapt, preferred)
+    if (sideText?.text) {
+      const color = drawTextBlock(ctx, { ...sideText, y: sideText.y + sideText.verticalPaddingTop },
+        'sideText', warnings, adapt, preferred)
+      ctx.save()
+      ctx.strokeStyle = adapt ? color : sideText.lineAboveColor
+      ctx.lineWidth = scaled(1)
+      ctx.beginPath()
+      ctx.moveTo(scaled(sideText.x), scaled(sideText.y))
+      ctx.lineTo(scaled(sideText.x + sideText.width), scaled(sideText.y))
+      ctx.stroke()
+      ctx.restore()
+    }
   }
-  return { canvas, warnings }
+  const baseLayers = [drawBackground, drawDevice, drawDetail]
+  return {
+    layers: [...baseLayers, drawTexts],
+    warnings,
+    base: {
+      key: JSON.stringify([project.template, index, source.id, gradient, scene.background, frame.fit, frame.detail]),
+      layerCount: baseLayers.length,
+    },
+  }
 }
