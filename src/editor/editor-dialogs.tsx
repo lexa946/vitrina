@@ -112,7 +112,7 @@ export function FitDialog({ project, frame, source: original, close, confirm, v3
   return <EditorDialog title="Редактировать скриншот" className="fit-dialog" close={close}>
     <p className="caption">Кадр {two((v3?.index ?? index) + 1)} · {source.name}</p>
     {v3?.tiles && v3.tiles.length > 1 && <p className="alert">Изменения применятся к кадрам {v3.tiles.map(two).join('–')}.</p>}
-    <label className="fit-replace"><span>Заменить файл</span><input aria-label="Заменить файл" type="file" accept="image/png,image/jpeg" disabled={loading}
+    <label className="fit-replace button-surface"><span>Заменить файл</span><input aria-label="Заменить файл" type="file" accept="image/png,image/jpeg" disabled={loading}
       onChange={async event => {
         const file = event.currentTarget.files?.[0]
         event.currentTarget.value = ''
@@ -135,7 +135,7 @@ export function FitDialog({ project, frame, source: original, close, confirm, v3
       }} /></label>
     {loading && <p role="status">Проверяем файл…</p>}
     {error && <p role="alert" className="alert">{error} Выберите файл ещё раз.</p>}
-    {replacement && <p className="fit-replacement-notice">После «Применить» новый файл заменит {original.name}, а прежняя подгонка сбросится. «Отмена» вернёт исходный файл и его настройки.</p>}
+    {replacement && <p className="fit-replacement-notice">После «Применить» новый файл заменит {original.name}, а прежняя подгонка сбросится. Крестик вернёт исходный файл и его настройки.</p>}
     <div className="editor-comparison">
       <section><strong>{replacement ? 'Новый исходник' : 'Исходник и область обрезки'}</strong>
         <div className="fit-source" style={{ aspectRatio: source.width / source.height }}
@@ -167,7 +167,7 @@ export function FitDialog({ project, frame, source: original, close, confirm, v3
             style={{ left: `${frame.detail.rect.x * 100}%`, top: `${frame.detail.rect.y * 100}%`,
               width: `${frame.detail.rect.width * 100}%`, height: `${frame.detail.rect.height * 100}%` }} />}
         </div>
-        <p className="caption">Нарисуйте область заново. Alt + перетаскивание передвигает рамку.</p>
+        <p className="caption fit-hint">Нарисуйте область заново. Alt + перетаскивание передвигает рамку.</p>
       </section>
       <section><strong>Предпросмотр · {v3?.tiles?.length ? `кадры ${v3.tiles.map(two).join('–')}` : `кадр ${two((v3?.index ?? index) + 1)}`}</strong>
         <div className={`fit-result${affected.length > 1 ? ' shared' : ''}`}
@@ -188,10 +188,14 @@ export function FitDialog({ project, frame, source: original, close, confirm, v3
               offsetY: freeY ? clamp(start.placement.offsetY + (Math.cos(angle) * dy - Math.sin(angle) * dx) / freeY, -1, 1) : 0 })
             setReset(false)
           }} onLostPointerCapture={() => { pan.current = null }}>
-          {v3?.outside ? <p className="caption">Файл вне серии. Назначьте его позиции, чтобы увидеть результат на кадре.</p> :
+          {v3?.outside ? <div className="fit-result-empty" role="status">
+            <div className="fit-result-empty-art" aria-hidden="true"><span className="fit-result-empty-frame"><i /><i /><i /></span><span className="fit-result-empty-plus">＋</span></div>
+            <strong>Скриншот пока вне серии</strong>
+            <p>Назначьте ему позицию, чтобы увидеть результат на кадре.</p>
+          </div> :
             <div className="fit-result-frames">{affected.map(item => <FramePicture key={item.frame.id} target={item} width={270} priority={6} live />)}</div>}
         </div>
-        <p className="caption">Перетащите скриншот в нужное положение.</p>
+        <p className="caption fit-hint">Перетащите скриншот в нужное положение.</p>
       </section>
     </div>
     {scene.detailOutside && <p className="alert">Выноска выходит за основную обрезку и показывает фрагмент оригинала.</p>}
@@ -203,8 +207,7 @@ export function FitDialog({ project, frame, source: original, close, confirm, v3
     </div>
     <div className="editor-dialog-actions">
       <button onClick={() => { setRect(fullRect); setPlacement(defaultPlacement); setReset(true) }}>Сбросить</button>
-      <div className="actions"><button onClick={close}>Отмена</button>
-        <button className="primary" disabled={!valid || loading} onClick={() => confirm(command.value, replacement)}>Применить</button></div>
+      <button className="primary fit-apply" disabled={!valid || loading} onClick={() => confirm(command.value, replacement)}>Применить</button>
     </div>
   </EditorDialog>
 }

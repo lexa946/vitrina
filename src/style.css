@@ -16,10 +16,13 @@
 body { margin: 0; min-width: 760px; }
 button, input, textarea { font: inherit; }
 button { cursor: pointer; border: 1px solid #cbd6c8; border-radius: 9px; color: inherit; background: var(--paper); padding: 9px 16px; font-size: .9rem; font-weight: 650; }
-button:hover:enabled { border-color: #839b78; }
+.button-surface { cursor: pointer; border: 1px solid #cbd6c8; border-radius: 9px; color: inherit; background: var(--paper); }
+.button-surface:hover { border-color: #839b78; background: #edf3e6; }
+button:hover:enabled { border-color: #839b78; background: #edf3e6; }
 button:disabled { cursor: default; color: #626e64; background: #e8ece4; opacity: .8; }
 :focus-visible { outline: 2px solid #557c30; outline-offset: 3px; }
 button.primary:enabled { background: var(--lime); border-color: #c3e25e; }
+button.primary:hover:enabled { background: #c5ee59; border-color: #9cbe41; }
 button.dark:enabled { background: var(--dark); border-color: var(--dark); color: white; }
 .primary { padding: 12px 20px; }
 .plain { border: 0; background: transparent; padding: 0; }
@@ -191,7 +194,6 @@ figcaption { margin-top: 10px; text-align: center; font-size: .83rem; color: #d9
 .editor-toolbar > div:first-child { min-width: 0; }
 .editor-toolbar h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-toolbar .editor-toolbar-action { min-inline-size: 154px; padding: 9px 16px; }
-button.primary.series-texts-button:hover:enabled { background: #c5ee59; border-color: #9cbe41; }
 .editor-project-heading { display: flex; align-items: center; gap: 5px; }
 .editor-project-heading > button { flex: none; width: 25px; height: 25px; }
 .editor-stage, .phone-stage { background: radial-gradient(circle, #bacab5 1px, transparent 1px) #e8eee5; background-size: 17px 17px; }
