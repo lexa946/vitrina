@@ -157,7 +157,6 @@ for (const { id, layout } of v3) {
         phone.displayQuad.every(point => point.length === 2 && point.every(Number.isFinite)), `Плоскость дисплея: ${id}`)
     }
   }
-  if (id === 'neon-events') { assert(read(`${dir}catalog.svg`).length > 0, 'Нет превью Neon Events'); continue }
   for (const ordinal of ['01', '02', '03', '04']) {
     png(`${dir}frames/${ordinal}.png`)
     for (const layer of ['background', 'decor', 'shadow', 'frame']) png(`${dir}layers/${layer}/${ordinal}.png`)

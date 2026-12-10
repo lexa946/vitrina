@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { unzipSync } from 'fflate'
 import { inspectImage } from '../../src/rendering/images'
 
-const templates = ['red-ribbon', 'soft-diagonal', 'geometry', 'gradient-collection', 'acid-accent', 'panorama']
+const templates = ['red-ribbon', 'soft-diagonal', 'geometry', 'gradient-collection', 'acid-accent', 'panorama', 'neon-events']
 const fixtures = ['01-today', '02-calendar', '03-projects', '04-focus', '05-progress']
   .map(name => path.resolve(`assets/punkt-screens/${name}.png`))
 const evidence = process.env.VITRINA_V3_EVIDENCE

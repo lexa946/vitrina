@@ -167,42 +167,6 @@ export function createV3Scene(ctx: Canvas, id: V3TemplateId, project: Project, s
   const warnings: RenderWarning[] = []
   const order = v3LayerOrder(id)
   const drawLayer = async (layer: typeof order[number]) => {
-    if (id === 'neon-events') {
-      if (layer === 'background') {
-        const bg = ctx.createLinearGradient(0, 0, 1080, 1920)
-        bg.addColorStop(0, palette.backgroundStart)
-        bg.addColorStop(1, palette.backgroundEnd)
-        ctx.fillStyle = bg
-        ctx.fillRect(0, 0, 1080, 1920)
-        for (const [x, y, radius, color] of [[250, 900, 850, palette.accent], [850, 1500, 700, palette.heading]] as const) {
-          const glow = ctx.createRadialGradient(x, y, 0, x, y, radius)
-          glow.addColorStop(0, color + '88')
-          glow.addColorStop(1, color + '00')
-          ctx.fillStyle = glow
-          ctx.fillRect(0, 0, 1080, 1920)
-        }
-        return
-      }
-      if (layer === 'decor' || layer === 'frame') return
-      if (layer === 'shadow') {
-        for (const { phone } of phones) {
-          ctx.save()
-          ctx.shadowColor = '#000000aa'
-          ctx.shadowBlur = 55
-          ctx.shadowOffsetY = 24
-          roundedQuad(ctx, localQuad(phone), 0.075)
-          const metal = ctx.createLinearGradient(0, 0, 1080, 500)
-          metal.addColorStop(0, '#f4f4f8')
-          metal.addColorStop(0.35, '#77798a')
-          metal.addColorStop(0.7, '#d7d9e3')
-          metal.addColorStop(1, '#464655')
-          ctx.fillStyle = metal
-          ctx.fill()
-          ctx.restore()
-        }
-        return
-      }
-    }
     if (layer === 'background' || layer === 'decor' || ((layer === 'shadow' || layer === 'frame') && body)) {
       const url = v3ArtUrl(id, layer, body && (layer === 'shadow' || layer === 'frame') ? body.frame : artIndex)
       if (url) ctx.drawImage(await loadArt(url), 0, 0)
@@ -230,21 +194,6 @@ export function createV3Scene(ctx: Canvas, id: V3TemplateId, project: Project, s
         const source = frame && sources.get(frame.sourceId)
         const texture = await phoneTexture(phone, source, frame?.fit, id, loadSource, project.id === demoId)
         projectTexture(ctx, texture, localQuad(phone), Boolean(phone.displayQuad))
-        if (id === 'neon-events' && index === 2 && source) {
-          ctx.save()
-          ctx.shadowColor = '#000000bb'
-          ctx.shadowBlur = 30
-          ctx.fillStyle = '#b6a9c5'
-          ctx.beginPath()
-          ctx.roundRect(65, 645, 950, 440, 26)
-          ctx.fill()
-          ctx.shadowBlur = 0
-          ctx.beginPath()
-          ctx.roundRect(73, 653, 934, 424, 20)
-          ctx.clip()
-          ctx.drawImage(texture, 0, texture.height * 0.25, texture.width, texture.width * 424 / 934, 73, 653, 934, 424)
-          ctx.restore()
-        }
         texture.width = 1
         texture.height = 1
       }

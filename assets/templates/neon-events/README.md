@@ -1,3 +1,5 @@
-# Neon Events — draft
+# Неоновое свечение
 
-Procedural prototype based on the four-panel reference. The second panel currently has no concert photograph; the third uses a fixed crop of the current screen. Catalog SVG is illustrative. Final photographic assets, adjustable callout, visual comparison and browser/export tests are pending. Do not merge before visual review.
+Шаблон V3 с двумя палитрами и раскладками на 3–10 кадров. Второй кадр отведён под заголовок и подпись. Остальные позиции принимают пользовательские скриншоты. Между областями экспорта предусмотрен зазор 52 px.
+
+В каталоге показан пример из четырёх кадров приложения «Пункт». Фон, декор, тень и рамка лежат в отдельных слоях. Редактор, предпросмотр и экспорт используют общую разметку V3 из layout.json.

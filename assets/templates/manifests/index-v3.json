@@ -39,6 +39,6 @@
     "id": "neon-events",
     "title": "Неоновое свечение",
     "layout": "../neon-events/layout.json",
-    "preview": "../neon-events/catalog.svg"
+    "preview": "../neon-events/catalog.png"
   }
 ]
