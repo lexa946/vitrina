@@ -1,4 +1,4 @@
-import type { RenderBase } from './render-base'
+import type { FrameScene } from './frame-scene'
 import { defaultPlacement, fullRect, paletteOverrides, type MainFit, type Project, type Source } from '../model'
 import type { RenderWarning } from './render-warning'
 import { readableInk, inkBounds } from './text-contrast'
@@ -148,8 +148,8 @@ function recolor(ctx: Canvas, original: Record<string, string>, palette: Record<
   ctx.putImageData(image, 0, 0)
 }
 
-export async function renderV3(ctx: Canvas, id: V3TemplateId, project: Project, sources: ReadonlyMap<string, Source>,
-  index: number, loadArt: ArtLoader, loadSource: BitmapLoader, wrap: Wrap, cache?: RenderBase) {
+export function createV3Scene(ctx: Canvas, id: V3TemplateId, project: Project, sources: ReadonlyMap<string, Source>,
+  index: number, loadArt: ArtLoader, loadSource: BitmapLoader, wrap: Wrap): FrameScene {
   const layout = resolveV3(project, id)
   const { tile, texts, slots: phones } = layout.frames[index]
   const base = v3Model(id)
@@ -245,20 +245,14 @@ export async function renderV3(ctx: Canvas, id: V3TemplateId, project: Project, 
     }
   }
   const textAt = order.indexOf('text')
-  if (cache && textAt > 0 && textAt === order.lastIndexOf('text')) {
-    const colors = Object.entries(palette).filter(([role]) => role !== 'heading' && role !== 'subtitle')
-    const key = JSON.stringify([project.template, tile, index, artIndex, colors,
-      phones.map(({ phone, frame }) => [phone, frame?.sourceId, frame?.fit])])
-    await cache(key, async () => {
-      for (const layer of order.slice(0, textAt)) await drawLayer(layer)
-    })
-    await drawTexts()
-    for (const layer of order.slice(textAt + 1)) await drawLayer(layer)
-  } else {
-    for (const layer of order) {
-      if (layer === 'text') await drawTexts()
-      else await drawLayer(layer)
-    }
+  const colors = Object.entries(palette).filter(([role]) => role !== 'heading' && role !== 'subtitle')
+  return {
+    layers: order.map(layer => layer === 'text' ? drawTexts : () => drawLayer(layer)),
+    warnings,
+    base: textAt > 0 && textAt === order.lastIndexOf('text') ? {
+      key: JSON.stringify([project.template, tile, index, artIndex, colors,
+        phones.map(({ phone, frame }) => [phone, frame?.sourceId, frame?.fit])]),
+      layerCount: textAt,
+    } : undefined,
   }
-  return warnings
 }
