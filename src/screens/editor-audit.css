@@ -170,8 +170,18 @@
 .source-assignments select { min-width: 0; width: 100%; }
 .fit-replace { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; max-width: 100%; }
 .fit-replace input { max-width: 100%; }
+.fit-dialog { position: relative; }
+.fit-dialog > .fit-replace { position: absolute; top: 24px; right: 70px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 9px; background: white; font-weight: 700; cursor: pointer; }
+.fit-dialog > .fit-replace input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.fit-dialog > .fit-replace:focus-within { outline: 2px solid #477349; outline-offset: 2px; }
+.fit-replacement-notice { padding: 12px 14px; border-radius: 9px; background: #fff1dd; color: #85430f; }
+.fit-dialog .editor-comparison section { display: flex; flex-direction: column; min-width: 0; background: #f3f7ef; border: 1px solid var(--line); padding: 12px; }
+.fit-dialog .fit-source, .fit-dialog .fit-result { width: min(100%, 270px); margin: 12px auto; border-radius: 10px; }
+.fit-dialog .fit-source { background: #e8eee4; }
+.fit-dialog .fit-result { background: #203a2e; padding: 0; overflow: hidden; }
+@media (max-width: 760px) { .fit-dialog > .fit-replace { position: static; display: inline-flex; margin-top: 12px; } }
 .fit-result-frames { display: flex; gap: 8px; max-width: 100%; overflow-x: auto; }
-.fit-result-frames .frame-picture { flex: 0 0 auto; max-width: min(270px, 45vw); }
+.fit-result-frames .frame-picture { flex: 0 0 auto; width: 100%; max-width: 270px; }
 .fit-result.shared { width: min(100%, 410px); }
 .fit-result.shared .fit-result-frames .frame-picture { flex: 1 1 0; min-width: 0; }
 .source-row-label { min-width: 0; }

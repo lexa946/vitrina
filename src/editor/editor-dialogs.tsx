@@ -112,7 +112,7 @@ export function FitDialog({ project, frame, source: original, close, confirm, v3
   return <EditorDialog title="Редактировать скриншот" className="fit-dialog" close={close}>
     <p className="caption">Кадр {two((v3?.index ?? index) + 1)} · {source.name}</p>
     {v3?.tiles && v3.tiles.length > 1 && <p className="alert">Изменения применятся к кадрам {v3.tiles.map(two).join('–')}.</p>}
-    <label className="fit-replace">Заменить файл<input type="file" accept="image/png,image/jpeg" disabled={loading}
+    <label className="fit-replace"><span>Заменить файл</span><input aria-label="Заменить файл" type="file" accept="image/png,image/jpeg" disabled={loading}
       onChange={async event => {
         const file = event.currentTarget.files?.[0]
         event.currentTarget.value = ''
@@ -135,11 +135,10 @@ export function FitDialog({ project, frame, source: original, close, confirm, v3
       }} /></label>
     {loading && <p role="status">Проверяем файл…</p>}
     {error && <p role="alert" className="alert">{error} Выберите файл ещё раз.</p>}
-    {replacement && <p className="caption">После применения прежняя подгонка будет заменена.</p>}
+    {replacement && <p className="fit-replacement-notice">После «Применить» новый файл заменит {original.name}, а прежняя подгонка сбросится. «Отмена» вернёт исходный файл и его настройки.</p>}
     <div className="editor-comparison">
-      <section><strong>Оригинал и область обрезки</strong>
-        <div className="fit-source" style={{ aspectRatio: source.width / source.height,
-          width: `min(100%, ${350 * source.width / source.height}px)` }}
+      <section><strong>{replacement ? 'Новый исходник' : 'Исходник и область обрезки'}</strong>
+        <div className="fit-source" style={{ aspectRatio: source.width / source.height }}
           onPointerDown={event => {
             if (event.button !== 0) return
             const move = event.altKey
@@ -170,7 +169,7 @@ export function FitDialog({ project, frame, source: original, close, confirm, v3
         </div>
         <p className="caption">Нарисуйте область заново. Alt + перетаскивание передвигает рамку.</p>
       </section>
-      <section><strong>Результат в шаблоне · {templateFor(project.template.id).name}</strong>
+      <section><strong>Предпросмотр · {v3?.tiles?.length ? `кадры ${v3.tiles.map(two).join('–')}` : `кадр ${two((v3?.index ?? index) + 1)}`}</strong>
         <div className={`fit-result${affected.length > 1 ? ' shared' : ''}`}
           onPointerDown={event => {
             if (event.button !== 0 || (event.target instanceof Element && event.target.closest('button'))) return

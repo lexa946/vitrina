@@ -23,7 +23,11 @@ test('замена и подгонка исходника применяются
   await rows.first().getByRole('button', { name: /Редактировать скриншот/ }).click()
   const dialog = page.getByRole('dialog', { name: 'Редактировать скриншот' })
   await dialog.getByLabel('Заменить файл').setInputFiles(pictures[1])
-  await expect(dialog.getByText('После применения прежняя подгонка будет заменена.')).toBeVisible()
+  await expect(dialog.getByText(/прежняя подгонка сбросится/)).toBeVisible()
+  const sourceWidth = await dialog.locator('.fit-source').evaluate(node => node.getBoundingClientRect().width)
+  const frameWidth = await dialog.locator('.fit-result').evaluate(node => node.getBoundingClientRect().width)
+  expect(Math.abs(sourceWidth - frameWidth)).toBeLessThan(2)
+  await page.screenshot({ path: path.join(evidence, 'dialog-replace.png') })
   await dialog.getByRole('button', { name: 'Отмена' }).click()
   await expect(rows.first()).toContainText('01-today.png')
 
