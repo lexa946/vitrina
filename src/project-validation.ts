@@ -1,5 +1,6 @@
 import { validCrop } from './editor/crop'
-import { maxFrames, minFrames, references, validFitRect, validPlacement, type Project, type Source } from './model'
+import { maxFrames, minFrames, validFitRect, validPlacement, type Project, type Source } from './model'
+import { references } from './project-history'
 import { uniqueFrameIds, validAssignments, validHexColor, validPlacementKeys } from './project-invariants'
 import { supportsSchemaV1, isSeriesComposition, templateIds } from './templates/template-registry'
 

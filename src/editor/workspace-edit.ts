@@ -1,4 +1,5 @@
-import { apply, compactSnapshot, recordEdit, sourcesAfterCommand, undoRedo, type Command, type Snapshot, type Source } from '../model'
+import { apply, type Command, type Snapshot, type Source } from '../model'
+import { compactSnapshot, recordEdit, sourcesAfterCommand, undoRedo } from '../project-history'
 import { sameProjectValue } from '../project-equality'
 
 export type EditGroup = { field: string; previous: Snapshot }

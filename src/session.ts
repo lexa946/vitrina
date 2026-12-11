@@ -1,6 +1,7 @@
 import { messageFor } from './error-message'
 import { addTarget, prepareProjectImport, type ImportTarget, type Rejected } from './editor/import-batch'
-import { apply, maxFrames, newProject, compactSnapshot, type Command, type Snapshot, type Source, type TemplateId, type SeriesCompositionSettings } from './model'
+import { apply, maxFrames, newProject, type Command, type Snapshot, type Source, type TemplateId, type SeriesCompositionSettings } from './model'
+import { compactSnapshot } from './project-history'
 import { editSnapshot, finishGroup, stepSnapshot, type EditGroup } from './editor/workspace-edit'
 import { subscriptions } from './editor/subscriptions'
 import { saveScheduler } from './editor/save-scheduler'

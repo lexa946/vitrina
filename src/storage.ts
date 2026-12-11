@@ -1,5 +1,6 @@
 import { openDB, type DBSchema } from 'idb'
-import { references, type Project, type Snapshot, type Source } from './model'
+import type { Project, Snapshot, Source } from './model'
+import { references } from './project-history'
 import { hasProjectSources, validateProject } from './project-validation'
 
 export type Head = { draftId: string; revision: number }
