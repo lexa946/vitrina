@@ -1,4 +1,5 @@
 import type { Frame, Project, Source, TemplateId } from '../model'
+import type { ProjectHead, ProjectSnapshot } from './contracts'
 import { work } from '../rendering/worker-client'
 import { outputFrames } from '../templates/output-frames'
 
@@ -8,11 +9,8 @@ export const cabinetOrigin = import.meta.env.VITE_CABINET_ORIGIN ?? location.ori
 export type Account = { id: string; email: string }
 export type Identity = { account: Account | null; csrf?: string; testMode: boolean }
 export type Credentials = { account: Account; csrf: string }
-export type CloudSnapshot = Pick<Project, 'schemaVersion' | 'template' | 'series' | 'frames'> & {
-  projectName: string; thumbnailAssetId: string | null
-}
-export type CloudHead = { projectId: string; revision: number; renderRevision: number; updatedAt: string;
-  status: 'draft' | 'exported' | 'modified'; snapshot: CloudSnapshot }
+export type CloudSnapshot = ProjectSnapshot
+export type CloudHead = ProjectHead<CloudSnapshot>
 export type FileRef = Omit<Source, 'id' | 'draftId' | 'blob' | 'name' | 'byteLength'> & {
   assetId: string; kind: 'source' | 'thumbnail'; bytes: number; url: string
 }

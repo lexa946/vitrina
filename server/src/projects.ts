@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import type { ProjectHead } from '../../src/cabinet/contracts'
 import type { Pool, PoolClient } from 'pg'
 import { validCrop } from '../../src/editor/crop'
 import { activeSeriesComposition, frameComposition, outputCount, thumbnailComposition, validFitRect, type Frame, type Series } from '../../src/model'
@@ -8,10 +9,7 @@ import { CabinetError, conflict, invalid, notFound, uuid, type Kind, type Snapsh
 import { canonical } from './operations'
 
 type Db = Pool | PoolClient
-export type Head = {
-  projectId: string; revision: number; renderRevision: number; updatedAt: string;
-  status: 'draft' | 'exported' | 'modified'; snapshot: Snapshot
-}
+export type Head = ProjectHead<Snapshot>
 type ProjectRow = {
   id: string; head_revision: number; render_revision: number; snapshot: Snapshot; updated_at: Date;
   last_exported_render_revision: number | null; pending_delete: string | null; page_stamp: string
