@@ -4,6 +4,7 @@ import { apply, maxFrames, newProject, compactSnapshot, type Command, type Snaps
 import { editSnapshot, finishGroup, stepSnapshot, type EditGroup } from './editor/workspace-edit'
 import { subscriptions } from './editor/subscriptions'
 import { saveScheduler } from './editor/save-scheduler'
+import { pendingUnload } from './editor/pending-unload'
 import { acquireDraftLock, commitDraft, loadDraft, readHead, sameHead, storageEvents, type Draft, type Head } from './storage'
 import { work } from './rendering/worker-client'
 
@@ -52,11 +53,7 @@ function unlock() {
 }
 const changesPending = () => revision !== savedRevision
 const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('vitrina:draft') : null
-const unload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
-const updateUnload = () => {
-  window.removeEventListener('beforeunload', unload)
-  if (changesPending()) window.addEventListener('beforeunload', unload)
-}
+const updateUnload = pendingUnload(changesPending)
 
 function install(draft: Draft | null) {
   expected = draft?.head ?? null

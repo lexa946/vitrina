@@ -4,6 +4,7 @@ import { sameProjectValue } from '../project-equality'
 import { editSnapshot, finishGroup, stepSnapshot, type EditGroup } from '../editor/workspace-edit'
 import { subscriptions } from '../editor/subscriptions'
 import { saveScheduler } from '../editor/save-scheduler'
+import { pendingUnload } from '../editor/pending-unload'
 import { messageFor, type State } from '../session'
 import { work } from '../rendering/worker-client'
 import { api, ApiError, errorText, file, mapTwo, retry, stage, type CloudDetail, type CloudHead, type CloudSnapshot, type Credentials } from './api'
@@ -43,12 +44,7 @@ let exportLifetime = new AbortController()
 let exportInFlight: AbortSignal | null = null
 export const owner = () => credentials?.account.id
 export const dirty = () => version !== storedVersion
-const beforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
-
-function statusGuard() {
-  window.removeEventListener('beforeunload', beforeUnload)
-  if (dirty()) window.addEventListener('beforeunload', beforeUnload)
-}
+const statusGuard = pendingUnload(dirty)
 
 export function discard() {
   delayedSave.cancel()
