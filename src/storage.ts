@@ -1,7 +1,6 @@
 import { openDB, type DBSchema } from 'idb'
-import { validCrop } from './editor/crop'
-import { references, validFitRect, type Project, type Snapshot, type Source } from './model'
-import { validateProject } from './project-validation'
+import { references, type Project, type Snapshot, type Source } from './model'
+import { hasProjectSources, validateProject } from './project-validation'
 
 export type Head = { draftId: string; revision: number }
 type Record = Snapshot & Head & { schemaVersion: 1 | 2; savedAt: number }
@@ -67,20 +66,13 @@ export async function loadDraft(): Promise<Draft | null> {
   const list = await tx.objectStore('sources').index('draftId').getAll(draftId)
   await tx.done
   const sources = new Map(list.map(source => [source.id, source]))
-  const hasSources = (projects: Project[]) => [...references(projects)].every(id => {
-    const source = sources.get(id)
-    return source?.blob instanceof Blob && source.blob.size === source.byteLength &&
-      source.width > 0 && source.height > 0
-  }) && projects.every(({ frames }) => frames.every(frame =>
-    (!frame.detail || (frame.detail.sourceId === frame.sourceId && validCrop(frame.detail.rect, sources.get(frame.sourceId)!))) &&
-    (!frame.fit?.rect || validFitRect(frame.fit.rect, sources.get(frame.sourceId)!))))
-  if (!hasSources([project])) throw Error('BrokenReferences')
+  if (!hasProjectSources([project], sources)) throw Error('BrokenReferences')
   let historyLost = false
   try {
     for (const previous of [...past, ...future]) {
       if (previous.frames.length) validateProject(previous, draftId)
     }
-    historyLost = !hasSources([...past, ...future])
+    historyLost = !hasProjectSources([...past, ...future], sources)
   } catch {
     historyLost = true
   }

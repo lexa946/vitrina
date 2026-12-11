@@ -1,4 +1,5 @@
-import { maxFrames, validPlacement, type Project } from './model'
+import { validCrop } from './editor/crop'
+import { maxFrames, references, validFitRect, validPlacement, type Project, type Source } from './model'
 import { uniqueFrameIds, validAssignments, validPlacementKeys } from './project-invariants'
 import { supportsSchemaV1, isSeriesComposition, templateIds } from './templates/template-registry'
 
@@ -36,4 +37,14 @@ export function validateProject(project: Project, id: string) {
       !validAssignments(layout.slots, project.frames) ||
       Object.values(layout.texts ?? {}).some(value => typeof value !== 'string' || value.length > 8000)) throw Error('BrokenReferences')
   }
+}
+
+export function hasProjectSources(projects: Project[], sources: ReadonlyMap<string, Source>): boolean {
+  return [...references(projects)].every(id => {
+    const source = sources.get(id)
+    return source?.blob instanceof Blob && source.blob.size === source.byteLength &&
+      source.width > 0 && source.height > 0
+  }) && projects.every(({ frames }) => frames.every(frame =>
+    (!frame.detail || (frame.detail.sourceId === frame.sourceId && validCrop(frame.detail.rect, sources.get(frame.sourceId)!))) &&
+    (!frame.fit?.rect || validFitRect(frame.fit.rect, sources.get(frame.sourceId)!))))
 }
