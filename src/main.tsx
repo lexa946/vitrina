@@ -3,13 +3,14 @@ import { createRoot } from 'react-dom/client'
 import logo from '../assets/brand/vitrina-logo.png'
 import punktIcon from '../assets/brand/punkt-icon.png'
 import { demoLabels, demoProject, demoProjects, loadDemo } from './templates/demo'
+import { DemoFrames } from './templates/demo-frames'
 import { ExportDialog, saveFile } from './export/export'
 import { canEditProject, outputCount, validCount, type Project, type Source, type TemplateId } from './model'
 import { outputFrames } from './templates/output-frames'
 import { useWorkspaceNavigation, type View, type ExportCorrection } from './workspace-navigation'
 import { addTarget, type ImportTarget } from './editor/import-batch'
 import { isSeriesComposition } from './templates/template-registry'
-import { emptySources, FramePicture } from './rendering/pictures'
+import { emptySources } from './rendering/pictures'
 import * as session from './editor/editor-session'
 import * as cloud from './cabinet/session'
 import { api, ApiError, cabinetEnabled, cabinetOrigin, type Credentials } from './cabinet/api'
@@ -565,18 +566,6 @@ function App() {
     {logout && auth && <Logout dirty={cloud.dirty()} run={signOut} close={() => setLogout(false)} />}
     {transfer && auth && view === 'projects' && <Transfer auth={auth} close={() => setTransfer(false)} open={openProject} onAuthError={onAuthError} />}
   </div>
-}
-
-function DemoFrames({ sources, project = demoProject, count = 5, label = false }: {
-  sources: ReadonlyMap<string, Source>; project?: Project; count?: number; label?: boolean
-}) {
-  const v3 = isSeriesComposition(project.template.id)
-  return <div className={count === 5 ? v3 ? 'four' : 'five' : 'three'}>{outputFrames(project, sources).slice(0, count).map(target =>
-    <figure key={target.frame.id}>
-      {(target.source || (v3 && sources.size > 0)) ? <FramePicture target={target} /> : <div className="frame-placeholder" />}
-      {label && <figcaption>{two(target.index + 1)} · {v3 ? target.frame.title || 'Кадр серии' : demoLabels[target.index]}</figcaption>}
-    </figure>
-  )}</div>
 }
 
 createRoot(document.getElementById('root')!).render(<App />)
