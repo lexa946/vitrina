@@ -2,6 +2,7 @@ import { messageFor } from './error-message'
 import { addTarget, completeImport, importCapacity, prepareImport, remainingRejections, type ImportTarget, type Rejected } from './editor/import-batch'
 import { apply, maxFrames, newProject, compactSnapshot, type Command, type Snapshot, type Source, type TemplateId, type SeriesCompositionSettings } from './model'
 import { editSnapshot, finishGroup, stepSnapshot, type EditGroup } from './editor/workspace-edit'
+import { subscriptions } from './editor/subscriptions'
 import { acquireDraftLock, commitDraft, loadDraft, readHead, sameHead, storageEvents, type Draft, type Head } from './storage'
 import { work } from './rendering/worker-client'
 
@@ -24,15 +25,12 @@ let state: State = {
   snapshot: null, sources: new Map(), rejected: [], available: false, storageError: '', notice: '',
   busy: false, importing: false, status: 'idle',
 }
-const listeners = new Set<() => void>()
-export const subscribe = (callback: () => void) => {
-  listeners.add(callback)
-  return () => { listeners.delete(callback) }
-}
+const events = subscriptions()
+export const subscribe = events.subscribe
 export const getState = () => state
 function update(patch: Partial<State>) {
   state = { ...state, ...patch }
-  for (const listener of listeners) listener()
+  events.publish()
 }
 
 let expected: Head | null = null

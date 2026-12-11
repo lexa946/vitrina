@@ -1,6 +1,7 @@
 import { addTarget, completeImport, importCapacity, prepareImport, remainingRejections, type ImportTarget } from '../editor/import-batch'
 import { thumbnailComposition, type Command, type Project, type Source } from '../model'
 import { editSnapshot, finishGroup, stepSnapshot, type EditGroup } from '../editor/workspace-edit'
+import { subscriptions } from '../editor/subscriptions'
 import { messageFor, type State } from '../session'
 import { work } from '../rendering/worker-client'
 import { api, ApiError, errorText, file, mapTwo, retry, stage, type CloudDetail, type CloudHead, type CloudSnapshot, type Credentials } from './api'
@@ -11,12 +12,12 @@ const initial: CloudState = {
   importing: false, status: 'idle', projectName: '', locked: false, conflict: false,
 }
 let state = initial
-const listeners = new Set<() => void>()
-export const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn) } }
+const events = subscriptions()
+export const subscribe = events.subscribe
 export const getState = () => state
 function update(delta: Partial<CloudState>) {
   state = { ...state, ...delta }
-  for (const listener of listeners) listener()
+  events.publish()
 }
 
 let confirmed: CloudHead | null = null
