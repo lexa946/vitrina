@@ -4,10 +4,12 @@ import { maxFrames } from './project-invariants'
 import { defaultPlacement, fullRect, validFitRect, validPlacement } from './project-geometry'
 import { paletteOverrides, withoutSlotReference } from './series-composition'
 import { supportsSchemaV1, isSeriesComposition, templateKey, type TemplateId } from './templates/template-registry'
-import type { Format, MainFit, PaletteVariant, Placement, Project, Rect, Series, SeriesCompositionSettings, Source } from './project-types'
+import type { MainFit, Project } from './project-types'
+import type { Command } from './project-command'
 
 export type { TemplateId } from './templates/template-registry'
 export type { Format, Rect, Placement, MainFit, Frame, Series, SeriesCompositionSettings, PaletteVariant, Project, Source, Snapshot } from './project-types'
+export type { Command } from './project-command'
 export { references, trimHistory, compactSnapshot, recordEdit, sourcesAfterCommand, undoRedo } from './project-history'
 export { activeSeriesComposition, paletteOverrides } from './series-composition'
 export { outputCount, canEditProject, frameComposition, thumbnailComposition } from './project-query'
@@ -20,27 +22,6 @@ export function newProject(id: TemplateId): Project {
     series: { appName: '', gradientOverride: null, exportFormat: 'png' }, frames: [],
   }
 }
-
-export type Command =
-  | { type: 'add'; sources: Source[]; slots?: Record<string, string> }
-  | { type: 'remove'; id: string }
-  | { type: 'move'; id: string; to: number }
-  | { type: 'replace'; id: string; source: Source }
-  | { type: 'replaceFit'; id: string; source: Source; template: TemplateId;
-      value: { rect: Rect; placement: Placement } | null }
-  | { type: 'text'; id: string; field: 'title' | 'sideText'; value: string }
-  | { type: 'v3Text'; zone: number; value: string }
-  | { type: 'v3Palette'; value: PaletteVariant }
-  | { type: 'v3Color'; role: string; value: string | null }
-  | { type: 'crop'; id: string; source: Pick<Source, 'id' | 'width' | 'height'>; rect: Rect | null }
-  | { type: 'appName'; value: string }
-  | { type: 'gradient'; value: Series['gradientOverride'] }
-  | { type: 'template'; id: TemplateId; base: Project }
-  | { type: 'fit'; id: string; source: Pick<Source, 'id' | 'width' | 'height'>; template: TemplateId;
-      value: { rect: Rect; placement: Placement } | null }
-  | { type: 'textColor'; value: string | null }
-  | { type: 'v3'; value: SeriesCompositionSettings }
-  | { type: 'format'; value: Format }
 
 export function apply(project: Project, command: Command): Project {
   if (command.type === 'v3Palette' || command.type === 'v3Color') {

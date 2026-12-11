@@ -1,4 +1,4 @@
-import type { Command } from './model'
+import type { Command } from './project-command'
 import type { Project, Snapshot, Source } from './project-types'
 
 export function references(projects: Project[]): Set<string> {
