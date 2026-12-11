@@ -1,7 +1,7 @@
 import layout from '../../assets/templates/manifests/templates.v1.json'
 import additional from '../../assets/templates/manifests/templates.v2.json'
 import type { Frame, Project, Rect, Series, Source } from '../model'
-import { containsRect, defaultPlacement, fullRect } from '../model'
+import { containsRect, defaultPlacement, fullRect } from '../project-geometry'
 import { supportsSchemaV1, templateKey } from './template-registry'
 import { validCrop } from '../editor/crop'
 import { paletteFor, seriesCatalog } from './series-layout'

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
-import { apply, defaultPlacement, fullRect, validFitRect, type Frame, type Placement, type Project, type Rect, type Source, type TemplateId } from '../model'
+import { apply, type Frame, type Placement, type Project, type Rect, type Source, type TemplateId } from '../model'
+import { defaultPlacement, fullRect, validFitRect } from '../project-geometry'
 import { FramePicture, SourcePicture } from '../rendering/pictures'
 import { outputFrames } from '../templates/output-frames'
 import { renderWarningMessage } from '../rendering/render-warning'
