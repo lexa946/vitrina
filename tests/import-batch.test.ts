@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { completeImport, prepareImport } from '../src/editor/import-batch'
+import { completeImport, prepareImport, prepareProjectImport } from '../src/editor/import-batch'
 import { work } from '../src/rendering/worker-client'
 import { apply, newProject, type Source } from '../src/model'
 import { sourceSlots } from '../src/templates/series-layout'
@@ -52,4 +52,15 @@ it('discards the entire batch if a late result arrives after cancellation', asyn
   release(source)
   await expect(pending).resolves.toBeNull()
   expect(decode).toHaveBeenCalledTimes(2)
+})
+
+it('does not apply an import to a project closed while decoding', async () => {
+  const project = newProject('clean')
+  let release!: (value: Source) => void
+  decode.mockReturnValueOnce(new Promise<Source>(resolve => { release = resolve }))
+  const pending = prepareProjectImport([file('late.png')], project, { kind: 'add' },
+    new AbortController().signal, message, [], undefined, () => undefined)
+  await vi.waitFor(() => expect(decode).toHaveBeenCalledOnce())
+  release(source)
+  await expect(pending).resolves.toBeNull()
 })

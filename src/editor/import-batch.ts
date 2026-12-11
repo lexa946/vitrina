@@ -57,3 +57,16 @@ export async function prepareImport(
   }
   return signal.aborted ? null : { accepted, rejected }
 }
+
+export async function prepareProjectImport(
+  files: File[], project: Project, target: ImportTarget, signal: AbortSignal,
+  messageFor: (error: unknown) => string, previous: Rejected[], retryId?: string,
+  currentProject?: () => Project | undefined,
+) {
+  const kept = remainingRejections(previous, target, retryId)
+  const batch = await prepareImport(files, project.id, importCapacity(project, target), signal, messageFor, target)
+  const current = currentProject ? currentProject() : project
+  if (!batch || signal.aborted || !current || current.id !== project.id) return null
+  const result = completeImport(current, target, batch)
+  return { ...result, rejected: [...kept, ...result.rejected] }
+}

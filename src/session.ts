@@ -1,5 +1,5 @@
 import { messageFor } from './error-message'
-import { addTarget, completeImport, importCapacity, prepareImport, remainingRejections, type ImportTarget, type Rejected } from './editor/import-batch'
+import { addTarget, prepareProjectImport, type ImportTarget, type Rejected } from './editor/import-batch'
 import { apply, maxFrames, newProject, compactSnapshot, type Command, type Snapshot, type Source, type TemplateId, type SeriesCompositionSettings } from './model'
 import { editSnapshot, finishGroup, stepSnapshot, type EditGroup } from './editor/workspace-edit'
 import { subscriptions } from './editor/subscriptions'
@@ -263,15 +263,13 @@ export async function importFiles(files: File[], target: ImportTarget = addTarge
   const starting = state.snapshot.project
   const controller = new AbortController()
   importRequest = controller
-  const capacity = importCapacity(starting, target)
-  const rejected = remainingRejections(state.rejected, target, retryId)
   update({ importing: true })
   try {
-    const batch = await prepareImport(files, starting.id, capacity, controller.signal, messageFor, target)
-    if (batch && !controller.signal.aborted && state.snapshot?.project.id === starting.id) {
-      const result = completeImport(state.snapshot.project, target, batch)
+    const result = await prepareProjectImport(files, starting, target, controller.signal, messageFor,
+      state.rejected, retryId, () => state.snapshot?.project)
+    if (result) {
       if (result.command) applyCommand(result.command)
-      update({ rejected: [...rejected, ...result.rejected] })
+      update({ rejected: result.rejected })
     }
   } finally {
     importRequest = null

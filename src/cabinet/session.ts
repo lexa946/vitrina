@@ -1,4 +1,4 @@
-import { addTarget, completeImport, importCapacity, prepareImport, remainingRejections, type ImportTarget } from '../editor/import-batch'
+import { addTarget, prepareProjectImport, type ImportTarget } from '../editor/import-batch'
 import { thumbnailComposition, type Command, type Project, type Source } from '../model'
 import { sameProjectValue } from '../project-equality'
 import { editSnapshot, finishGroup, stepSnapshot, type EditGroup } from '../editor/workspace-edit'
@@ -170,14 +170,12 @@ export async function importFiles(files: File[], target: ImportTarget = addTarge
   const project = state.snapshot?.project
   if (!project || state.importing || state.locked || !files.length) return
   const signal = lifetime.signal
-  const rejected = remainingRejections(state.rejected, target, retryId)
-  const limit = importCapacity(project, target)
   update({ importing: true })
   try {
-    const batch = await prepareImport(files, project.id, limit, signal, messageFor, target)
-    if (!batch || signal.aborted || state.snapshot?.project.id !== project.id) return
-    const result = completeImport(state.snapshot.project, target, batch)
-    update({ importing: false, rejected: [...rejected, ...result.rejected] })
+    const result = await prepareProjectImport(files, project, target, signal, messageFor,
+      state.rejected, retryId, () => state.snapshot?.project)
+    if (!result) return
+    update({ importing: false, rejected: result.rejected })
     if (result.command && !signal.aborted) await command(result.command)
   } finally { if (!signal.aborted && state.importing) update({ importing: false }) }
 }
