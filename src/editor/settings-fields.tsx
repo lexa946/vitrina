@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import * as session from './editor-session'
 import type { Frame } from '../model'
+import { maxAppNameLength, validHexColor } from '../project-invariants'
 import { templateKey, type TemplateId } from '../templates/template-registry'
 
 export const hasFitForTemplate = (frame: Frame, id: TemplateId) =>
@@ -24,7 +25,7 @@ export function SettingsSection({ title, note, children, requestSlot }: {
 }
 
 export function AppNameInput({ value, disabled, readOnly }: { value: string; disabled: boolean; readOnly?: boolean }) {
-  return <label>Имя приложения<input value={value} maxLength={80} disabled={disabled} readOnly={readOnly}
+  return <label>Имя приложения<input value={value} maxLength={maxAppNameLength} disabled={disabled} readOnly={readOnly}
     onBlur={() => { if (!readOnly) void session.save() }}
     onChange={event => void session.command({ type: 'appName', value: event.currentTarget.value }, 'appName')} /></label>
 }
@@ -35,11 +36,11 @@ export function ColorField({ id, pickerId, label, pickerLabel, value, modified, 
 }) {
   const [hex, setHex] = useState(value.toUpperCase())
   useEffect(() => setHex(value.toUpperCase()), [value])
-  const valid = /^#[0-9A-F]{6}$/.test(hex)
+  const valid = validHexColor(hex)
   const setColor = (input: string) => {
     const next = input.toUpperCase()
     setHex(next)
-    if (/^#[0-9A-F]{6}$/.test(next)) apply(next)
+    if (validHexColor(next)) apply(next)
   }
   const finish = () => { setHex(value.toUpperCase()); void session.save() }
   return <div className="v3-color">

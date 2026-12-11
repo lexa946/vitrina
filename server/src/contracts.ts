@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { maxFrames, maxFrameTextLength, minFrames, uniqueFrameIds, validAssignments, validPlacementKeys } from '../../src/project-invariants'
+import { hexColorPattern, maxAppNameLength, maxFrames, maxFrameTextLength, minFrames, uniqueFrameIds, validAssignments, validPlacementKeys } from '../../src/project-invariants'
 import { supportsSchemaV1, isSeriesComposition, templateIds, seriesTemplateIds } from '../../src/templates/template-registry'
 
 export class CabinetError extends Error {
@@ -19,7 +19,7 @@ const graphemes = new Intl.Segmenter('ru', { granularity: 'grapheme' })
 const sized = (limit: number) => z.string().max(limit * 16).refine(value =>
   [...graphemes.segment(value)].length <= limit)
 export const projectName = sized(120).refine(value => value.trim().length > 0).transform(value => value.trim())
-const hex = z.string().regex(/^#[0-9a-f]{6}$/i)
+const hex = z.string().regex(hexColorPattern)
 const rect = z.strictObject({
   x: z.number().min(0).max(1), y: z.number().min(0).max(1),
   width: z.number().gt(0).max(1), height: z.number().gt(0).max(1),
@@ -31,7 +31,7 @@ const frame = z.strictObject({
 const snapshotFields = {
   projectName, template,
   series: z.strictObject({
-    appName: sized(80),
+    appName: sized(maxAppNameLength),
     gradientOverride: z.strictObject({ first: hex, last: hex }).nullable(),
     textColor: hex.optional(),
     exportFormat: z.enum(['png', 'jpg']),
