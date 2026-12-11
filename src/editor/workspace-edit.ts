@@ -1,4 +1,5 @@
 import { apply, compactSnapshot, recordEdit, sourcesAfterCommand, undoRedo, type Command, type Snapshot, type Source } from '../model'
+import { sameProjectValue } from '../project-equality'
 
 export type EditGroup = { field: string; previous: Snapshot }
 type Sources = ReadonlyMap<string, Source>
@@ -14,7 +15,7 @@ export function editSnapshot(snapshot: Snapshot, sources: Sources, command: Comm
 export function finishGroup(snapshot: Snapshot, sources: Sources, { previous }: EditGroup) {
   const { project } = snapshot
   const before = { ...previous.project, series: { ...previous.project.series, exportFormat: project.series.exportFormat } }
-  if (JSON.stringify(before) === JSON.stringify(project)) return { snapshot: { ...previous, project }, sources }
+  if (sameProjectValue(before, project)) return { snapshot: { ...previous, project }, sources }
   return compactSnapshot(recordEdit(previous, project), sources)
 }
 

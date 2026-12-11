@@ -1,4 +1,5 @@
 import { validCrop } from './editor/crop'
+import { sameProjectValue } from './project-equality'
 import { supportsSchemaV1, isSeriesComposition, templateKey, type TemplateId, type SeriesTemplateId } from './templates/template-registry'
 
 export type { TemplateId } from './templates/template-registry'
@@ -179,7 +180,7 @@ export function apply(project: Project, command: Command): Project {
     return { ...project, series, schemaVersion: 2, template: { id: command.id, version: 1 } }
   }
   if (command.type === 'v3') {
-    if (!isSeriesComposition(project.template.id) || JSON.stringify(project.series.v3) === JSON.stringify(command.value)) return project
+    if (!isSeriesComposition(project.template.id) || sameProjectValue(project.series.v3, command.value)) return project
     return { ...project, series: { ...project.series, v3: command.value } }
   }
   if (command.type === 'textColor') {
@@ -204,7 +205,7 @@ export function apply(project: Project, command: Command): Project {
   if (command.type === 'appName' || command.type === 'format' || command.type === 'gradient') {
     const key = command.type === 'appName' ? 'appName'
       : command.type === 'format' ? 'exportFormat' : 'gradientOverride'
-    if (JSON.stringify(project.series[key]) === JSON.stringify(command.value)) return project
+    if (sameProjectValue(project.series[key], command.value)) return project
     return { ...project, series: { ...project.series, [key]: command.value } }
   }
   const index = project.frames.findIndex(frame => frame.id === command.id)
@@ -234,8 +235,8 @@ export function apply(project: Project, command: Command): Project {
       if (command.template !== project.template.id) return project
       const { value, source } = command
       if (value && (!validFitRect(value.rect, source) || !validPlacement(value.placement))) return project
-      const cropped = value && JSON.stringify(value.rect) !== JSON.stringify(fullRect)
-      const placed = value && JSON.stringify(value.placement) !== JSON.stringify(defaultPlacement)
+      const cropped = value && !sameProjectValue(value.rect, fullRect)
+      const placed = value && !sameProjectValue(value.placement, defaultPlacement)
       frames[index] = { ...frame, sourceId: source.id, detail: undefined,
         fit: cropped || placed ? { sourceId: source.id,
           ...(cropped ? { rect: value.rect } : {}),
@@ -258,7 +259,7 @@ export function apply(project: Project, command: Command): Project {
             ...(Object.keys(placements).length ? { placements } : {}) }
         }
       }
-      if (JSON.stringify(frame.fit) === JSON.stringify(fit)) return project
+      if (sameProjectValue(frame.fit, fit)) return project
       frames[index] = { ...frame, fit }
       return { ...project, schemaVersion: 2, frames }
     }
@@ -270,7 +271,7 @@ export function apply(project: Project, command: Command): Project {
       const { source, rect } = command
       if (project.template.id !== 'detail' || source.id !== frame.sourceId) return project
       if (rect && !validCrop(rect, source)) throw Error('InvalidCrop')
-      if (JSON.stringify(frame.detail?.rect ?? null) === JSON.stringify(rect)) return project
+      if (sameProjectValue(frame.detail?.rect ?? null, rect)) return project
       frames[index] = { ...frame, detail: rect ? { sourceId: source.id, rect } : undefined }
       break
     }

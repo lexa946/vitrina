@@ -1,5 +1,6 @@
 import { addTarget, completeImport, importCapacity, prepareImport, remainingRejections, type ImportTarget } from '../editor/import-batch'
 import { thumbnailComposition, type Command, type Project, type Source } from '../model'
+import { sameProjectValue } from '../project-equality'
 import { editSnapshot, finishGroup, stepSnapshot, type EditGroup } from '../editor/workspace-edit'
 import { subscriptions } from '../editor/subscriptions'
 import { messageFor, type State } from '../session'
@@ -201,7 +202,7 @@ export function save(retryFailed = false): Promise<void> {
       job.body ??= job.project === confirmedProject ? { ...current.snapshot, projectName: job.projectName } :
         await stage(job.project, job.sources, job.projectName,
           { scopeKind: 'project', scopeId: current.projectId }, auth, signal, sourceMap, undefined,
-          confirmedProject && JSON.stringify(thumbnailComposition(confirmedProject)) === JSON.stringify(thumbnailComposition(job.project))
+          confirmedProject && sameProjectValue(thumbnailComposition(confirmedProject), thumbnailComposition(job.project))
             ? current.snapshot.thumbnailAssetId : undefined)
       const saved = await retry(() => api<CloudHead>(`/projects/${current.projectId}/head`, {
         method: 'PUT', body: job.body, key: job.key, revision: job.expected, signal,
