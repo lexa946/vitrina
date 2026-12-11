@@ -19,7 +19,7 @@ import { Login, Logout, NewProject, Projects, RenameProject, Transfer } from './
 import { CabinetIcon, CabinetMenu } from './cabinet/visual'
 import cabinetLogo from '../assets/cabinet/brand/vitrina-logo.png'
 import { readHead, readImport } from './storage'
-import { editorV2Write, selectableTemplates, templateFor, two, seriesCatalogUrl } from './templates/templates'
+import { editorV2Write, selectableTemplates, two, seriesCatalogUrl } from './templates/templates'
 import { TrialAssignments, TrialControls, TrialFrames, trialProject, useTemplateTry } from './templates/template-try'
 import { work } from './rendering/worker-client'
 import { Editor } from './screens/editor'
@@ -28,6 +28,7 @@ import { Preview } from './screens/preview'
 import { SeriesTexts, useNarrowSeriesTexts } from './screens/series-texts'
 import { Upload } from './screens/upload'
 import { Home } from './screens/home'
+import { TemplateDetail } from './screens/template-detail'
 import './style.css'
 import './cabinet/style.css'
 import './screens/editor-audit.css'
@@ -307,7 +308,6 @@ function App() {
     fileInput.current.click()
   }
   const move = (id: string, to: number) => void session.command({ type: 'move', id, to })
-  const template = templateFor(templateId)
   const cover = (id: TemplateId) => trialProjects.has(id) ?
     <TrialFrames project={trialProjects.get(id)!} files={trial.files} count={1} /> :
     isSeriesComposition(id) ? <img className="v3-catalog-cover" src={seriesCatalogUrl(id)} alt="" /> :
@@ -463,22 +463,11 @@ function App() {
       {demoErrorPanel}
     </main>}
 
-    {view === 'template' && <main className="shell public-page">
-      <button className="plain back" onClick={() => navigate('catalog')}>← Все шаблоны</button>
-      <div className="page-heading"><div><h1>{template.name}</h1><p className="lede">{descriptions[templateId]}</p></div>
-        <button className="primary" disabled={checking || Boolean(capabilityError) || state.busy || creating}
-          onClick={() => start(templateId)}>Использовать шаблон</button>
-      </div>
-      <section className="demo-board template-board">
-        <div className="board-heading"><strong>{trialProjects.has(templateId) ? 'Ваша примерка' : 'Пример серии · Пункт'}</strong>
-          <small>{outputCount(trialProjects.get(templateId) ?? demoProjects[templateId])} КАДРОВ</small></div>
-        <div className="stage">{trialProjects.has(templateId) ? <TrialFrames project={trialProjects.get(templateId)!} files={trial.files} />
-          : <DemoFrames project={demoProjects[templateId]} sources={demo} label />}</div>
-        {trialProjects.has(templateId) && <TrialAssignments project={trialProjects.get(templateId)!} trial={trial} />}
-        {demoErrorPanel}
-      </section>
-      <p className="caption">Вертикальная серия　 1080 × 1920 px　 PNG / JPG</p>
-    </main>}
+    {view === 'template' && <TemplateDetail id={templateId} description={descriptions[templateId]}
+      trialProject={trialProjects.get(templateId)} trial={trial} demoProject={demoProjects[templateId]}
+      demoSources={demo} error={demoErrorPanel}
+      disabled={checking || Boolean(capabilityError) || state.busy || creating}
+      start={() => void start(templateId)} back={() => navigate('catalog')} />}
 
     {view === 'upload' && project && <Upload hosted={hosted} project={project} sources={sources} rejected={state.rejected}
       importing={state.importing} choose={choose} move={move}
