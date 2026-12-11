@@ -3,6 +3,7 @@ import { templateIds, templateKey } from './templates/template-registry'
 export const minFrames = 3
 export const maxFrames = 10
 export const maxFrameTextLength = 500
+export const validCount = (count: number) => count >= minFrames && count <= maxFrames
 export const maxAppNameLength = 80
 export const hexColorPattern = /^#[0-9a-f]{6}$/i
 export const validHexColor = (value: string) => hexColorPattern.test(value)

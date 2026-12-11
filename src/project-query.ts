@@ -1,0 +1,30 @@
+import type { Frame, Project, TemplateId } from './model'
+import { validCount } from './project-invariants'
+import { activeSeriesComposition } from './series-composition'
+import { isSeriesComposition, templateKey } from './templates/template-registry'
+
+export const outputCount = (project: Pick<Project, 'template' | 'series' | 'frames'>) =>
+  isSeriesComposition(project.template.id) ? project.series.v3?.count ?? 4 : project.frames.length
+
+export const canEditProject = (project: Project | undefined) => Boolean(project &&
+  (isSeriesComposition(project.template.id) ? project.frames.length > 0 : validCount(project.frames.length)))
+
+export function frameComposition(frame: Frame, id: TemplateId) {
+  return {
+    sourceId: frame.sourceId, title: frame.title,
+    sideText: id === 'offset' ? frame.sideText || undefined : undefined,
+    detail: id === 'detail' ? frame.detail : undefined,
+    crop: frame.fit?.rect, placement: frame.fit?.placements?.[templateKey(id)],
+  }
+}
+
+export function thumbnailComposition(project: Pick<Project, 'template' | 'series' | 'frames'>) {
+  const { appName, gradientOverride, textColor } = project.series
+  const frame = project.frames[0]
+  if (frame && isSeriesComposition(project.template.id)) {
+    return { template: project.template, appName, gradientOverride, textColor, v3: activeSeriesComposition(project.series.v3),
+      frames: project.frames.map(item => ({ id: item.id, ...frameComposition(item, project.template.id) })) }
+  }
+  return frame && { template: project.template, appName, gradientOverride, textColor, total: project.frames.length,
+    frame: frameComposition(frame, project.template.id) }
+}
