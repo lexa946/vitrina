@@ -4,7 +4,7 @@ import logo from '../assets/brand/vitrina-logo.png'
 import { demoProject, demoProjects, loadDemo } from './templates/demo'
 import { DemoFrames } from './templates/demo-frames'
 import { ExportDialog, saveFile } from './export/export'
-import { canEditProject, outputCount, validCount, type Project, type Source, type TemplateId } from './model'
+import { canEditProject, type Project, type Source, type TemplateId } from './model'
 import { outputFrames } from './templates/output-frames'
 import { useWorkspaceNavigation, type View, type ExportCorrection } from './workspace-navigation'
 import { addTarget, type ImportTarget } from './editor/import-batch'
@@ -20,7 +20,7 @@ import { CabinetIcon, CabinetMenu } from './cabinet/visual'
 import cabinetLogo from '../assets/cabinet/brand/vitrina-logo.png'
 import { readHead, readImport } from './storage'
 import { editorV2Write, selectableTemplates, two, seriesCatalogUrl } from './templates/templates'
-import { TrialAssignments, TrialControls, TrialFrames, trialProject, useTemplateTry } from './templates/template-try'
+import { TrialFrames, trialProject, useTemplateTry } from './templates/template-try'
 import { work } from './rendering/worker-client'
 import { Editor } from './screens/editor'
 import { RejectedFiles } from './editor/frame-controls'
@@ -29,6 +29,7 @@ import { SeriesTexts, useNarrowSeriesTexts } from './screens/series-texts'
 import { Upload } from './screens/upload'
 import { Home } from './screens/home'
 import { TemplateDetail } from './screens/template-detail'
+import { TemplateCatalog } from './screens/template-catalog'
 import './style.css'
 import './cabinet/style.css'
 import './screens/editor-audit.css'
@@ -430,38 +431,9 @@ function App() {
       disabled={checking || Boolean(capabilityError) || state.busy} canRestore={state.available && !auth}
       start={() => void start('clean')} catalog={() => navigate('catalog')} restore={() => void restore()} />}
 
-    {view === 'catalog' && <main className="shell public-page">
-      <p className="eyebrow">Библиотека</p>
-      <h1>Шаблоны серий</h1>
-      <p className="lede">Сравните композиции на примере планировщика «Пункт».</p>
-      {editorV2Write && <TrialControls trial={trial} />}
-      <div className="catalog">
-        {selectableTemplates.map(item => {
-          const id = item.id as TemplateId
-          return <article className="template-card" key={id}>
-            <div className={`template-art ${id}`}>{cover(id)}</div>
-            <div className="template-copy">
-              <h2>{trial.files.length ? <button className="plain template-title-link" onClick={() => showTemplate(id)}>{item.name}</button>
-                : item.name}</h2><p>{descriptions[id]}</p>
-              <div><small>{outputCount(trialProjects.get(id) ?? demoProjects[id])} КАДРОВ · 9∶16</small><button disabled={trial.busy} onClick={() => {
-                if (trial.files.length) { void start(id); return }
-                showTemplate(id)
-              }}>{trial.files.length ? (isSeriesComposition(id) || validCount(trial.files.length)) ? 'Открыть в редакторе' : 'Продолжить загрузку'
-                : 'Смотреть шаблон'}</button></div>
-            </div>
-          </article>
-        })}
-      </div>
-      {trial.files.length > 0 && <section className="trial-preview">
-            <div className="board-heading"><h2>Примерка серии</h2><select aria-label="Шаблон примерки" value={trial.selected}
-          onChange={event => trial.setSelected(event.target.value as TemplateId)}>
-          {selectableTemplates.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select></div>
-        <TrialFrames key={trial.selected} project={trialProjects.get(trial.selected)!} files={trial.files} />
-        <TrialAssignments project={trialProjects.get(trial.selected)!} trial={trial} />
-      </section>}
-      {demoErrorPanel}
-    </main>}
+    {view === 'catalog' && <TemplateCatalog trial={trial} projects={trialProjects} examples={demoProjects}
+      descriptions={descriptions} cover={cover} error={demoErrorPanel} select={showTemplate}
+      start={id => void start(id)} />}
 
     {view === 'template' && <TemplateDetail id={templateId} description={descriptions[templateId]}
       trialProject={trialProjects.get(templateId)} trial={trial} demoProject={demoProjects[templateId]}
