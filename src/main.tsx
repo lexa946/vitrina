@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import logo from '../assets/brand/vitrina-logo.png'
-import punktIcon from '../assets/brand/punkt-icon.png'
-import { demoLabels, demoProject, demoProjects, loadDemo } from './templates/demo'
+import { demoProject, demoProjects, loadDemo } from './templates/demo'
 import { DemoFrames } from './templates/demo-frames'
 import { ExportDialog, saveFile } from './export/export'
 import { canEditProject, outputCount, validCount, type Project, type Source, type TemplateId } from './model'
@@ -20,7 +19,7 @@ import { Login, Logout, NewProject, Projects, RenameProject, Transfer } from './
 import { CabinetIcon, CabinetMenu } from './cabinet/visual'
 import cabinetLogo from '../assets/cabinet/brand/vitrina-logo.png'
 import { readHead, readImport } from './storage'
-import { demoScreens, editorV2Write, selectableTemplates, templateFor, two, seriesCatalogUrl } from './templates/templates'
+import { editorV2Write, selectableTemplates, templateFor, two, seriesCatalogUrl } from './templates/templates'
 import { TrialAssignments, TrialControls, TrialFrames, trialProject, useTemplateTry } from './templates/template-try'
 import { work } from './rendering/worker-client'
 import { Editor } from './screens/editor'
@@ -28,6 +27,7 @@ import { RejectedFiles } from './editor/frame-controls'
 import { Preview } from './screens/preview'
 import { SeriesTexts, useNarrowSeriesTexts } from './screens/series-texts'
 import { Upload } from './screens/upload'
+import { Home } from './screens/home'
 import './style.css'
 import './cabinet/style.css'
 import './screens/editor-audit.css'
@@ -426,32 +426,9 @@ function App() {
       {demoErrorPanel}
     </NewProject>}
 
-    {view === 'home' && <main className="home shell">
-      <div className="home-copy">
-        <p className="eyebrow">Для Android-приложений</p>
-        <h1>Скриншоты<br />для RuStore</h1>
-        <p className="lede">Оформите экраны приложения в единую серию и скачайте её для карточки в магазине.</p>
-        <div className="actions">
-          <button className="primary" disabled={checking || Boolean(capabilityError) || state.busy} onClick={() => start('clean')}>Загрузить скриншоты</button>
-          <button onClick={() => navigate('catalog')}>Выбрать шаблон</button>
-          {state.available && !auth && <button onClick={restore}>Продолжить черновик</button>}
-        </div>
-        <p className="workflow">Шаблон → Исходники → Редактор → ZIP</p>
-      </div>
-      <section className="demo-board" aria-label="Пример серии Пункт">
-        <div className="board-heading"><strong><img src={punktIcon} alt="" /> Пункт · Планировщик задач</strong><small>ПРИМЕР СЕРИИ</small></div>
-        <div className="board-section originals">
-          <div className="board-heading"><strong>До · Экраны приложения</strong><small>5 ИСХОДНИКОВ</small></div>
-          <div className="five">{demoScreens.map((url, i) => <img src={url} alt={demoLabels[i]} key={url} />)}</div>
-        </div>
-        <div className="board-section">
-          <div className="board-heading"><strong>После · Серия для RuStore</strong><small>ЧИСТЫЙ ФОКУС</small></div>
-          <DemoFrames sources={demo} />
-          {demoErrorPanel}
-        </div>
-        <div className="board-heading"><small>1080 × 1920 px</small><small>PNG / JPG</small></div>
-      </section>
-    </main>}
+    {view === 'home' && <Home sources={demo} error={demoErrorPanel}
+      disabled={checking || Boolean(capabilityError) || state.busy} canRestore={state.available && !auth}
+      start={() => void start('clean')} catalog={() => navigate('catalog')} restore={() => void restore()} />}
 
     {view === 'catalog' && <main className="shell public-page">
       <p className="eyebrow">Библиотека</p>
