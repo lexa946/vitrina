@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { supportsSchemaV1, isSeriesComposition, templateIds, templateKey, seriesTemplateIds } from '../../src/templates/template-registry'
+import { uniqueFrameIds, validAssignments, validPlacementKeys } from '../../src/project-invariants'
+import { supportsSchemaV1, isSeriesComposition, templateIds, seriesTemplateIds } from '../../src/templates/template-registry'
 
 export class CabinetError extends Error {
   constructor(readonly status: number, readonly code: string, readonly details?: Record<string, unknown>) {
@@ -61,7 +62,7 @@ const snapshotV2 = z.strictObject({ ...snapshotFields, schemaVersion: z.literal(
   frames: z.array(frame.extend({ fit: fit.optional() })).max(10) })
 export const snapshot = z.discriminatedUnion('schemaVersion', [snapshotV1, snapshotV2]).superRefine((value, ctx) => {
   const fail = (message: string) => ctx.addIssue({ code: 'custom', message })
-  if (new Set(value.frames.map(item => item.id)).size !== value.frames.length) fail('Duplicate frame IDs')
+  if (!uniqueFrameIds(value.frames)) fail('Duplicate frame IDs')
   if (Boolean(value.frames.length) !== Boolean(value.thumbnailAssetId)) fail('Thumbnail does not match frame count')
   if (value.schemaVersion === 1 && !supportsSchemaV1(value.template.id)) fail('Unsupported template for v1')
   if (value.schemaVersion === 2) {
@@ -69,9 +70,7 @@ export const snapshot = z.discriminatedUnion('schemaVersion', [snapshotV1, snaps
     if ((v3 && !isSeriesComposition(value.template.id)) ||
       (isSeriesComposition(value.template.id) && v3ByTemplate?.[value.template.id])) fail('Invalid V3 layout')
     for (const layout of [...(v3 ? [v3] : []), ...Object.values(v3ByTemplate ?? {})]) {
-      const assigned = Object.values(layout.slots ?? {})
-      if (new Set(assigned).size !== assigned.length ||
-        assigned.some(id => !value.frames.some(frame => frame.id === id))) fail('Invalid V3 layout')
+      if (!validAssignments(layout.slots, value.frames)) fail('Invalid V3 layout')
     }
   }
   if (value.frames.some(item => item.detail &&
@@ -81,7 +80,7 @@ export const snapshot = z.discriminatedUnion('schemaVersion', [snapshotV1, snaps
   if (value.schemaVersion === 2 && value.frames.some(({ sourceId, fit }) => fit &&
     (fit.sourceId !== sourceId || (fit.rect && (fit.rect.x + fit.rect.width > 1 + 1e-8 ||
       fit.rect.y + fit.rect.height > 1 + 1e-8)) ||
-      Object.keys(fit.placements ?? {}).some(key => !templateIds.map(templateKey).includes(key))))) fail('InvalidFit')
+      !validPlacementKeys(fit.placements)))) fail('InvalidFit')
 })
 export const createProjectBody = z.strictObject({ projectName, template })
 export const renameBody = z.strictObject({ projectName })
