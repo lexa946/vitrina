@@ -1,8 +1,9 @@
+export { NewProject } from './new-project'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react'
 import { BlobPicture, FramePicture } from '../rendering/pictures'
 import { loadDraft, pinImport, pinnedSources, readImport, releaseImport, type ImportPin } from '../storage'
-import { selectableTemplates, templateFor } from '../templates/templates'
-import { outputCount, type TemplateId } from '../model'
+import { templateFor } from '../templates/templates'
+import { outputCount } from '../model'
 import { outputFrames } from '../templates/output-frames'
 import { api, ApiError, cabinetOrigin, errorText, file, stage, type Card, type Credentials } from './api'
 import { CabinetIcon, CabinetMenu } from './visual'
@@ -20,70 +21,6 @@ function Modal({ title, children, close, variant = '', titleIcon }: {
       <button className="icon-btn" type="button" onClick={close} aria-label="Закрыть"><CabinetIcon name="close" /></button></div>
     {children}
   </dialog>
-}
-
-export function NewProject({ initialTemplate, initialName = '', descriptions, preview, submit, tryTemplates, children }: {
-  initialTemplate: TemplateId; initialName?: string; descriptions: Record<TemplateId, string>; preview: (id: TemplateId) => ReactNode
-  submit: (name: string, template: TemplateId) => Promise<void>; tryTemplates?: () => void; children?: ReactNode
-}) {
-  const [name, setName] = useState(initialName)
-  const [template, setTemplate] = useState(initialTemplate)
-  const [busy, setBusy] = useState(false)
-  const [problem, setProblem] = useState('')
-  return <main className="shell public-page new-project" aria-labelledby="new-project-heading">
-    <h1 id="new-project-heading">Новый проект</h1>
-    <form onSubmit={async event => {
-      event.preventDefault()
-      if (busy || !name.trim()) return
-      setProblem('')
-      setBusy(true)
-      try { await submit(name.trim(), template) }
-      catch (reason) { setProblem(errorText(reason)) }
-      finally { setBusy(false) }
-    }}>
-      <div className="new-project-name">
-        <label htmlFor="new-project-name">Название проекта</label>
-        <input id="new-project-name" aria-describedby="new-project-name-help" required maxLength={120} disabled={busy}
-          value={name} onChange={event => setName(event.target.value)} />
-        <p id="new-project-name-help">Это название будет видно в «Моих проектах».</p>
-      </div>
-      <fieldset disabled={busy} onFocus={event => {
-        const radio = event.target
-        if (!(radio instanceof HTMLInputElement) || radio.name !== 'template') return
-        const card = radio.closest('.template-card')
-        const grid = card?.parentElement
-        if (card && grid && card.clientHeight + 12 <= grid.clientHeight) {
-          card.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-        }
-      }}>
-        <legend>Выберите шаблон</legend>
-        <div className="new-project-grid">
-          {selectableTemplates.map(item => {
-            const id = item.id as TemplateId
-            return <div key={id} className="template-card">
-              <div className={`template-art ${id}`}>{preview(id)}</div>
-              <label className="new-project-option">
-                <input type="radio" name="template" value={id} checked={template === id}
-                  aria-labelledby={`template-name-${id}`} aria-describedby={`template-description-${id}`} onChange={() => setTemplate(id)} />
-                <strong id={`template-name-${id}`}>{item.name}</strong>
-                <span id={`template-description-${id}`}>{descriptions[id]}</span>
-              </label>
-            </div>
-          })}
-        </div>
-      </fieldset>
-      {children}
-      {problem && <p className="alert" role="alert">{problem}</p>}
-      <div className="actions new-project-next">
-        {tryTemplates && <button className="plain new-project-try" type="button" disabled={busy}
-          onClick={tryTemplates}>Примерить на своих скриншотах</button>}
-        <p>Далее — загрузка скриншотов.</p>
-        <button className="primary" type="submit" disabled={busy || !name.trim()}>
-          {busy ? 'Создаём…' : 'Создать проект'}<CabinetIcon name="arrow-right" />
-        </button>
-      </div>
-    </form>
-  </main>
 }
 
 export function RenameProject({ initialName, close, submit }: {
