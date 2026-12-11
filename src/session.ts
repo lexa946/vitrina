@@ -3,6 +3,7 @@ import { addTarget, prepareProjectImport, type ImportTarget, type Rejected } fro
 import { apply, maxFrames, newProject, compactSnapshot, type Command, type Snapshot, type Source, type TemplateId, type SeriesCompositionSettings } from './model'
 import { editSnapshot, finishGroup, stepSnapshot, type EditGroup } from './editor/workspace-edit'
 import { subscriptions } from './editor/subscriptions'
+import { saveScheduler } from './editor/save-scheduler'
 import { acquireDraftLock, commitDraft, loadDraft, readHead, sameHead, storageEvents, type Draft, type Head } from './storage'
 import { work } from './rendering/worker-client'
 
@@ -38,7 +39,7 @@ let release: (() => void) | null = null
 let activeWrite: Promise<void> | null = null
 let importRequest: AbortController | null = null
 let group: EditGroup | null = null
-let timer = 0
+const delayedSave = saveScheduler(() => { void save() })
 let revision = 0
 let savedRevision = 0
 let exiting = false
@@ -171,7 +172,7 @@ async function editing(explicit = false) {
 export const takeEditing = () => editing(true)
 
 export function flushGroup() {
-  window.clearTimeout(timer)
+  delayedSave.cancel()
   if (!group || !state.snapshot) return
   const completed = finishGroup(state.snapshot, state.sources, group)
   group = null
@@ -222,8 +223,7 @@ function changed(patch: Partial<State>, delayed: boolean) {
   update({ ...patch, status: writeConflict ? 'error' : 'changed' })
   updateUnload()
   if (delayed) {
-    window.clearTimeout(timer)
-    timer = window.setTimeout(() => { void save() }, 500)
+    delayedSave.schedule()
   } else void save()
 }
 

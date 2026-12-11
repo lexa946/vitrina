@@ -3,6 +3,7 @@ import { thumbnailComposition, type Command, type Project, type Source } from '.
 import { sameProjectValue } from '../project-equality'
 import { editSnapshot, finishGroup, stepSnapshot, type EditGroup } from '../editor/workspace-edit'
 import { subscriptions } from '../editor/subscriptions'
+import { saveScheduler } from '../editor/save-scheduler'
 import { messageFor, type State } from '../session'
 import { work } from '../rendering/worker-client'
 import { api, ApiError, errorText, file, mapTwo, retry, stage, type CloudDetail, type CloudHead, type CloudSnapshot, type Credentials } from './api'
@@ -29,7 +30,7 @@ let sourceMap = new Map<string, string>()
 let version = 0
 let storedVersion = 0
 let editBefore: EditGroup | null = null
-let timer = 0
+const delayedSave = saveScheduler(() => { void save() })
 let writing: Promise<void> | null = null
 type Pending = { version: number; expected: number; key: string; project: Project; projectName: string;
   sources: ReadonlyMap<string, Source>; body?: CloudSnapshot }
@@ -50,7 +51,7 @@ function statusGuard() {
 }
 
 export function discard() {
-  clearTimeout(timer)
+  delayedSave.cancel()
   lifetime.abort()
   lifetime = new AbortController()
   sourceMap = new Map()
@@ -65,7 +66,7 @@ export function discard() {
 export function pause() {
   if (!confirmed) return
   lifetime.abort()
-  clearTimeout(timer)
+  delayedSave.cancel()
   writing = null
   update({ locked: true, importing: false, status: dirty() ? 'error' : 'saved' })
 }
@@ -136,8 +137,7 @@ function changed(delta: Partial<CloudState>, delayed: boolean) {
   update({ ...delta, status: state.conflict ? 'error' : 'changed', ...(state.conflict ? {} : { storageError: '' }) })
   statusGuard()
   if (delayed) {
-    clearTimeout(timer)
-    timer = window.setTimeout(() => void save(), 500)
+    delayedSave.schedule()
   } else void save()
 }
 
@@ -183,7 +183,7 @@ export async function importFiles(files: File[], target: ImportTarget = addTarge
 export function discardRejected(id: string) { update({ rejected: state.rejected.filter(item => item.id !== id) }) }
 
 export function save(retryFailed = false): Promise<void> {
-  clearTimeout(timer)
+  delayedSave.cancel()
   finishEdit()
   if (writing) return writing
   const auth = credentials
