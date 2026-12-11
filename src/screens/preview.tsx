@@ -3,7 +3,7 @@ import punktIcon from '../../assets/brand/punkt-icon.png'
 import measurements from '../../assets/templates/references/measurements.json'
 import type { Project, Source } from '../model'
 import { canExport, missingScreens, outputFrames } from '../templates/output-frames'
-import { isV3Template } from '../templates/template-registry'
+import { isSeriesComposition } from '../templates/template-registry'
 import { FramePicture } from '../rendering/pictures'
 import { templateFor, two } from '../templates/templates'
 import { slotNumbers, type SourceSlot } from '../templates/v3-layout'
@@ -38,7 +38,7 @@ export function Preview({ project, sources, prototype, onEdit, onExport, onAssig
   const drag = useRef<{ id: number; x: number; left: number; slide: number } | null>(null)
   const name = project.series.appName || 'Без названия'
   const targets = outputFrames(project, sources)
-  const v3 = isV3Template(project.template.id)
+  const v3 = isSeriesComposition(project.template.id)
   const ready = canExport(project, sources)
   const missing = missingScreens(project, sources)
   function finishDrag(event: PointerEvent<HTMLDivElement>, cancelled = false) {

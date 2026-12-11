@@ -3,7 +3,7 @@ import { apply, defaultPlacement, fullRect, validFitRect, type Frame, type Place
 import { FramePicture, SourcePicture } from '../rendering/pictures'
 import { outputFrames } from '../templates/output-frames'
 import { renderWarningMessage } from '../rendering/render-warning'
-import { isV3Template, templateKey } from '../templates/template-registry'
+import { isSeriesComposition, templateKey } from '../templates/template-registry'
 import { compose, contain, selectableTemplates, templateFor, two } from '../templates/templates'
 import { sourceSlots, type Phone } from '../templates/v3-layout'
 import { work } from '../rendering/worker-client'
@@ -38,14 +38,14 @@ export function TemplateSwitch({ project, sources, close, confirm }: {
           }}>{selectableTemplates.map(template => <option key={template.id} value={template.id}>{template.name}</option>)}</select>
             : <span>{templateFor(item.template.id).name}</span>}</div>
         <div className="comparison-strip" key={item.template.id}>{outputFrames(item, sources).map(target =>
-          (target.source || target.v3Sources) && <figure key={target.frame.id}>
+          (target.source || target.sources) && <figure key={target.frame.id}>
             <FramePicture target={target} width={180}
               onRendered={side ? (warnings, rendered) => setWarnings(previous => ({ ...previous,
                 [rendered.frame.id]: warnings.map(renderWarningMessage),
               })) : undefined} />
             <figcaption>{two(target.index + 1)}</figcaption>
           </figure>)}</div>
-        {isV3Template(item.template.id) && <AssignmentSummary project={item} id={item.template.id} sources={sources} />}
+        {isSeriesComposition(item.template.id) && <AssignmentSummary project={item} id={item.template.id} sources={sources} />}
       </section>)}
     </div>
     {outputFrames(candidate, sources).flatMap(({ frame, index }) => (warnings[frame.id] ?? []).map(message =>

@@ -1,5 +1,5 @@
 import { apply, maxFrames, outputCount, type Command, type Project, type Source } from '../model'
-import { isV3Template } from '../templates/template-registry'
+import { isSeriesComposition } from '../templates/template-registry'
 import { assignSlot, sourceSlots } from '../templates/v3-layout'
 import { work } from '../rendering/worker-client'
 
@@ -24,7 +24,7 @@ export function completeImport(project: Project, target: ImportTarget, batch: { 
   }
   const id = project.template.id
   if (target.kind === 'slot' && project.id === target.projectId && id === target.template &&
-    outputCount(project) === target.count && isV3Template(id) &&
+    outputCount(project) === target.count && isSeriesComposition(id) &&
     sourceSlots(project, id).some(slot => slot.key === target.key && !slot.frame)) {
     return { rejected, command: { ...add, slots: assignSlot(apply(project, add), id, target.key, accepted[0].id) } }
   }

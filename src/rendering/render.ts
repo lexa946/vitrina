@@ -4,7 +4,7 @@ import { compose, demoId, fonts, fontUrl, typography } from '../templates/templa
 import { inkBounds, readableInk } from './text-contrast'
 import type { Frame, Project, Source } from '../model'
 import type { RenderWarning, TextField } from './render-warning'
-import { isV3Template } from '../templates/template-registry'
+import { isSeriesComposition } from '../templates/template-registry'
 import { createV3Scene } from './render-v3'
 import { drawFrameScene, type FrameScene } from './frame-scene'
 
@@ -140,7 +140,7 @@ export function thumbnail(bitmap: ImageBitmap | OffscreenCanvas, maxWidth: numbe
 }
 
 export type RenderTarget = { project: Project; frame: Frame; source?: Source; index: number
-  v3Sources?: ReadonlyMap<string, Source> }
+  sources?: ReadonlyMap<string, Source> }
 type Scene = ReturnType<typeof compose>
 type Canvas = OffscreenCanvasRenderingContext2D
 const scaled = (n: number) => n * scale
@@ -283,10 +283,10 @@ export async function rasterize(target: RenderTarget, reuseBase = false) {
   await loadFonts()
   const canvas = surface ??= new OffscreenCanvas(exportSize.width, exportSize.height)
   const ctx = canvas.getContext('2d', { alpha: false, colorSpace: 'srgb', willReadFrequently: true })!
-  const { project, index, v3Sources } = target
+  const { project, index, sources } = target
   const id = project.template.id
-  const scene = isV3Template(id) && v3Sources
-    ? createV3Scene(ctx, id, project, v3Sources, index, loadArt, sourceBitmap, wrapText)
+  const scene = isSeriesComposition(id) && sources
+    ? createV3Scene(ctx, id, project, sources, index, loadArt, sourceBitmap, wrapText)
     : createLegacyScene(ctx, target)
   const warnings = await drawFrameScene(scene, reuseBase ? renderBase(ctx, project.id) : undefined)
   return { canvas, warnings }

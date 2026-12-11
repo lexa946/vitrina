@@ -513,7 +513,7 @@ export function Transfer({ auth, close, open, onAuthError }: {
         !draft && !existing ? <p>В этом браузере нет локального черновика.</p> : <>
           <p>Исходники и оформление сохранятся в аккаунте <strong>{auth.account.email}</strong>. Черновик останется в браузере.</p>
           {project ? <div className="import-summary">
-            {target && (target.source || target.v3Sources) ? <FramePicture target={target} /> : <CabinetIcon name="empty-frames" />}
+            {target && (target.source || target.sources) ? <FramePicture target={target} /> : <CabinetIcon name="empty-frames" />}
             <div><strong>{project.series.appName || 'Проект без названия'}</strong>
               <p>{templateFor(project.template.id).name} · {frameCountLabel(project.frames.length ? outputCount(project) : 0)}</p></div>
           </div> : existing && <p>Можно продолжить перенос ранее выбранного снимка.</p>}

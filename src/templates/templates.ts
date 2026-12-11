@@ -58,8 +58,10 @@ export const artUrl = (path: string) => artwork[`../../assets/templates/${path}`
 export const v3ArtUrl = (id: string, layer: string, frame: number) => artwork[`../../assets/templates/${id}/layers/${layer}/${two(frame)}.png`]
 export const v3CatalogUrl = (id: string) => artwork[`../../assets/templates/${id}/catalog.png`] ?? artwork[`../../assets/templates/${id}/catalog.svg`]
 
+const templatesById = new Map(templates.map(template => [template.id, template]))
+
 export function templateFor(id: string) {
-  const template = templates.find(item => item.id === id)
+  const template = templatesById.get(id)
   if (!template) throw Error('TemplateUnavailable')
   return template
 }

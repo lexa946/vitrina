@@ -6,7 +6,7 @@ import { exportSize } from '../rendering/images'
 import { FramePicture } from '../rendering/pictures'
 import type { RenderTarget } from '../rendering/render'
 import type { RenderWarning } from '../rendering/render-warning'
-import { isV3Template } from '../templates/template-registry'
+import { isSeriesComposition } from '../templates/template-registry'
 import { two } from '../templates/templates'
 import { resolveV3 } from '../templates/v3-layout'
 import './series-texts.css'
@@ -29,9 +29,9 @@ export function SeriesTexts({ targets, active, select, back, status, disabled, u
 }) {
   const [results, setResults] = useState<Record<string, RenderResult>>({})
   const [jump, setJump] = useState<{ input: string }>()
-  const { project, v3Sources } = active
+  const { project, sources } = active
   const template = project.template.id
-  const layout = isV3Template(template) ? resolveV3(project, template) : undefined
+  const layout = isSeriesComposition(template) ? resolveV3(project, template) : undefined
   const rows = targets.map(target => {
     const output = layout?.frames[target.index]
     const fields = frameTextFields(target, output)
@@ -43,9 +43,9 @@ export function SeriesTexts({ targets, active, select, back, status, disabled, u
       const warning = result && overflowFor(result.warnings, field)
       return warning?.code === 'TEXT_CLIPPED' ? [{ field, bounds: warning.bounds }] : []
     })
-    const sources = [...new Set((output?.slots ?? []).map(slot =>
-      slot.frame && v3Sources?.get(slot.frame.sourceId)?.name).filter(Boolean))]
-    const label = (target.source?.name ?? sources.join(' / ')).replace(/\.[^. /]+(?=\s\/|$)/g, '')
+    const sourceNames = [...new Set((output?.slots ?? []).map(slot =>
+      slot.frame && sources?.get(slot.frame.sourceId)?.name).filter(Boolean))]
+    const label = (target.source?.name ?? sourceNames.join(' / ')).replace(/\.[^. /]+(?=\s\/|$)/g, '')
     return { target, fields, overflows, label, checked: checkedFields.length === fields.length }
   })
   const selected = rows.find(row => row.target.frame.id === active.frame.id)!

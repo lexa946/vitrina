@@ -4,7 +4,7 @@ import * as session from './editor-session'
 import { maxFrameTextLength } from '../model'
 import type { RenderTarget } from '../rendering/render'
 import type { RenderWarning } from '../rendering/render-warning'
-import { isV3Template } from '../templates/template-registry'
+import { isSeriesComposition } from '../templates/template-registry'
 import { templateFor } from '../templates/templates'
 import { resolveV3 } from '../templates/v3-layout'
 
@@ -16,7 +16,7 @@ export const noFrameText = 'В этом кадре нет текстовых п�
 
 export function frameTextFields({ project, index }: RenderTarget, output?: ReturnType<typeof resolveV3>['frames'][number]): FrameText[] {
   const { id } = project.template
-  if (!isV3Template(id)) {
+  if (!isSeriesComposition(id)) {
     const template = templateFor(id)
     return 'sideText' in template && template.sideText ? [title, sideText] : [title]
   }

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { CabinetIcon } from '../cabinet/visual'
 import * as session from '../editor/editor-session'
 import { canEditProject, maxFrames, type Project, type Source } from '../model'
-import { isV3Template } from '../templates/template-registry'
+import { isSeriesComposition } from '../templates/template-registry'
 import { SourcePicture } from '../rendering/pictures'
 import { templateFor, two } from '../templates/templates'
 import { OrderButtons, RejectedFiles, useSorting, type FrameControls } from '../editor/frame-controls'
@@ -14,7 +14,7 @@ export function Upload({ hosted, project, sources, importing, rejected, choose, 
   const [dragging, setDragging] = useState(false)
   const sort = useSorting(move)
   const count = project.frames.length
-  const v3 = isV3Template(project.template.id)
+  const v3 = isSeriesComposition(project.template.id)
   return <main className="shell public-page upload">
     <p className="eyebrow">{templateFor(project.template.id).name}</p>
     <h1>Загрузите скриншоты</h1>

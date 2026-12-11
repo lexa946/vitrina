@@ -1,5 +1,5 @@
 import { validCrop } from './editor/crop'
-import { isLegacyTemplate, isV3Template, templateKey, type TemplateId, type V3TemplateId } from './templates/template-registry'
+import { isLegacyTemplate, isSeriesComposition, templateKey, type TemplateId, type V3TemplateId } from './templates/template-registry'
 
 export type { TemplateId } from './templates/template-registry'
 export type Format = 'png' | 'jpg'
@@ -59,9 +59,9 @@ export function activeV3Composition(settings?: V3Settings) {
   return { ...active, ...(Object.keys(colors).length ? { colors } : {}) }
 }
 export const outputCount = (project: Pick<Project, 'template' | 'series' | 'frames'>) =>
-  isV3Template(project.template.id) ? project.series.v3?.count ?? 4 : project.frames.length
+  isSeriesComposition(project.template.id) ? project.series.v3?.count ?? 4 : project.frames.length
 export const canEditProject = (project: Project | undefined) => Boolean(project &&
-  (isV3Template(project.template.id) ? project.frames.length > 0 : validCount(project.frames.length)))
+  (isSeriesComposition(project.template.id) ? project.frames.length > 0 : validCount(project.frames.length)))
 export type Project = {
   schemaVersion: 1 | 2
   id: string
@@ -100,7 +100,7 @@ export function frameComposition(frame: Frame, id: TemplateId) {
 export function thumbnailComposition(project: Pick<Project, 'template' | 'series' | 'frames'>) {
   const { appName, gradientOverride, textColor } = project.series
   const frame = project.frames[0]
-  if (frame && isV3Template(project.template.id)) {
+  if (frame && isSeriesComposition(project.template.id)) {
     return { template: project.template, appName, gradientOverride, textColor, v3: activeV3Composition(project.series.v3),
       frames: project.frames.map(item => ({ id: item.id, ...frameComposition(item, project.template.id) })) }
   }
@@ -143,7 +143,7 @@ function withoutSlotReference(settings: V3Settings, frameId: string): V3Settings
 
 export function apply(project: Project, command: Command): Project {
   if (command.type === 'v3Palette' || command.type === 'v3Color') {
-    if (!isV3Template(project.template.id)) return project
+    if (!isSeriesComposition(project.template.id)) return project
     const { colors: _legacy, ...settings } = project.series.v3 ?? { count: 4 }
     const current = settings.palette ?? 'primary'
     const colors = paletteOverrides(project.series.v3)
@@ -160,7 +160,7 @@ export function apply(project: Project, command: Command): Project {
     } })
   }
   if (command.type === 'v3Text') {
-    if (!isV3Template(project.template.id)) return project
+    if (!isSeriesComposition(project.template.id)) return project
     const settings = project.series.v3 ?? { count: 4 }
     if ((settings.texts?.[command.zone] ?? '') === command.value) return project
     return apply(project, { type: 'v3', value: {
@@ -171,15 +171,15 @@ export function apply(project: Project, command: Command): Project {
     if (command.base !== project || command.id === project.template.id) return project
     const { v3, v3ByTemplate, ...rest } = project.series
     const saved = { ...v3ByTemplate }
-    if (v3 && isV3Template(project.template.id)) saved[project.template.id] = v3
-    const next = isV3Template(command.id) ? saved[command.id] : undefined
-    if (isV3Template(command.id)) delete saved[command.id]
+    if (v3 && isSeriesComposition(project.template.id)) saved[project.template.id] = v3
+    const next = isSeriesComposition(command.id) ? saved[command.id] : undefined
+    if (isSeriesComposition(command.id)) delete saved[command.id]
     const series = { ...rest, ...(next && { v3: next }),
       ...(Object.keys(saved).length > 0 && { v3ByTemplate: saved }) }
     return { ...project, series, schemaVersion: 2, template: { id: command.id, version: 1 } }
   }
   if (command.type === 'v3') {
-    if (!isV3Template(project.template.id) || JSON.stringify(project.series.v3) === JSON.stringify(command.value)) return project
+    if (!isSeriesComposition(project.template.id) || JSON.stringify(project.series.v3) === JSON.stringify(command.value)) return project
     return { ...project, series: { ...project.series, v3: command.value } }
   }
   if (command.type === 'textColor') {
@@ -194,7 +194,7 @@ export function apply(project: Project, command: Command): Project {
     if (project.frames.length + command.sources.length > maxFrames) throw Error('SeriesFull')
     return {
       ...project,
-      ...(command.slots && isV3Template(project.template.id) && { series: { ...project.series,
+      ...(command.slots && isSeriesComposition(project.template.id) && { series: { ...project.series,
         v3: { count: 4, ...project.series.v3, slots: command.slots } } }),
       frames: [...project.frames, ...command.sources.map(source => ({
         id: source.id, sourceId: source.id, title: '',

@@ -1,7 +1,7 @@
 import { messageFor } from '../error-message'
 import { validCount, type Project, type Source } from '../model'
 import { missingScreens, outputFrames } from '../templates/output-frames'
-import { isV3Template } from '../templates/template-registry'
+import { isSeriesComposition } from '../templates/template-registry'
 import { resolveV3 } from '../templates/v3-layout'
 import type { RenderWarning } from '../rendering/render-warning'
 import { two } from '../templates/templates'
@@ -51,7 +51,7 @@ export async function prepareExport(
   const files: { name: string; blob: Blob }[] = []
   const seen = new Map<string, number>()
   const id = project.template.id
-  const layout = isV3Template(id) ? resolveV3(project, id) : undefined
+  const layout = isSeriesComposition(id) ? resolveV3(project, id) : undefined
   let frameId: string | undefined
 
   onProgress({ ...report(), phase: 'preparing' })

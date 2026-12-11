@@ -1,6 +1,6 @@
 import { outputCount, paletteOverrides } from '../model'
 import type { RenderTarget } from './render'
-import { isV3Template } from '../templates/template-registry'
+import { isSeriesComposition } from '../templates/template-registry'
 import { resolveV3 } from '../templates/v3-layout'
 
 const identities = new WeakMap<object, number>()
@@ -13,14 +13,14 @@ function sourceIdentity(source?: object) {
   return lastIdentity
 }
 
-export function frameRenderKey({ project, frame, source, index, v3Sources }: RenderTarget) {
+export function frameRenderKey({ project, frame, source, index, sources }: RenderTarget) {
   const { id, template, series, frames } = project
   const common = [id, template, index, series.appName]
-  if (v3Sources && isV3Template(template.id)) {
+  if (sources && isSeriesComposition(template.id)) {
     const output = resolveV3(project, template.id).frames[index]
     return JSON.stringify([...common, outputCount(project), series.v3?.palette ?? 'primary', paletteOverrides(series.v3),
       output?.texts.map(({ index }) => series.v3?.texts?.[index]),
-      output?.slots.map(({ frame }) => [frame?.fit, sourceIdentity(frame && v3Sources.get(frame.sourceId))])])
+      output?.slots.map(({ frame }) => [frame?.fit, sourceIdentity(frame && sources.get(frame.sourceId))])])
   }
   return JSON.stringify([...common, frames.length, series.gradientOverride, series.textColor, frame, sourceIdentity(source)])
 }

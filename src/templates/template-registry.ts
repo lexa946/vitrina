@@ -5,9 +5,17 @@ export const templateIds = ['clean', 'offset', 'detail', 'frameless', 'title-bot
 export type TemplateId = typeof templateIds[number]
 export const templateKey = (id: TemplateId) => `${id}@1`
 export const isLegacyTemplate = (id: TemplateId) => id === 'clean' || id === 'offset' || id === 'detail'
-export const sourceAssignments: Readonly<Record<TemplateId, boolean>> = {
-  clean: false, offset: false, detail: false, frameless: false, 'title-bottom': false,
-  'red-ribbon': true, 'soft-diagonal': true, geometry: true, 'gradient-collection': true,
-  'acid-accent': true, panorama: true, 'neon-events': true,
+
+type TemplateDefinition = { composition: 'frame' | 'series'; supportsAssignments: boolean; supportsPalette: boolean }
+const cleanDefinition: TemplateDefinition = { composition: 'frame', supportsAssignments: false, supportsPalette: false }
+const seriesDefinition: TemplateDefinition = { ...cleanDefinition, composition: 'series', supportsAssignments: true, supportsPalette: true }
+export const templateDefinitions: Readonly<Record<TemplateId, TemplateDefinition>> = {
+  clean: cleanDefinition,
+  offset: { ...cleanDefinition }, detail: { ...cleanDefinition }, frameless: { ...cleanDefinition },
+  'title-bottom': { ...cleanDefinition },
+  'red-ribbon': { ...seriesDefinition }, 'soft-diagonal': { ...seriesDefinition }, geometry: { ...seriesDefinition },
+  'gradient-collection': { ...seriesDefinition }, 'acid-accent': { ...seriesDefinition },
+  panorama: { ...seriesDefinition }, 'neon-events': { ...seriesDefinition },
 }
-export const hasSourceAssignments = (id: TemplateId): id is V3TemplateId => sourceAssignments[id]
+export const hasSourceAssignments = (id: TemplateId): id is V3TemplateId => templateDefinitions[id].supportsAssignments
+export const isSeriesComposition = hasSourceAssignments

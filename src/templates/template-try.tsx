@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { messageFor } from '../error-message'
 import { prepareImport } from '../editor/import-batch'
 import { outputFrames } from './output-frames'
-import { isV3Template } from './template-registry'
+import { isSeriesComposition } from './template-registry'
 import { apply, newProject, maxFrames, type Project, type Source, type TemplateId, type V3Settings } from '../model'
 import { FramePicture, SourcePicture } from '../rendering/pictures'
 import { assignSlot, sourceSlots } from './v3-layout'
@@ -62,7 +62,7 @@ export function trialProject(template: TemplateId, files: readonly Source[], set
 
 export function TrialAssignments({ project, trial }: { project: Project; trial: ReturnType<typeof useTemplateTry> }) {
   const id = project.template.id
-  if (!isV3Template(id)) return null
+  if (!isSeriesComposition(id)) return null
   const settings = project.series.v3 ?? { count: 4 }
   const slots = sourceSlots(project, id)
   const unused = trial.files.filter(file => !slots.some(slot => slot.frame?.sourceId === file.id))
