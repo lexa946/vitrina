@@ -1,0 +1,17 @@
+import { useEffect, useRef, type ReactNode } from 'react'
+import { CabinetIcon } from './visual'
+
+export function Modal({ title, children, close, variant = '', titleIcon }: {
+  title: string; children: ReactNode; close: () => void; variant?: string; titleIcon?: string
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => { ref.current?.showModal() }, [])
+  return <dialog className={`export-dialog cabinet-dialog ${variant}`} ref={ref} aria-label={title} onCancel={event => {
+    event.preventDefault()
+    close()
+  }}>
+    <div className="dialog-heading">{titleIcon && <CabinetIcon name={titleIcon} />}<h2>{title}</h2>
+      <button className="icon-btn" type="button" onClick={close} aria-label="Закрыть"><CabinetIcon name="close" /></button></div>
+    {children}
+  </dialog>
+}
