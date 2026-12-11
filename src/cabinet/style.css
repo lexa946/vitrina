@@ -47,12 +47,15 @@
   bottom: 0;
 }
 .cabinet-layout .brand { flex: none; }
+.cabinet-layout .brand:hover:enabled { background: transparent; border-color: transparent; }
+.cabinet-layout .nav button:hover:enabled { background: transparent; color: var(--cabinet-ink); }
 .cabinet-layout .cabinet-back {
   color: #435b4c;
   border-left: 1px solid var(--line);
   border-radius: 0;
   padding-left: 16px;
 }
+.cabinet-layout .cabinet-back:hover:enabled { background: transparent; color: #253f2e; border-color: var(--line); }
 .project-menu { position: relative; }
 .project-menu summary { list-style: none; cursor: pointer; border-radius: 8px; }
 .account-menu summary {
@@ -419,6 +422,7 @@ body:has(.cabinet-setup-layout) { min-width: 0; }
 .cabinet-search-field { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 3px 5px 3px 14px; border: 1px solid #c6d2c2; border-radius: 8px; background: #fff; }
 .cabinet-search-field svg { width: 18px; flex: none; color: #46624e; }
 .cabinet-search-field input { min-width: 0; width: 100%; padding: 5px 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: 16px; font-weight: 400; text-overflow: ellipsis; outline: none; }
+.cabinet-layout .cabinet-search-field input:focus-visible { outline: none; }
 .cabinet-search-field input::-webkit-search-cancel-button { display: none; }
 .cabinet-search-field:has(input:focus-visible), .cabinet-search-field button:focus-visible { outline: 2px solid #547337; outline-offset: 2px; }
 .cabinet-search-field button { flex: 0 0 36px; width: 36px; height: 36px; padding: 0; background: #edf2eb; font-size: 23px; line-height: 1; }

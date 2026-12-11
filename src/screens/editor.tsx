@@ -51,6 +51,7 @@ export function Editor({ project, sources, frame, selected, select, importing, p
   const [comparison, setComparison] = useState<Project>()
   const [zoom, setZoom] = useState(0)
   const strip = useRef<HTMLDivElement>(null)
+  const panning = useRef<number | null>(null)
   const [warnings, setWarnings] = useState<{ target: RenderTarget; warnings: RenderWarning[] }>()
   const sort = useSorting(move)
   const frameWarnings = warnings && activeOutput && frameRenderKey(warnings.target) === frameRenderKey(activeOutput) ? warnings.warnings : []
@@ -107,7 +108,6 @@ export function Editor({ project, sources, frame, selected, select, importing, p
         </select></label>)}</div>}
       {v3 && sourceTab === 'assignments' && activeOutput && !slots.some(slot => slot.tiles.includes(activeOutput.index + 1)) &&
         <p className="caption">Для этого кадра исходник не требуется.</p>}
-      {onUpload && <button className="plain cabinet-upload-link" onClick={onUpload}>К загрузке</button>}
     </aside>
     <section className="workspace">
       <div className="editor-toolbar"><div><div className="editor-project-heading">
@@ -120,7 +120,6 @@ export function Editor({ project, sources, frame, selected, select, importing, p
           <button className="icon-btn" aria-label="Отменить действие" disabled={importing || !undo} onClick={() => void session.stepHistory('past')}>↶</button>
           <button className="icon-btn" aria-label="Повторить действие" disabled={importing || !redo} onClick={() => void session.stepHistory('future')}>↷</button>
           {editorV2Write && <button className={mobile ? undefined : 'editor-toolbar-action'} disabled={importing} onClick={() => setComparison(project)}>Сменить шаблон</button>}
-          {!mobile && <button className="primary editor-toolbar-action series-texts-button" disabled={importing || !outputs.length} onClick={onTexts}><span aria-hidden="true">▤ </span>Тексты серии</button>}
         </div>}
       </div>
       {mobile && <>
@@ -137,7 +136,12 @@ export function Editor({ project, sources, frame, selected, select, importing, p
           <FramePicture key={activeOutput.frame.id} target={activeOutput} width={432} priority={5} retain />
         </div>}
       </>}
-      <div className="editor-stage" hidden={mobile && tab === 'settings'}>
+      <div className="editor-stage" hidden={mobile && tab === 'settings'}
+        onWheel={event => { if (!mobile) { event.preventDefault(); setZoom(value => Math.max(-2, Math.min(6, value + (event.deltaY < 0 ? 1 : -1)))) } }}
+        onPointerDown={event => { if (!mobile && event.altKey && event.button === 0) { panning.current = event.pointerId; event.currentTarget.setPointerCapture(event.pointerId); event.preventDefault() } }}
+        onPointerMove={event => { if (panning.current === event.pointerId && strip.current) { strip.current.scrollLeft -= event.movementX; strip.current.scrollTop -= event.movementY } }}
+        onPointerUp={event => { if (panning.current === event.pointerId) { panning.current = null; event.currentTarget.releasePointerCapture(event.pointerId) } }}
+        onPointerCancel={() => { panning.current = null }}>
         <p className="canvas-label">Холст / 1080 × 1920 px</p>
         <div className="editor-strip" ref={strip} style={{ '--zoom': 1 + zoom * 0.25 } as React.CSSProperties} role="listbox" aria-label="Кадры серии">
           {outputs.map(target => {
@@ -168,18 +172,15 @@ export function Editor({ project, sources, frame, selected, select, importing, p
     <aside className="settings-panel" hidden={mobile && tab === 'frames'}>
       <h2>Настройки</h2><p className="caption">{templateFor(project.template.id).name}</p>
       <div className="v3-settings">
-        {v3 && activeOutput ? <CompositionSettingsPanel key={v3} id={v3} target={activeOutput} importing={importing}
+        {v3 && activeOutput ? <CompositionSettingsPanel key={v3} id={v3} target={activeOutput} importing={importing} onTexts={onTexts}
           warnings={frameWarnings} /> :
           <FrameSeriesSettings key={id} project={project} target={activeOutput} importing={importing}
-            prototype={prototype} choose={choose} move={move} warnings={frameWarnings} />}
+            prototype={prototype} choose={choose} move={move} warnings={frameWarnings} onTexts={onTexts} />}
       </div>
       {frameWarnings.filter(warning => !activeOutput || !frameTextFields(activeOutput).some(field => overflowFor([warning], field)))
         .map(warning => <p role="status" className="alert" key={renderWarningMessage(warning)}>{renderWarningMessage(warning)}</p>)}
       {children}
     </aside>
-    {mobile && !prototype && <div className="mobile-editor-footer">
-      <button className="primary series-texts-button" disabled={importing || !outputs.length} onClick={onTexts}>Тексты серии</button>
-    </div>}
     {comparison && <TemplateSwitch key={comparison.id + comparison.template.id} project={comparison} sources={sources}
       close={() => setComparison(undefined)} confirm={id => {
         const latest = session.getState().snapshot?.project

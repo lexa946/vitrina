@@ -14,8 +14,8 @@ const swatches = [
   ['Синий', '#2547ED'], ['Зелёный', '#215E50'], ['Персиковый', '#F79478'], ['Лиловый', '#8A63B7'], ['Тёмный', '#172820'],
 ]
 
-export function FrameSeriesSettings({ project, target, importing, prototype, choose, move, warnings }: FrameControls & {
-  project: Project; target?: RenderTarget; importing: boolean; prototype: boolean; warnings: RenderWarning[]
+export function FrameSeriesSettings({ project, target, importing, prototype, choose, move, warnings, onTexts }: FrameControls & {
+  project: Project; target?: RenderTarget; importing: boolean; prototype: boolean; warnings: RenderWarning[]; onTexts: () => void
 }) {
   const [dialog, setDialog] = useState<'crop'>()
   const { frame, index, source } = target ?? {}
@@ -49,9 +49,8 @@ export function FrameSeriesSettings({ project, target, importing, prototype, cho
       </div>}
     </SettingsSection>}
     <SettingsSection title="Вся серия">
-      <div className="fixed-frame-count"><strong>Кадров в серии · {count}</strong>
-        <p className="caption">Чтобы изменить количество, добавьте исходник или удалите кадр.</p></div>
       <AppNameInput value={appName} disabled={importing} readOnly={prototype} />
+      <button type="button" className="series-texts-settings" disabled={importing || !count} onClick={onTexts}>Тексты серии</button>
       <ColorField id="hex" label="Цвет серии" pickerLabel="Палитра цвета серии" value={first}
         modified={Boolean(gradientOverride)} disabled={prototype || importing} apply={applyColor}
         reset={() => void session.command({ type: 'gradient', value: null })}>

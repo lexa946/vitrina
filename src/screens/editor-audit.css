@@ -3,9 +3,11 @@
 .v3-settings summary { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 9px 10px; font-size: 15px; font-weight: 750; list-style: none; }
 .v3-settings summary::-webkit-details-marker { display: none; }
 .v3-settings summary small { display: flex; gap: 3px; align-items: center; min-width: 0; margin-left: auto; font-size: 11px; font-weight: 400; }
-.v3-settings summary::after { content: '⌄'; }
-.v3-settings details[open] > summary::after { content: '⌃'; }
+.v3-settings summary::after { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin: -4px 3px 0 auto; }
+.v3-settings details[open] > summary::after { transform: rotate(225deg); margin-top: 4px; }
 .v3-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 0 9px 10px; min-width: 0; }
+.v3-group .series-texts-settings { justify-self: stretch; padding: 9px 12px; border: 1px solid #b6cba8; background: #e7f0dd; color: #294631; font-size: 13px; font-weight: 700; }
+.v3-group .series-texts-settings:hover:enabled { background: #dcebcf; border-color: #91ae7b; }
 .v3-group > label, .v3-assignment, .v3-color { min-width: 0; }
 .v3-group select { width: 100%; min-width: 0; min-height: 36px; border: 1px solid #cbd6c8; border-radius: 7px; padding: 7px 8px; background: white; color: inherit; font: inherit; font-weight: 400; }
 .v3-group :is(label, textarea, input, select) { font-size: 13px; }
@@ -156,9 +158,13 @@
 
 .source-row { position: relative; }
 @media (min-width: 761px) {
+  .editor .sources-panel { display: flex; flex-direction: column; height: calc(100dvh - 73px); min-height: 0; overflow: hidden; }
+  .editor .source-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; scrollbar-color: #a4b7a3 transparent; }
   .editor { grid-template-columns: minmax(270px, 21.3vw) minmax(0, 1fr) minmax(270px, 21.3vw); }
 }
 .source-row { display: flex; padding: 4px; min-width: 0; border: 1px solid var(--line); border-radius: 9px; background: white; }
+.source-row:hover { background: #edf3e6; border-color: #839b78; }
+.source-row:hover .source-row-select, .source-row:hover .source-row-edit { background: transparent; }
 .source-row-select { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: 7px; flex: 1; min-width: 0; border: 0; background: transparent; text-align: left; padding: 3px; }
 .source-row-label { display: grid; gap: 3px; }
 .source-row-label .file-name { font-weight: 700; }

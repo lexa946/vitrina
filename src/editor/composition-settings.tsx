@@ -21,9 +21,9 @@ export function FileName({ name, nativeTitle = true }: { name: string; nativeTit
   return <span className="file-name" title={nativeTitle ? name : undefined}><span>{name.slice(0, split)}</span><span>{name.slice(split)}</span></span>
 }
 
-export function CompositionSettingsPanel({ id, target, importing, warnings }: {
+export function CompositionSettingsPanel({ id, target, importing, warnings, onTexts }: {
   id: V3TemplateId; target: RenderTarget; warnings: RenderWarning[]
-  importing: boolean
+  importing: boolean; onTexts: () => void
 }) {
   const { project, index } = target
   const settings = project.series.v3 ?? { count: 4 }
@@ -49,7 +49,8 @@ export function CompositionSettingsPanel({ id, target, importing, warnings }: {
       }}>
         {Array.from({ length: 8 }, (_, i) => <option key={i + 3} value={i + 3}>{i + 3}</option>)}
       </select></label>
-      {hasAppName && <AppNameInput value={project.series.appName} disabled={importing} />}
+      <AppNameInput value={project.series.appName} disabled={importing} />
+      <button type="button" className="series-texts-settings" disabled={importing || !project.frames.length} onClick={onTexts}>Тексты серии</button>
       <label>Цветовая палитра<select value={settings.palette ?? 'primary'} disabled={importing} onChange={event =>
         void session.command({ type: 'v3Palette', value: event.currentTarget.value === 'alternative' ? 'alternative' : 'primary' })}>
         <option value="primary">Основная</option><option value="alternative">Альтернативная</option>

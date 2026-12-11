@@ -231,7 +231,9 @@ export function createV3Scene(ctx: Canvas, id: V3TemplateId, project: Project, s
       visible.forEach((line, i) => ctx.fillText(line, x, y + i * stride))
       ctx.restore()
     }
-    for (const tag of layout.tags ?? []) {
+    const frameTags = (layout.tags ?? []).filter(tag => tag.x >= tile.x && tag.x < tile.x + tile.width)
+    const tags = frameTags.length ? frameTags : [{ x: tile.x + 72, y: 64, text: '', size: 36, fontWeight: 750 }]
+    for (const tag of tags) {
       if (tag.x < tile.x || tag.x >= tile.x + tile.width) continue
       const label = project.id === demoId ? tag.text : project.series.appName
       if (!label) continue
