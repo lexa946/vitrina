@@ -1,10 +1,12 @@
 import { validCrop } from './editor/crop'
 import { sameProjectValue } from './project-equality'
 import { maxFrames, minFrames } from './project-invariants'
+import { activeSeriesComposition, paletteOverrides, withoutSlotReference } from './series-composition'
 import { supportsSchemaV1, isSeriesComposition, templateKey, type TemplateId, type SeriesTemplateId } from './templates/template-registry'
 
 export type { TemplateId } from './templates/template-registry'
 export { references, trimHistory, compactSnapshot, recordEdit, sourcesAfterCommand, undoRedo } from './project-history'
+export { activeSeriesComposition, paletteOverrides } from './series-composition'
 export type Format = 'png' | 'jpg'
 export type Rect = { x: number; y: number; width: number; height: number }
 export type Placement = { zoom: number; offsetX: number; offsetY: number }
@@ -50,17 +52,6 @@ export type SeriesCompositionSettings = {
 }
 export type PaletteVariant = 'primary' | 'alternative'
 
-export function paletteOverrides(settings?: SeriesCompositionSettings) {
-  const variant = settings?.palette ?? 'primary'
-  return { ...settings?.colorsByPalette?.[variant], ...settings?.colors }
-}
-
-export function activeSeriesComposition(settings?: SeriesCompositionSettings) {
-  if (!settings) return undefined
-  const { colorsByPalette: _saved, colors: _legacy, ...active } = settings
-  const colors = paletteOverrides(settings)
-  return { ...active, ...(Object.keys(colors).length ? { colors } : {}) }
-}
 export const outputCount = (project: Pick<Project, 'template' | 'series' | 'frames'>) =>
   isSeriesComposition(project.template.id) ? project.series.v3?.count ?? 4 : project.frames.length
 export const canEditProject = (project: Project | undefined) => Boolean(project &&
@@ -136,11 +127,6 @@ export type Command =
   | { type: 'textColor'; value: string | null }
   | { type: 'v3'; value: SeriesCompositionSettings }
   | { type: 'format'; value: Format }
-
-function withoutSlotReference(settings: SeriesCompositionSettings, frameId: string): SeriesCompositionSettings {
-  if (!Object.values(settings.slots ?? {}).includes(frameId)) return settings
-  return { ...settings, slots: Object.fromEntries(Object.entries(settings.slots!).filter(([, id]) => id !== frameId)) }
-}
 
 export function apply(project: Project, command: Command): Project {
   if (command.type === 'v3Palette' || command.type === 'v3Color') {

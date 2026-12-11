@@ -1,5 +1,6 @@
 import type { FrameScene } from './frame-scene'
-import { defaultPlacement, fullRect, paletteOverrides, type MainFit, type Project, type Source } from '../model'
+import { defaultPlacement, fullRect, type MainFit, type Project, type Source } from '../model'
+import { paletteOverrides } from '../series-composition'
 import type { RenderWarning } from './render-warning'
 import { readableInk, inkBounds } from './text-contrast'
 import { contain, demoId, typography, seriesArtUrl } from '../templates/templates'

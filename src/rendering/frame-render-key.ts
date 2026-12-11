@@ -1,4 +1,5 @@
-import { outputCount, paletteOverrides } from '../model'
+import { outputCount } from '../model'
+import { paletteOverrides } from '../series-composition'
 import type { RenderTarget } from './render'
 import { isSeriesComposition } from '../templates/template-registry'
 import { resolveSeries } from '../templates/series-layout'
