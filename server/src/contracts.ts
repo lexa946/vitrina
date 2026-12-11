@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { hexColorPattern, maxAppNameLength, maxFrames, maxFrameTextLength, minFrames, uniqueFrameIds, validAssignments, validPlacementKeys } from '../../src/project-invariants'
+import { hexColorPattern, maxAppNameLength, maxFrames, maxFrameTextLength, minFrames, rectWithinUnit, uniqueFrameIds, validAssignments, validPlacementKeys } from '../../src/project-invariants'
 import { supportsSchemaV1, isSeriesComposition, templateIds, seriesTemplateIds } from '../../src/templates/template-registry'
 
 export class CabinetError extends Error {
@@ -75,11 +75,9 @@ export const snapshot = z.discriminatedUnion('schemaVersion', [snapshotV1, snaps
   }
   if (value.frames.some(item => item.detail &&
     ((value.schemaVersion === 1 && value.template.id !== 'detail') || item.detail.sourceId !== item.sourceId ||
-      item.detail.rect.x + item.detail.rect.width > 1 + 1e-8 ||
-      item.detail.rect.y + item.detail.rect.height > 1 + 1e-8))) fail('Invalid crop')
+      !rectWithinUnit(item.detail.rect)))) fail('Invalid crop')
   if (value.schemaVersion === 2 && value.frames.some(({ sourceId, fit }) => fit &&
-    (fit.sourceId !== sourceId || (fit.rect && (fit.rect.x + fit.rect.width > 1 + 1e-8 ||
-      fit.rect.y + fit.rect.height > 1 + 1e-8)) ||
+    (fit.sourceId !== sourceId || (fit.rect && !rectWithinUnit(fit.rect)) ||
       !validPlacementKeys(fit.placements)))) fail('InvalidFit')
 })
 export const createProjectBody = z.strictObject({ projectName, template })

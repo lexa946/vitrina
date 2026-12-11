@@ -7,6 +7,9 @@ export const maxAppNameLength = 80
 export const hexColorPattern = /^#[0-9a-f]{6}$/i
 export const validHexColor = (value: string) => hexColorPattern.test(value)
 
+export const rectWithinUnit = (rect: { x: number; y: number; width: number; height: number }) =>
+  rect.x + rect.width <= 1 + 1e-8 && rect.y + rect.height <= 1 + 1e-8
+
 const placementKeys = new Set(templateIds.map(templateKey))
 
 export const uniqueFrameIds = (frames: readonly { id: string }[]) =>
