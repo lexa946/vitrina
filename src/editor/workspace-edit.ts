@@ -24,3 +24,23 @@ export function stepSnapshot(snapshot: Snapshot, sources: Sources, direction: 'p
   const next = undoRedo(snapshot, direction)
   return next === snapshot ? null : compactSnapshot(next, sources)
 }
+
+export function editController() {
+  let group: EditGroup | null = null
+  return {
+    hasPending: () => group !== null,
+    needsFinish: (field?: string) => group !== null && group.field !== field,
+    reset: () => { group = null },
+    finish(snapshot: Snapshot, sources: Sources) {
+      if (!group) return null
+      const completed = finishGroup(snapshot, sources, group)
+      group = null
+      return completed
+    },
+    edit(snapshot: Snapshot, sources: Sources, command: Command, field?: string) {
+      const next = editSnapshot(snapshot, sources, command, field)
+      if (next && field) group ??= { field, previous: snapshot }
+      return next
+    },
+  }
+}

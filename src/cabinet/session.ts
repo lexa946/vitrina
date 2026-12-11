@@ -1,7 +1,7 @@
 import { addTarget, prepareProjectImport, type ImportTarget } from '../editor/import-batch'
 import { thumbnailComposition, type Command, type Project, type Source } from '../model'
 import { sameProjectValue } from '../project-equality'
-import { editSnapshot, finishGroup, stepSnapshot, type EditGroup } from '../editor/workspace-edit'
+import { editController, stepSnapshot } from '../editor/workspace-edit'
 import { subscriptions } from '../editor/subscriptions'
 import { saveScheduler } from '../editor/save-scheduler'
 import { pendingUnload } from '../editor/pending-unload'
@@ -30,7 +30,7 @@ let lifetime = new AbortController()
 let sourceMap = new Map<string, string>()
 let version = 0
 let storedVersion = 0
-let editBefore: EditGroup | null = null
+const edits = editController()
 const delayedSave = saveScheduler(() => { void save() })
 let writing: Promise<void> | null = null
 type Pending = { version: number; expected: number; key: string; project: Project; projectName: string;
@@ -51,7 +51,8 @@ export function discard() {
   lifetime.abort()
   lifetime = new AbortController()
   sourceMap = new Map()
-  confirmed = credentials = pending = writing = editBefore = null
+  confirmed = credentials = pending = writing = null
+  edits.reset()
   confirmedProject = null
   version = storedVersion = 0
   statusGuard()
@@ -122,10 +123,9 @@ export async function resume(auth: Credentials) {
 }
 
 function finishEdit() {
-  if (!editBefore || !state.snapshot) return
-  const completed = finishGroup(state.snapshot, state.sources, editBefore)
-  editBefore = null
-  update(completed)
+  if (!state.snapshot) return
+  const completed = edits.finish(state.snapshot, state.sources)
+  if (completed) update(completed)
 }
 
 function changed(delta: Partial<CloudState>, delayed: boolean) {
@@ -139,11 +139,10 @@ function changed(delta: Partial<CloudState>, delayed: boolean) {
 
 export async function command(action: Command, field?: string) {
   if (!state.snapshot || state.locked || state.busy || (state.importing && action.type !== 'format')) return false
-  if (editBefore && editBefore.field !== field) finishEdit()
+  if (edits.needsFinish(field)) finishEdit()
   const previous = state.snapshot
-  const next = editSnapshot(previous, state.sources, action, field)
+  const next = edits.edit(previous, state.sources, action, field)
   if (!next) return false
-  if (field) editBefore ??= { field, previous }
   changed(next, Boolean(field))
   return true
 }

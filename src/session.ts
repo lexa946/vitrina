@@ -2,7 +2,7 @@ import { messageFor } from './error-message'
 import { addTarget, prepareProjectImport, type ImportTarget, type Rejected } from './editor/import-batch'
 import { apply, maxFrames, newProject, type Command, type Snapshot, type Source, type TemplateId, type SeriesCompositionSettings } from './model'
 import { compactSnapshot } from './project-history'
-import { editSnapshot, finishGroup, stepSnapshot, type EditGroup } from './editor/workspace-edit'
+import { editController, stepSnapshot } from './editor/workspace-edit'
 import { subscriptions } from './editor/subscriptions'
 import { saveScheduler } from './editor/save-scheduler'
 import { pendingUnload } from './editor/pending-unload'
@@ -40,7 +40,7 @@ let expected: Head | null = null
 let release: (() => void) | null = null
 let activeWrite: Promise<void> | null = null
 let importRequest: AbortController | null = null
-let group: EditGroup | null = null
+const edits = editController()
 const delayedSave = saveScheduler(() => { void save() })
 let revision = 0
 let savedRevision = 0
@@ -59,7 +59,7 @@ const updateUnload = pendingUnload(changesPending)
 function install(draft: Draft | null) {
   expected = draft?.head ?? null
   revision = savedRevision = 0
-  group = null
+  edits.reset()
   writeConflict = false
   updateUnload()
   update({
@@ -127,7 +127,7 @@ export async function start(template: TemplateId, accepted: readonly Source[] = 
     const sources = new Map(files.map(source => [source.id, source]))
     expected = files.length ? await commitDraft(head, snapshot, sources) : head
     revision = savedRevision = 0
-    group = null
+    edits.reset()
     writeConflict = false
     updateUnload()
     update({
@@ -171,10 +171,9 @@ export const takeEditing = () => editing(true)
 
 export function flushGroup() {
   delayedSave.cancel()
-  if (!group || !state.snapshot) return
-  const completed = finishGroup(state.snapshot, state.sources, group)
-  group = null
-  update(completed)
+  if (!state.snapshot) return
+  const completed = edits.finish(state.snapshot, state.sources)
+  if (completed) update(completed)
 }
 
 export function save(retry = false): Promise<void> {
@@ -211,7 +210,7 @@ export function save(retry = false): Promise<void> {
     update({ status: 'error', storageError })
   }).finally(() => {
     activeWrite = null
-    if (!group && revision !== stamp && state.status === 'changed') void save()
+    if (!edits.hasPending() && revision !== stamp && state.status === 'changed') void save()
   })
   return activeWrite
 }
@@ -232,11 +231,10 @@ export async function command(action: Command, field?: string) {
 
 function applyCommand(action: Command, field?: string) {
   if (!state.snapshot) return false
-  if (group && group.field !== field) flushGroup()
+  if (edits.needsFinish(field)) flushGroup()
   const previous = state.snapshot
-  const next = editSnapshot(previous, state.sources, action, field)
+  const next = edits.edit(previous, state.sources, action, field)
   if (!next) return false
-  if (field) group ??= { field, previous }
   const rejected = action.type === 'remove' ? state.rejected.filter(item =>
     item.target.kind !== 'replace' || item.target.frameId !== action.id) : state.rejected
   changed({ ...next, rejected }, Boolean(field))
