@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Для предпросмотра production-сборки выполните `npm run build` и `npm run preview`. Клиент проверяется командами `npm run typecheck`, `npm test` и `npm run test:e2e`. Сервер проверяется в каталоге `server/` командами `npm run typecheck` и `npm test`.
+Для предпросмотра production-сборки выполните `npm run build` и `npm run preview`. Общий локальный прогон типов, модульных тестов, сборки и браузерных сценариев — `npm run verify`. Интеграционные проверки кабинета с тестовыми PostgreSQL и S3 запускаются отдельно через `npm run verify:integration` после подготовки окружения по [инструкции сервера](server/README.md).
 
 - [Шаблоны и композиция](TEMPLATES.md), [запуск API кабинета](server/README.md) и [макеты](design/README.md)
 
@@ -22,6 +22,7 @@ npm run dev
 ## Структура
 
 - `src/editor/`, `src/templates/`, `src/rendering/` и `src/export/` — редактор, раскладки, рендер и экспорт.
+- [Границы модулей проекта](ARCHITECTURE.md) — типы, команды, локальная и облачная сессии, форматы схем 1 и 2.
 - [Как устроены шаблоны](TEMPLATES.md) — общая база, способы композиции и совместимость данных.
 - `src/cabinet/` и `src/screens/` — кабинет и экраны сценариев. `server/` содержит API.
 - `assets/` и `public/` — ресурсы сборки. `tests/fixtures/` — тестовые данные.

@@ -10,11 +10,15 @@
     "dev": "vite",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "typecheck:all": "npm run typecheck && npm --prefix server run typecheck",
     "validate:templates": "node scripts/templates.mjs",
     "test": "vitest run",
+    "test:unit:all": "npm test && npm --prefix server test",
     "test:e2e": "playwright test",
     "test:cabinet": "playwright test --config playwright.cabinet.config.ts",
-    "build": "npm run validate:templates && vite build"
+    "build": "npm run validate:templates && vite build",
+    "verify": "npm run typecheck:all && npm run test:unit:all && npm run build && npm run test:e2e",
+    "verify:integration": "npm --prefix server run test:integration && npm run test:cabinet"
   },
   "dependencies": {
     "fflate": "0.8.2",
