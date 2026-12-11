@@ -5,7 +5,7 @@ import { inkBounds, readableInk } from './text-contrast'
 import type { Frame, Project, Source } from '../model'
 import type { RenderWarning, TextField } from './render-warning'
 import { isSeriesComposition } from '../templates/template-registry'
-import { createV3Scene } from './render-v3'
+import { createSeriesScene } from './render-series'
 import { drawFrameScene, type FrameScene } from './frame-scene'
 
 const scale = 4
@@ -286,13 +286,13 @@ export async function rasterize(target: RenderTarget, reuseBase = false) {
   const { project, index, sources } = target
   const id = project.template.id
   const scene = isSeriesComposition(id) && sources
-    ? createV3Scene(ctx, id, project, sources, index, loadArt, sourceBitmap, wrapText)
-    : createLegacyScene(ctx, target)
+    ? createSeriesScene(ctx, id, project, sources, index, loadArt, sourceBitmap, wrapText)
+    : createFrameCompositionScene(ctx, target)
   const warnings = await drawFrameScene(scene, reuseBase ? renderBase(ctx, project.id) : undefined)
   return { canvas, warnings }
 }
 
-function createLegacyScene(ctx: Canvas, { project, frame, source, index }: RenderTarget): FrameScene {
+function createFrameCompositionScene(ctx: Canvas, { project, frame, source, index }: RenderTarget): FrameScene {
   const { canvas } = ctx
   if (!source) throw Error('MissingExportSource')
   const scene = compose(project.template, frame, source, project.series, index, project.frames.length, project.id === demoId)

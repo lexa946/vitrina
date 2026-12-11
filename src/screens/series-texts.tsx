@@ -8,7 +8,7 @@ import type { RenderTarget } from '../rendering/render'
 import type { RenderWarning } from '../rendering/render-warning'
 import { isSeriesComposition } from '../templates/template-registry'
 import { two } from '../templates/templates'
-import { resolveV3 } from '../templates/v3-layout'
+import { resolveSeries } from '../templates/series-layout'
 import './series-texts.css'
 
 type RenderResult = { target: RenderTarget; warnings: RenderWarning[] }
@@ -31,7 +31,7 @@ export function SeriesTexts({ targets, active, select, back, status, disabled, u
   const [jump, setJump] = useState<{ input: string }>()
   const { project, sources } = active
   const template = project.template.id
-  const layout = isSeriesComposition(template) ? resolveV3(project, template) : undefined
+  const layout = isSeriesComposition(template) ? resolveSeries(project, template) : undefined
   const rows = targets.map(target => {
     const output = layout?.frames[target.index]
     const fields = frameTextFields(target, output)

@@ -2,9 +2,9 @@ import layout from '../../assets/templates/manifests/templates.v1.json'
 import additional from '../../assets/templates/manifests/templates.v2.json'
 import type { Frame, Project, Rect, Series, Source } from '../model'
 import { containsRect, defaultPlacement, fullRect } from '../model'
-import { templateKey } from './template-registry'
+import { supportsSchemaV1, templateKey } from './template-registry'
 import { validCrop } from '../editor/crop'
-import { paletteFor, v3Catalog } from './v3-layout'
+import { paletteFor, seriesCatalog } from './series-layout'
 
 const artwork = import.meta.glob<string>(['../../assets/templates/{clean,offset,detail,frameless,title-bottom}/*.png',
   '../../assets/templates/*/layers/*/*.png', '../../assets/templates/*/catalog.png', '../../assets/templates/*/catalog.svg'], {
@@ -20,14 +20,14 @@ export const demoScreens = layout.demo.screens.map(path => screens[`../../assets
 export const demoTitles = layout.demo.headlines
 export const demoName = layout.demo.app
 export const demoId = 'punkt'
-const legacyTemplates = [...layout.templates.map(template => ({
+const frameTemplates = [...layout.templates.map(({ sceneVersion: _formatVersion, ...template }) => ({
   ...template, background: undefined as string | undefined, shadow: undefined as typeof additional.templates[number]['screen']['shadow'] | undefined,
   title: { ...template.title, minFontSize: undefined as number | undefined, maxLines: undefined as number | undefined, verticalAlign: 'top' },
 })), ...additional.templates.map(input => {
   const { screen, title, meta, layers } = input
   const colors = input.cssGradient.match(/#[0-9A-F]{6}/g)!
   return {
-    id: input.id, version: input.version, sceneVersion: input.sceneVersion, name: input.name,
+    id: input.id, version: input.version, name: input.name,
     gradient: { angle: Number(input.cssGradient.match(/\d+/)![0]), first: colors[0], last: colors.at(-1)!, end: 1 },
     screen: { x: screen.x / 4, y: screen.y / 4, width: screen.width / 4, height: screen.height / 4,
       radius: screen.cornerRadius / 4, rotationDeg: 0 },
@@ -42,21 +42,22 @@ const legacyTemplates = [...layout.templates.map(template => ({
     phoneGroupOpacity: 1, sideText: undefined, callout: undefined,
   }
 })]
-const templatesV3 = v3Catalog.map(item => {
+const seriesTemplates = seriesCatalog.map(item => {
   const colors = paletteFor(item.id)
-  return { ...item, sceneVersion: 3, gradient: { angle: 90, first: colors.backgroundStart, last: colors.backgroundEnd, end: 1 },
+  return { ...item, gradient: { angle: 90, first: colors.backgroundStart, last: colors.backgroundEnd, end: 1 },
     title: { color: colors.heading } }
 })
-export const templates = [...legacyTemplates, ...templatesV3]
+const frameTemplatesById = new Map(frameTemplates.map(template => [template.id, template]))
+export const templates = [...frameTemplates, ...seriesTemplates]
 export const additionalDemoTitles = additional.demo.titles
 export const editorV2Write = import.meta.env.VITE_EDITOR_V2_WRITE !== '0'
-export const selectableTemplates = editorV2Write ? templates : templates.filter(template => template.sceneVersion === 1)
+export const selectableTemplates = editorV2Write ? templates : templates.filter(template => supportsSchemaV1(template.id))
 export const fonts = layout.fonts
 export const typography = layout.typography
 export const fontUrl = (font: keyof typeof fonts) => fontUrls[`../../${fonts[font].path}`]
 export const artUrl = (path: string) => artwork[`../../assets/templates/${path}`]
-export const v3ArtUrl = (id: string, layer: string, frame: number) => artwork[`../../assets/templates/${id}/layers/${layer}/${two(frame)}.png`]
-export const v3CatalogUrl = (id: string) => artwork[`../../assets/templates/${id}/catalog.png`] ?? artwork[`../../assets/templates/${id}/catalog.svg`]
+export const seriesArtUrl = (id: string, layer: string, frame: number) => artwork[`../../assets/templates/${id}/layers/${layer}/${two(frame)}.png`]
+export const seriesCatalogUrl = (id: string) => artwork[`../../assets/templates/${id}/catalog.png`] ?? artwork[`../../assets/templates/${id}/catalog.svg`]
 
 const templatesById = new Map(templates.map(template => [template.id, template]))
 
@@ -83,7 +84,7 @@ export function compose(
   ref: Project['template'], frame: Frame, source: Pick<Source, 'width' | 'height'>,
   series: Series, index: number, total: number, demo = false,
 ) {
-  const template = legacyTemplates.find(item => item.id === ref.id)
+  const template = frameTemplatesById.get(ref.id)
   if (!template || ref.version !== template.version) throw Error('TemplateUnavailable')
   const { screen, title, header, art, sideText, callout, shadow } = template
   const rotation = {
@@ -106,7 +107,7 @@ export function compose(
   return {
     gradient: { ...gradientStops(ref.id), ...series.gradientOverride },
     background: series.gradientOverride ? undefined : template.background,
-    decoration: decor ? (template.sceneVersion === 2 ? artwork[decor] : artUrl(decor)) : undefined,
+    decoration: decor ? artwork[decor] ?? artUrl(decor) : undefined,
     phoneFrame: art.phoneFrame ? artUrl(art.phoneFrame) : undefined,
     box: screen, image, rotation, shadow, sourceRect: fit?.rect ? sourceRect : undefined,
     detailOutside: Boolean(callout && crop && fit?.rect && !containsRect(rect, crop)),

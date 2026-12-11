@@ -1,7 +1,7 @@
 import { openDB, type DBSchema } from 'idb'
 import { validCrop } from './editor/crop'
 import { maxFrames, references, validFitRect, validPlacement, type Project, type Snapshot, type Source } from './model'
-import { isLegacyTemplate, isV3Template, templateIds, templateKey } from './templates/template-registry'
+import { supportsSchemaV1, isSeriesComposition, templateIds, templateKey } from './templates/template-registry'
 
 export type Head = { draftId: string; revision: number }
 type Record = Snapshot & Head & { schemaVersion: 1 | 2; savedAt: number }
@@ -51,7 +51,7 @@ export function sameHead(a: Head | null | undefined, b: Head | null | undefined)
 function validateProject(project: Project, id: string) {
   if ((project?.schemaVersion !== 1 && project?.schemaVersion !== 2) || project.template?.version !== 1 ||
     !templateIds.includes(project.template.id) ||
-    (project.schemaVersion === 1 && !isLegacyTemplate(project.template.id))) throw Error('UnsupportedVersion')
+    (project.schemaVersion === 1 && !supportsSchemaV1(project.template.id))) throw Error('UnsupportedVersion')
   const hex = (color: string) => /^#[0-9a-f]{6}$/i.test(color)
   const gradient = project.series?.gradientOverride
   const settings = project.series?.v3
@@ -67,8 +67,8 @@ function validateProject(project: Project, id: string) {
         Object.entries(frame.fit.placements ?? {}).some(([key, p]) => !templateIds.map(templateKey).includes(key) || !validPlacement(p)))))) {
     throw Error('BrokenReferences')
   }
-  if ((settings && !isV3Template(project.template.id)) ||
-    (saved && Object.keys(saved).some(key => !isV3Template(key) || key === project.template.id))) throw Error('BrokenReferences')
+  if ((settings && !isSeriesComposition(project.template.id)) ||
+    (saved && Object.keys(saved).some(key => !isSeriesComposition(key) || key === project.template.id))) throw Error('BrokenReferences')
   for (const layout of [...(settings ? [settings] : []), ...Object.values(saved ?? {})]) {
     if (!layout) throw Error('BrokenReferences')
     const assigned = Object.values(layout.slots ?? {})

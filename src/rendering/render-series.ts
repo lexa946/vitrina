@@ -2,9 +2,9 @@ import type { FrameScene } from './frame-scene'
 import { defaultPlacement, fullRect, paletteOverrides, type MainFit, type Project, type Source } from '../model'
 import type { RenderWarning } from './render-warning'
 import { readableInk, inkBounds } from './text-contrast'
-import { contain, demoId, typography, v3ArtUrl } from '../templates/templates'
-import { templateKey, type V3TemplateId } from '../templates/template-registry'
-import { displayQuad, paletteFor, phoneTouches, resolveV3, v3LayerOrder, v3Model, type Phone, type Point } from '../templates/v3-layout'
+import { contain, demoId, typography, seriesArtUrl } from '../templates/templates'
+import { templateKey, type SeriesTemplateId } from '../templates/template-registry'
+import { displayQuad, paletteFor, phoneTouches, resolveSeries, seriesLayerOrder, seriesModel, type Phone, type Point } from '../templates/series-layout'
 import loraUrl from '../../assets/templates/licenses/Lora-Variable.ttf?url'
 
 type Canvas = OffscreenCanvasRenderingContext2D
@@ -74,7 +74,7 @@ function projectTexture(ctx: Canvas, texture: OffscreenCanvas, quad: Point[], pe
 }
 
 async function phoneTexture(phone: Phone, source: Source | undefined, fit: MainFit | undefined,
-  id: V3TemplateId, loadSource: BitmapLoader, demo: boolean) {
+  id: SeriesTemplateId, loadSource: BitmapLoader, demo: boolean) {
   const inset = phone.safeAreaInset ?? phone.screenInset ?? 16
   const width = Math.round(phone.width - inset * 2), height = Math.round(phone.height - inset * 2)
   const texture = new OffscreenCanvas(width, height)
@@ -148,11 +148,11 @@ function recolor(ctx: Canvas, original: Record<string, string>, palette: Record<
   ctx.putImageData(image, 0, 0)
 }
 
-export function createV3Scene(ctx: Canvas, id: V3TemplateId, project: Project, sources: ReadonlyMap<string, Source>,
+export function createSeriesScene(ctx: Canvas, id: SeriesTemplateId, project: Project, sources: ReadonlyMap<string, Source>,
   index: number, loadArt: ArtLoader, loadSource: BitmapLoader, wrap: Wrap): FrameScene {
-  const layout = resolveV3(project, id)
+  const layout = resolveSeries(project, id)
   const { tile, texts, slots: phones } = layout.frames[index]
-  const base = v3Model(id)
+  const base = seriesModel(id)
   const artIndex = index < 4 ? index + 1 : id === 'geometry' ? 4 : id === 'panorama' ? 2 : 3
   const original = paletteFor(id)
   const overrides = paletteOverrides(project.series.v3)
@@ -165,10 +165,10 @@ export function createV3Scene(ctx: Canvas, id: V3TemplateId, project: Project, s
   const body = base.exports.find(entry => targetShape === JSON.stringify(shape(
     base.phones.filter(phone => phoneTouches(phone, entry)), entry.x)))
   const warnings: RenderWarning[] = []
-  const order = v3LayerOrder(id)
+  const order = seriesLayerOrder(id)
   const drawLayer = async (layer: typeof order[number]) => {
     if (layer === 'background' || layer === 'decor' || ((layer === 'shadow' || layer === 'frame') && body)) {
-      const url = v3ArtUrl(id, layer, body && (layer === 'shadow' || layer === 'frame') ? body.frame : artIndex)
+      const url = seriesArtUrl(id, layer, body && (layer === 'shadow' || layer === 'frame') ? body.frame : artIndex)
       if (url) ctx.drawImage(await loadArt(url), 0, 0)
       if (layer === 'decor' && colorChanges) recolor(ctx, original, palette)
       return

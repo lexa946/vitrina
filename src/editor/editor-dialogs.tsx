@@ -5,7 +5,7 @@ import { outputFrames } from '../templates/output-frames'
 import { renderWarningMessage } from '../rendering/render-warning'
 import { isSeriesComposition, templateKey } from '../templates/template-registry'
 import { compose, contain, selectableTemplates, templateFor, two } from '../templates/templates'
-import { sourceSlots, type Phone } from '../templates/v3-layout'
+import { sourceSlots, type Phone } from '../templates/series-layout'
 import { work } from '../rendering/worker-client'
 import * as session from './editor-session'
 

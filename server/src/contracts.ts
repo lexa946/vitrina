@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { isLegacyTemplate, isV3Template, templateIds, templateKey, v3TemplateIds } from '../../src/templates/template-registry'
+import { supportsSchemaV1, isSeriesComposition, templateIds, templateKey, seriesTemplateIds } from '../../src/templates/template-registry'
 
 export class CabinetError extends Error {
   constructor(readonly status: number, readonly code: string, readonly details?: Record<string, unknown>) {
@@ -56,18 +56,18 @@ const snapshotV1 = z.strictObject({ ...snapshotFields, schemaVersion: z.literal(
 const snapshotV2 = z.strictObject({ ...snapshotFields, schemaVersion: z.literal(2),
   series: snapshotFields.series.extend({
     v3: v3Settings.optional(),
-    v3ByTemplate: z.partialRecord(z.enum(v3TemplateIds), v3Settings).optional(),
+    v3ByTemplate: z.partialRecord(z.enum(seriesTemplateIds), v3Settings).optional(),
   }),
   frames: z.array(frame.extend({ fit: fit.optional() })).max(10) })
 export const snapshot = z.discriminatedUnion('schemaVersion', [snapshotV1, snapshotV2]).superRefine((value, ctx) => {
   const fail = (message: string) => ctx.addIssue({ code: 'custom', message })
   if (new Set(value.frames.map(item => item.id)).size !== value.frames.length) fail('Duplicate frame IDs')
   if (Boolean(value.frames.length) !== Boolean(value.thumbnailAssetId)) fail('Thumbnail does not match frame count')
-  if (value.schemaVersion === 1 && !isLegacyTemplate(value.template.id)) fail('Unsupported template for v1')
+  if (value.schemaVersion === 1 && !supportsSchemaV1(value.template.id)) fail('Unsupported template for v1')
   if (value.schemaVersion === 2) {
     const { v3, v3ByTemplate } = value.series
-    if ((v3 && !isV3Template(value.template.id)) ||
-      (isV3Template(value.template.id) && v3ByTemplate?.[value.template.id])) fail('Invalid V3 layout')
+    if ((v3 && !isSeriesComposition(value.template.id)) ||
+      (isSeriesComposition(value.template.id) && v3ByTemplate?.[value.template.id])) fail('Invalid V3 layout')
     for (const layout of [...(v3 ? [v3] : []), ...Object.values(v3ByTemplate ?? {})]) {
       const assigned = Object.values(layout.slots ?? {})
       if (new Set(assigned).size !== assigned.length ||

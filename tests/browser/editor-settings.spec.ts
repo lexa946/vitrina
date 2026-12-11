@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { unzipSync } from 'fflate'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { isV3Template, templateIds } from '../../src/templates/template-registry'
+import { isSeriesComposition, templateIds } from '../../src/templates/template-registry'
 
 const files = ['01-today', '02-calendar', '03-projects', '04-focus', '05-progress']
   .map(name => path.resolve(`assets/punkt-screens/${name}.png`))
@@ -46,19 +46,22 @@ test('единая панель 11 шаблонов показывает воз�
     await switchTo(page, id)
     await cards.first().click()
     await expect(panel.locator('.v3-settings summary')).toHaveText([/^Кадр\s*01$/, 'Вся серия'])
-    const legacy = !isV3Template(id)
+    const legacy = !isSeriesComposition(id)
     await expect(panel.getByLabel('Цветовая палитра')).toHaveCount(legacy ? 0 : 1)
-    await expect(panel.getByLabel('Имя приложения')).toHaveCount(legacy || ['geometry', 'panorama'].includes(id) ? 1 : 0)
+    await expect(panel.getByLabel('Имя приложения')).toHaveCount(1)
     await expect(panel.getByRole('button', { name: 'Выбрать область увеличения' })).toHaveCount(id === 'detail' ? 1 : 0)
     if (id === 'red-ribbon') {
       await cards.nth(2).click()
+      await page.getByRole('tab', { name: 'Назначения' }).click()
       await expect(page.locator('.sources-panel').getByText('Для этого кадра исходник не требуется.')).toBeVisible()
       await expect(panel.getByRole('button', { name: 'Подогнать скриншот' })).toHaveCount(0)
+      await page.getByRole('tab', { name: 'Исходники' }).click()
     }
   }
 
   await switchTo(page, 'panorama')
   await cards.nth(2).click()
+  await page.getByRole('tab', { name: 'Назначения' }).click()
   await expect(page.locator('.sources-panel').getByRole('combobox', { name: 'Кадры 03–04' })).toHaveCount(1)
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.locator('.sources-panel').getByRole('combobox', { name: 'Кадры 03–04' })).toBeVisible()
@@ -82,6 +85,7 @@ test('мобильные настройки, тексты и подгонка п
   const fit = page.getByRole('dialog', { name: 'Редактировать скриншот' })
   await fit.getByRole('slider', { name: 'Масштаб' }).press('End')
   await fit.getByRole('button', { name: 'Применить', exact: true }).click()
+  await settings.click()
   await page.getByRole('button', { name: 'Тексты серии' }).click()
   await expect(page.getByRole('article', { name: 'Кадр 01', exact: true }).getByLabel('Заголовок кадра'))
     .toHaveValue('День под\nконтролем')
@@ -94,7 +98,7 @@ test('мобильные настройки, тексты и подгонка п
   await page.getByRole('button', { name: 'Кадры', exact: true }).click()
   await page.locator('.source-row').first().getByRole('button', { name: /Редактировать скриншот/ }).click()
   await expect(fit.getByRole('slider', { name: 'Масштаб' })).toHaveValue('3')
-  await fit.getByRole('button', { name: 'Отмена', exact: true }).click()
+  await fit.getByRole('button', { name: 'Закрыть' }).click()
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
   await preview.click()
   await expect(page.locator('.phone-slide canvas')).toHaveCount(5)

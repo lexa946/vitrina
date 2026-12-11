@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { apply, newProject, paletteOverrides } from '../src/model'
-import { v3TemplateIds } from '../src/templates/template-registry'
-import { assignSlot, resolveV3, sourceSlots, v3Model } from '../src/templates/v3-layout'
+import { seriesTemplateIds } from '../src/templates/template-registry'
+import { assignSlot, resolveSeries, sourceSlots, seriesModel } from '../src/templates/series-layout'
 import { canExport, outputFrames } from '../src/templates/output-frames'
 import { frameRenderKey } from '../src/rendering/frame-render-key'
 
-describe('раскладки V3', () => {
+describe('композиции серии', () => {
+  it('переиспользует статическую геометрию шаблона', () => {
+    expect(seriesModel('geometry', 8)).toBe(seriesModel('geometry', 8))
+  })
   it('инвалидирует только выходной кадр с изменённой текстовой зоной', () => {
     const project = newProject('geometry')
     project.series.v3 = { count: 8 }
@@ -37,16 +40,16 @@ describe('раскладки V3', () => {
     expect(paletteOverrides(apply(reset, { type: 'v3Palette', value: 'primary' }).series.v3))
       .toEqual({ backgroundStart: '#12AB34' })
   })
-  for (const id of v3TemplateIds) it(`${id} покрывает длины 3–10 и согласует полосы экспорта`, () => {
+  for (const id of seriesTemplateIds) it(`${id} покрывает длины 3–10 и согласует полосы экспорта`, () => {
     for (let count = 3; count <= 10; count++) {
-      const { exports, omitted } = v3Model(id, count)
+      const { exports, omitted } = seriesModel(id, count)
       expect(exports.map(tile => tile.frame)).toEqual(Array.from({ length: count }, (_, i) => i + 1))
       expect(exports.every(tile => tile.width === 1080 && tile.height === 1920)).toBe(true)
       const project = newProject(id)
       project.series.v3 = { count }
-      const empty = resolveV3(project, id)
+      const empty = resolveSeries(project, id)
       project.frames = empty.slots.map(({ key }) => ({ id: key, sourceId: key, title: '' }))
-      const layout = resolveV3(project, id)
+      const layout = resolveSeries(project, id)
       expect(canExport(project)).toBe(true)
       expect(outputFrames(project, new Map()).map(target => target.frame.id)).toEqual(layout.frames.map(frame => frame.id))
       for (const slot of layout.slots) {
@@ -60,7 +63,7 @@ describe('раскладки V3', () => {
         if (gap) expect(gap).toMatchObject({ x: left.x + left.width, between: [left.frame, right.frame], width: 52 })
       }
     }
-    expect(v3Model(id).phones).toHaveLength(3)
+    expect(seriesModel(id).phones).toHaveLength(3)
   })
 
   it('сохраняет утверждённые стыки, назначения и лишние файлы', () => {
@@ -68,7 +71,7 @@ describe('раскладки V3', () => {
     project.frames = ['a', 'b', 'c', 'd'].map(id => ({ id, sourceId: id, title: '' }))
     const slots = sourceSlots(project, 'geometry')
     expect(slots.map(slot => slot.tiles)).toEqual([[1], [2, 3], [4]])
-    expect(v3Model('geometry').omitted.map(gap => gap.between)).toEqual([[2, 3]])
+    expect(seriesModel('geometry').omitted.map(gap => gap.between)).toEqual([[2, 3]])
     const assigned = assignSlot(project, 'geometry', '1', 'd')
     const edited = apply(project, { type: 'v3', value: { count: 4, slots: assigned } })
     expect(sourceSlots(edited, 'geometry')[1].frame?.id).toBe('d')
@@ -76,8 +79,8 @@ describe('раскладки V3', () => {
     expect(apply(edited, { type: 'template', id: 'clean', base: edited }).frames).toEqual(project.frames)
     expect(sourceSlots(newProject('soft-diagonal'), 'soft-diagonal')[0].tiles).toEqual([1, 2])
     expect(sourceSlots(newProject('red-ribbon'), 'red-ribbon').at(-1)?.tiles).toEqual([4])
-    expect(v3Model('panorama').exports.map(tile => tile.x)).toEqual([0, 1132, 2264, 3396])
-    expect(v3Model('panorama', 3).phones.filter(phone => phone.displayQuad)).toHaveLength(2)
+    expect(seriesModel('panorama').exports.map(tile => tile.x)).toEqual([0, 1132, 2264, 3396])
+    expect(seriesModel('panorama', 3).phones.filter(phone => phone.displayQuad)).toHaveLength(2)
   })
 
   it('восстанавливает отдельные настройки шаблонов и очищает ссылки на удалённые исходники', () => {
@@ -96,7 +99,7 @@ describe('раскладки V3', () => {
     const removed = apply(legacy, { type: 'remove', id: 'e' })
     const restoredAfterRemoval = apply(removed, { type: 'template', id: 'geometry', base: removed })
     expect(restoredAfterRemoval.series.v3).toEqual({ ...geometry, slots: {} })
-    const five = v3Model('geometry', 5)
+    const five = seriesModel('geometry', 5)
     expect(five.omitted.map(gap => gap.between)).toEqual([[2, 3]])
     expect(five.exports.map(tile => tile.x)).toEqual([0, 1080, 2212, 3292, 4372])
   })

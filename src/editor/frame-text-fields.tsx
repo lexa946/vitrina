@@ -4,9 +4,8 @@ import * as session from './editor-session'
 import { maxFrameTextLength } from '../model'
 import type { RenderTarget } from '../rendering/render'
 import type { RenderWarning } from '../rendering/render-warning'
-import { isSeriesComposition } from '../templates/template-registry'
-import { templateFor } from '../templates/templates'
-import { resolveV3 } from '../templates/v3-layout'
+import { isSeriesComposition, templateDefinitions } from '../templates/template-registry'
+import { resolveSeries } from '../templates/series-layout'
 
 export type FrameText = { type: 'title' | 'sideText'; label: string; key: string; zone?: number }
 const title: FrameText = { type: 'title', label: 'Заголовок кадра', key: 'title' }
@@ -14,13 +13,12 @@ const sideText: FrameText = { type: 'sideText', label: 'Боковая подп�
 
 export const noFrameText = 'В этом кадре нет текстовых полей'
 
-export function frameTextFields({ project, index }: RenderTarget, output?: ReturnType<typeof resolveV3>['frames'][number]): FrameText[] {
+export function frameTextFields({ project, index }: RenderTarget, output?: ReturnType<typeof resolveSeries>['frames'][number]): FrameText[] {
   const { id } = project.template
   if (!isSeriesComposition(id)) {
-    const template = templateFor(id)
-    return 'sideText' in template && template.sideText ? [title, sideText] : [title]
+    return templateDefinitions[id].sideText ? [title, sideText] : [title]
   }
-  const fields: FrameText[] = (output ?? resolveV3(project, id).frames[index]).texts.map(({ text, index: zone }) => ({
+  const fields: FrameText[] = (output ?? resolveSeries(project, id).frames[index]).texts.map(({ text, index: zone }) => ({
     ...title, ...(text.kind === 'subtitle' && { type: 'sideText', label: 'Подпись кадра' }), key: String(zone), zone,
   }))
   return fields.map(field => {

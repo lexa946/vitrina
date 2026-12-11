@@ -24,5 +24,6 @@ npm run dev
 ## Структура
 
 - `src/editor/`, `src/templates/`, `src/rendering/` и `src/export/` — редактор, раскладки, рендер и экспорт.
+- [Как устроены шаблоны](TEMPLATES.md) — общая база, способы композиции и совместимость данных.
 - `src/cabinet/` и `src/screens/` — кабинет и экраны сценариев. `server/` содержит API.
 - `assets/` и `public/` — ресурсы сборки. `tests/fixtures/` — тестовые данные.

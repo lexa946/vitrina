@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { completeImport, prepareImport } from '../src/editor/import-batch'
 import { work } from '../src/rendering/worker-client'
 import { apply, newProject, type Source } from '../src/model'
-import { sourceSlots } from '../src/templates/v3-layout'
+import { sourceSlots } from '../src/templates/series-layout'
 
 vi.mock('../src/rendering/worker-client', () => ({ work: vi.fn() }))
 const decode = vi.mocked(work)

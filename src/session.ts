@@ -1,6 +1,6 @@
 import { messageFor } from './error-message'
 import { addTarget, completeImport, importCapacity, prepareImport, remainingRejections, type ImportTarget, type Rejected } from './editor/import-batch'
-import { apply, maxFrames, newProject, compactSnapshot, type Command, type Snapshot, type Source, type TemplateId, type V3Settings } from './model'
+import { apply, maxFrames, newProject, compactSnapshot, type Command, type Snapshot, type Source, type TemplateId, type SeriesCompositionSettings } from './model'
 import { editSnapshot, finishGroup, stepSnapshot, type EditGroup } from './editor/workspace-edit'
 import { acquireDraftLock, commitDraft, loadDraft, readHead, sameHead, storageEvents, type Draft, type Head } from './storage'
 import { work } from './rendering/worker-client'
@@ -112,7 +112,7 @@ async function lock() {
   }
 }
 
-export async function start(template: TemplateId, accepted: readonly Source[] = [], v3?: V3Settings) {
+export async function start(template: TemplateId, accepted: readonly Source[] = [], v3?: SeriesCompositionSettings) {
   if (state.busy || state.importing || exiting) return false
   const hadLock = Boolean(release)
   update({ busy: true })

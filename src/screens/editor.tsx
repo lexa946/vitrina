@@ -14,7 +14,7 @@ import { maxFrames, paletteOverrides, type Frame, type Project, type Source } fr
 import { outputFrames } from '../templates/output-frames'
 import { renderWarningMessage } from '../rendering/render-warning'
 import { hasSourceAssignments } from '../templates/template-registry'
-import { assignSlot, resolveV3, slotNumbers } from '../templates/v3-layout'
+import { assignSlot, resolveSeries, slotNumbers } from '../templates/series-layout'
 import { FileName, CompositionSettingsPanel } from '../editor/composition-settings'
 import { FramePicture, SourcePicture } from '../rendering/pictures'
 import { editorV2Write, templateFor, two } from '../templates/templates'
@@ -34,7 +34,7 @@ export function Editor({ project, sources, frame, selected, select, importing, p
   const activeOutput = v3 ? outputs[selectedOutput] : outputs.find(target => target.frame === frame)
   const [tab, setTab] = useState<'frames' | 'settings'>(requestSlot === undefined ? 'frames' : 'settings')
   const [sourceTab, setSourceTab] = useState<'sources' | 'assignments'>(requestSlot ? 'assignments' : 'sources')
-  const slots = v3 ? resolveV3(project, v3).slots : []
+  const slots = v3 ? resolveSeries(project, v3).slots : []
   const [editing, setEditing] = useState<string>()
   const editedFrame = project.frames.find(item => item.id === editing)
   const editedSource = editedFrame && sources.get(editedFrame.sourceId)

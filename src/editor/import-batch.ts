@@ -1,6 +1,6 @@
 import { apply, maxFrames, outputCount, type Command, type Project, type Source } from '../model'
 import { isSeriesComposition } from '../templates/template-registry'
-import { assignSlot, sourceSlots } from '../templates/v3-layout'
+import { assignSlot, sourceSlots } from '../templates/series-layout'
 import { work } from '../rendering/worker-client'
 
 export type ImportTarget = { kind: 'add' } | { kind: 'replace'; frameId: string } |

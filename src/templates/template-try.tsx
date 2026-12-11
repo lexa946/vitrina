@@ -3,9 +3,9 @@ import { messageFor } from '../error-message'
 import { prepareImport } from '../editor/import-batch'
 import { outputFrames } from './output-frames'
 import { isSeriesComposition } from './template-registry'
-import { apply, newProject, maxFrames, type Project, type Source, type TemplateId, type V3Settings } from '../model'
+import { apply, newProject, maxFrames, type Project, type Source, type TemplateId, type SeriesCompositionSettings } from '../model'
 import { FramePicture, SourcePicture } from '../rendering/pictures'
-import { assignSlot, sourceSlots } from './v3-layout'
+import { assignSlot, sourceSlots } from './series-layout'
 import { two } from './templates'
 import { work } from '../rendering/worker-client'
 
@@ -14,7 +14,7 @@ export function useTemplateTry() {
   const [rejected, setRejected] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const [selected, setSelected] = useState<TemplateId>('clean')
-  const [settings, setSettings] = useState<Partial<Record<TemplateId, V3Settings>>>({})
+  const [settings, setSettings] = useState<Partial<Record<TemplateId, SeriesCompositionSettings>>>({})
   const request = useRef<AbortController | null>(null)
   const reset = () => {
     request.current?.abort()
@@ -55,7 +55,7 @@ export function useTemplateTry() {
   return { files, busy, selected, rejected, importFiles, reset, setSelected, move, settings, setSettings, dismiss: () => setRejected([]) }
 }
 
-export function trialProject(template: TemplateId, files: readonly Source[], settings?: V3Settings): Project {
+export function trialProject(template: TemplateId, files: readonly Source[], settings?: SeriesCompositionSettings): Project {
   const project = apply(newProject(template), { type: 'add', sources: [...files] })
   return settings ? apply(project, { type: 'v3', value: settings }) : project
 }
@@ -66,7 +66,7 @@ export function TrialAssignments({ project, trial }: { project: Project; trial: 
   const settings = project.series.v3 ?? { count: 4 }
   const slots = sourceSlots(project, id)
   const unused = trial.files.filter(file => !slots.some(slot => slot.frame?.sourceId === file.id))
-  const set = (next: V3Settings) => trial.setSettings(previous => ({ ...previous, [id]: next }))
+  const set = (next: SeriesCompositionSettings) => trial.setSettings(previous => ({ ...previous, [id]: next }))
   return <div className="trial-assignments">
     <label>Кадров в примерке<select value={settings.count} onChange={event => set({ ...settings, count: Number(event.target.value) })}>
       {Array.from({ length: 8 }, (_, i) => <option key={i + 3} value={i + 3}>{i + 3}</option>)}

@@ -6,7 +6,7 @@ import { canExport, missingScreens, outputFrames } from '../templates/output-fra
 import { isSeriesComposition } from '../templates/template-registry'
 import { FramePicture } from '../rendering/pictures'
 import { templateFor, two } from '../templates/templates'
-import { slotNumbers, type SourceSlot } from '../templates/v3-layout'
+import { slotNumbers, type SourceSlot } from '../templates/series-layout'
 
 const v3RailSpacing = { '--slide-gap-ratio': measurements.native.skip / measurements.native.frameWidth } as CSSProperties
 

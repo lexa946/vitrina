@@ -5,6 +5,7 @@ import * as session from './editor-session'
 import { type Project } from '../model'
 import type { RenderTarget } from '../rendering/render'
 import { gradientStops, templateFor, two } from '../templates/templates'
+import { templateDefinitions } from '../templates/template-registry'
 import { FrameTextInput, frameTextFields, overflowFor } from './frame-text-fields'
 import { OrderButtons, type FrameControls } from './frame-controls'
 import { AppNameInput, ColorField, SettingsSection } from './settings-fields'
@@ -32,7 +33,7 @@ export function FrameSeriesSettings({ project, target, importing, prototype, cho
     {target && <SettingsSection title="Кадр" note={two(target.index + 1)}>
       {frameTextFields(target).map(field => <FrameTextInput key={field.key} target={target} field={field}
         disabled={importing} readOnly={prototype} overflow={Boolean(overflowFor(warnings, field))} />)}
-      {!prototype && frame && source && 'callout' in template && template.callout && <>
+      {!prototype && frame && source && templateDefinitions[id].cropCallout && <>
         <button disabled={importing} onClick={() => setDialog('crop')}>{hasCrop ? 'Изменить область увеличения' : 'Выбрать область увеличения'}</button>
         {hasCrop && <button className="plain" disabled={importing} onClick={() => void session.command({
           type: 'crop', id: frame.id, source, rect: null,

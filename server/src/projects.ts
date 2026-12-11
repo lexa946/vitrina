@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
 import { validCrop } from '../../src/editor/crop'
-import { activeV3Composition, frameComposition, outputCount, thumbnailComposition, validFitRect, type Frame, type Series } from '../../src/model'
+import { activeSeriesComposition, frameComposition, outputCount, thumbnailComposition, validFitRect, type Frame, type Series } from '../../src/model'
 import { canExport } from '../../src/export/series-readiness'
-import { isLegacyTemplate } from '../../src/templates/template-registry'
+import { supportsSchemaV1 } from '../../src/templates/template-registry'
 import { CabinetError, conflict, invalid, notFound, uuid, type Kind, type Snapshot } from './contracts'
 import { canonical } from './operations'
 
@@ -175,7 +175,7 @@ export async function publishNew(db: PoolClient, owner: string, snapshot: Snapsh
 
 export async function createProject(db: PoolClient, owner: string, input: Pick<Snapshot, 'projectName' | 'template'>) {
   return publishNew(db, owner, {
-    ...input, schemaVersion: isLegacyTemplate(input.template.id) ? 1 : 2, frames: [], thumbnailAssetId: null,
+    ...input, schemaVersion: supportsSchemaV1(input.template.id) ? 1 : 2, frames: [], thumbnailAssetId: null,
     series: { appName: '', exportFormat: 'png', gradientOverride: null },
   }, { kind: 'project', id: randomUUID() })
 }
@@ -183,7 +183,7 @@ export async function createProject(db: PoolClient, owner: string, input: Pick<S
 const renderMetadata = ({ template, frames, series }: Snapshot) => {
   const activeSeries: Series = { ...series }
   delete activeSeries.v3ByTemplate
-  if (activeSeries.v3) activeSeries.v3 = activeV3Composition(activeSeries.v3)
+  if (activeSeries.v3) activeSeries.v3 = activeSeriesComposition(activeSeries.v3)
   return { template, frames: frames.map(frame => frameComposition(frame, template.id)), series: activeSeries }
 }
 

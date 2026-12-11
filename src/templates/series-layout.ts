@@ -7,7 +7,7 @@ import acid from '../../assets/templates/acid-accent/layout.json'
 import neon from '../../assets/templates/neon-events/layout.json'
 import panorama from '../../assets/templates/panorama/layout.json'
 import { outputCount, type Project, type Rect } from '../model'
-import type { V3TemplateId } from './template-registry'
+import type { SeriesTemplateId } from './template-registry'
 
 export type Point = readonly [number, number]
 export type Phone = Rect & {
@@ -33,7 +33,7 @@ type Manifest = {
   layerOrder: string[]
 }
 
-const layouts: Record<V3TemplateId, Manifest> = {
+const layouts: Record<SeriesTemplateId, Manifest> = {
   'red-ribbon': red, 'soft-diagonal': diagonal, geometry, 'gradient-collection': gradient, 'acid-accent': acid, panorama, 'neon-events': neon,
 }
 const paperAlternatives: Record<'geometry' | 'panorama', Record<string, string>> = {
@@ -42,10 +42,10 @@ const paperAlternatives: Record<'geometry' | 'panorama', Record<string, string>>
 }
 const paperRoles: Record<string, string> = { backgroundStart: 'paper', backgroundEnd: 'paperEnd', heading: 'ink', subtitle: 'sub' }
 
-export const v3Catalog = manifests.map(item => ({ id: item.id as V3TemplateId, name: item.title }))
-export const v3LayerOrder = (id: V3TemplateId) => layouts[id].layerOrder
+export const seriesCatalog = manifests.map(item => ({ id: item.id as SeriesTemplateId, name: item.title }))
+export const seriesLayerOrder = (id: SeriesTemplateId) => layouts[id].layerOrder
 
-export function paletteFor(id: V3TemplateId, variant: 'primary' | 'alternative' = 'primary') {
+export function paletteFor(id: SeriesTemplateId, variant: 'primary' | 'alternative' = 'primary') {
   const { palettes, palette } = layouts[id]
   if (palettes) return Object.fromEntries(palettes.roles.map((role, i) => [role, palettes[variant][i]]))
   const colors = variant === 'alternative' ? paperAlternatives[id as 'geometry' | 'panorama'] : palette!
@@ -57,7 +57,18 @@ function translate<T extends { x: number }>(item: T, dx: number) {
   return { ...item, x: item.x + dx }
 }
 
-export function v3Model(id: V3TemplateId, count = 4): Model {
+const modelCache = new Map<string, Model>()
+
+export function seriesModel(id: SeriesTemplateId, count = 4): Model {
+  const key = `${id}:${count}`
+  const cached = modelCache.get(key)
+  if (cached) return cached
+  const model = buildSeriesModel(id, count)
+  modelCache.set(key, model)
+  return model
+}
+
+function buildSeriesModel(id: SeriesTemplateId, count: number): Model {
   const manifest = layouts[id]
   if (manifest.models) {
     const model = manifest.models.find(item => item.exports.length === count)
@@ -84,7 +95,7 @@ export function v3Model(id: V3TemplateId, count = 4): Model {
     })
     return { ...variant, phones }
   }
-  const model = v3Model(id, 5)
+  const model = seriesModel(id, 5)
   const last = model.exports.at(-1)!
   const gap = id === 'panorama' ? 52 : 0
   const extra = Array.from({ length: count - 5 }, (_, i) => (i + 1) * (last.width + gap))
@@ -120,7 +131,7 @@ export function phoneTouches(phone: Phone, tile: Tile) {
   return Math.min(...xs) < tile.x + tile.width && Math.max(...xs) > tile.x
 }
 
-export function sourceSlots(project: Pick<Project, 'template' | 'series' | 'frames'>, id: V3TemplateId, model = v3Model(id, outputCount(project))) {
+export function sourceSlots(project: Pick<Project, 'template' | 'series' | 'frames'>, id: SeriesTemplateId, model = seriesModel(id, outputCount(project))) {
   const explicit = project.series.v3?.slots ?? {}
   const renderIds = new Set(model.phones.map((_, i) => String(i)))
   const used = new Set(Object.entries(explicit).filter(([key]) => renderIds.has(key)).map(([, value]) => value))
@@ -132,8 +143,8 @@ export function sourceSlots(project: Pick<Project, 'template' | 'series' | 'fram
   })
 }
 
-export function resolveV3(project: Pick<Project, 'template' | 'series' | 'frames'>, id: V3TemplateId) {
-  const model = v3Model(id, outputCount(project))
+export function resolveSeries(project: Pick<Project, 'template' | 'series' | 'frames'>, id: SeriesTemplateId) {
+  const model = seriesModel(id, outputCount(project))
   const slots = sourceSlots(project, id, model)
   return { slots, tags: model.tags, frames: model.exports.map(tile => ({
     id: `output-${tile.frame}`, tile, texts: textZones(model, tile), slots: slots.filter(slot => slot.tiles.includes(tile.frame)),
@@ -144,7 +155,7 @@ export type SourceSlot = ReturnType<typeof sourceSlots>[number]
 
 export const slotNumbers = (slot: SourceSlot) => slot.tiles.map(number => String(number).padStart(2, '0')).join('–')
 
-export function assignSlot(project: Project, id: V3TemplateId, key: string, value: string) {
+export function assignSlot(project: Project, id: SeriesTemplateId, key: string, value: string) {
   const slots = sourceSlots(project, id)
   const current = slots.find(slot => slot.key === key)?.frame?.id
   const assigned = Object.fromEntries(slots.flatMap(slot => slot.frame ? [[slot.key, slot.frame.id]] : []))

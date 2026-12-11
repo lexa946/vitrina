@@ -8,7 +8,7 @@ import { canEditProject, outputCount, validCount, type Project, type Source, typ
 import { outputFrames } from './templates/output-frames'
 import { useWorkspaceNavigation, type View, type ExportCorrection } from './workspace-navigation'
 import { addTarget, type ImportTarget } from './editor/import-batch'
-import { isV3Template } from './templates/template-registry'
+import { isSeriesComposition } from './templates/template-registry'
 import { emptySources, FramePicture } from './rendering/pictures'
 import * as session from './editor/editor-session'
 import * as cloud from './cabinet/session'
@@ -19,7 +19,7 @@ import { Login, Logout, NewProject, Projects, RenameProject, Transfer } from './
 import { CabinetIcon, CabinetMenu } from './cabinet/visual'
 import cabinetLogo from '../assets/cabinet/brand/vitrina-logo.png'
 import { readHead, readImport } from './storage'
-import { demoScreens, editorV2Write, selectableTemplates, templateFor, two, v3CatalogUrl } from './templates/templates'
+import { demoScreens, editorV2Write, selectableTemplates, templateFor, two, seriesCatalogUrl } from './templates/templates'
 import { TrialAssignments, TrialControls, TrialFrames, trialProject, useTemplateTry } from './templates/template-try'
 import { work } from './rendering/worker-client'
 import { Editor } from './screens/editor'
@@ -309,7 +309,7 @@ function App() {
   const template = templateFor(templateId)
   const cover = (id: TemplateId) => trialProjects.has(id) ?
     <TrialFrames project={trialProjects.get(id)!} files={trial.files} count={1} /> :
-    isV3Template(id) ? <img className="v3-catalog-cover" src={v3CatalogUrl(id)} alt="" /> :
+    isSeriesComposition(id) ? <img className="v3-catalog-cover" src={seriesCatalogUrl(id)} alt="" /> :
       <DemoFrames project={demoProjects[id]} sources={demo} count={3} />
   const demoErrorPanel = demoError && <p className="alert">{demoError} <button onClick={() => setDemoAttempt(x => x + 1)}>Повторить</button></p>
   const loginDialog = login && <Login key={loginAttempt} emailHint={cabinet.locked ? emailHint.current : ''}
@@ -468,7 +468,7 @@ function App() {
               <div><small>{outputCount(trialProjects.get(id) ?? demoProjects[id])} КАДРОВ · 9∶16</small><button disabled={trial.busy} onClick={() => {
                 if (trial.files.length) { void start(id); return }
                 showTemplate(id)
-              }}>{trial.files.length ? (isV3Template(id) || validCount(trial.files.length)) ? 'Открыть в редакторе' : 'Продолжить загрузку'
+              }}>{trial.files.length ? (isSeriesComposition(id) || validCount(trial.files.length)) ? 'Открыть в редакторе' : 'Продолжить загрузку'
                 : 'Смотреть шаблон'}</button></div>
             </div>
           </article>
@@ -570,7 +570,7 @@ function App() {
 function DemoFrames({ sources, project = demoProject, count = 5, label = false }: {
   sources: ReadonlyMap<string, Source>; project?: Project; count?: number; label?: boolean
 }) {
-  const v3 = isV3Template(project.template.id)
+  const v3 = isSeriesComposition(project.template.id)
   return <div className={count === 5 ? v3 ? 'four' : 'five' : 'three'}>{outputFrames(project, sources).slice(0, count).map(target =>
     <figure key={target.frame.id}>
       {(target.source || (v3 && sources.size > 0)) ? <FramePicture target={target} /> : <div className="frame-placeholder" />}

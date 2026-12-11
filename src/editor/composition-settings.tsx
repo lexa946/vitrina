@@ -3,10 +3,10 @@ import type { RenderWarning } from '../rendering/render-warning'
 import { frameTextFields, FrameTextInput, noFrameText, overflowFor } from './frame-text-fields'
 import { AppNameInput, ColorField, SettingsSection } from './settings-fields'
 import * as session from './editor-session'
-import { paletteOverrides, type V3Settings } from '../model'
-import type { V3TemplateId } from '../templates/template-registry'
+import { paletteOverrides, type SeriesCompositionSettings } from '../model'
+import type { SeriesTemplateId } from '../templates/template-registry'
 import { two } from '../templates/templates'
-import { paletteFor, resolveV3 } from '../templates/v3-layout'
+import { paletteFor, resolveSeries } from '../templates/series-layout'
 
 const colorNames: Record<string, string> = {
   backgroundStart: 'Начало фона', backgroundEnd: 'Конец фона', heading: 'Цвет заголовка', subtitle: 'Цвет подписи',
@@ -22,12 +22,12 @@ export function FileName({ name, nativeTitle = true }: { name: string; nativeTit
 }
 
 export function CompositionSettingsPanel({ id, target, importing, warnings, onTexts }: {
-  id: V3TemplateId; target: RenderTarget; warnings: RenderWarning[]
+  id: SeriesTemplateId; target: RenderTarget; warnings: RenderWarning[]
   importing: boolean; onTexts: () => void
 }) {
   const { project, index } = target
   const settings = project.series.v3 ?? { count: 4 }
-  const { frames, tags } = resolveV3(project, id)
+  const { frames, tags } = resolveSeries(project, id)
   const output = frames[index]
   const fields = frameTextFields(target, output)
   const hasAppName = tags?.some(tag => frames.some(({ tile }) => tag.x >= tile.x && tag.x < tile.x + tile.width))
@@ -35,7 +35,7 @@ export function CompositionSettingsPanel({ id, target, importing, warnings, onTe
   const hasSubtitle = frames.some(frame => frame.texts.some(({ text }) => text.kind === 'subtitle'))
   const defaults = paletteFor(id, settings.palette)
   const overrides = paletteOverrides(settings)
-  const change = (patch: Partial<V3Settings>) => void session.command({ type: 'v3', value: { ...settings, ...patch } })
+  const change = (patch: Partial<SeriesCompositionSettings>) => void session.command({ type: 'v3', value: { ...settings, ...patch } })
   return <>
     <SettingsSection title="Кадр" note={two(index + 1)}>
       {fields.map(field => <FrameTextInput key={field.key} target={target} field={field} disabled={importing}

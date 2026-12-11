@@ -3,7 +3,7 @@ import { type S3Client } from '@aws-sdk/client-s3'
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify'
 import type { Pool } from 'pg'
 import { inputLimits } from '../../src/rendering/images'
-import { isLegacyTemplate } from '../../src/templates/template-registry'
+import { supportsSchemaV1 } from '../../src/templates/template-registry'
 import { checkMutation, checkSession, readSession, sessionCookie, type Session } from './auth'
 import {
   CabinetError, conflict, createProjectBody, draftImportBody, exportBody, fileParams, forkBody, idParams,
@@ -121,7 +121,7 @@ export function createCabinet(options: CabinetOptions) {
       scoped.get('/projects', async request => {
         const { limit, cursor, order } = parse(listQuery, request.query, 'InvalidPage')
         const page = await listProjects(pool, access(request).accountId, limit, cursor, order)
-        if (page.projects.some(card => !isLegacyTemplate(card.template.id))) ensureSchema(request, 2)
+        if (page.projects.some(card => !supportsSchemaV1(card.template.id))) ensureSchema(request, 2)
         return page
       })
       scoped.get('/projects/:id', async (request, reply) => {
@@ -137,7 +137,7 @@ export function createCabinet(options: CabinetOptions) {
       scoped.post('/projects', async (request, reply) => {
         const auth = access(request)
         const input = parse(createProjectBody, request.body)
-        if (!isLegacyTemplate(input.template.id)) ensureSchema(request, 2, true)
+        if (!supportsSchemaV1(input.template.id)) ensureSchema(request, 2, true)
         const result = await operation(pool, auth, key(request), ['create', input],
           async db => ok(await createProject(db, auth.accountId, input), 201))
         return headResponse(reply, result.body, result.status)

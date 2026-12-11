@@ -1,5 +1,5 @@
 import { validCrop } from './editor/crop'
-import { isLegacyTemplate, isSeriesComposition, templateKey, type TemplateId, type V3TemplateId } from './templates/template-registry'
+import { supportsSchemaV1, isSeriesComposition, templateKey, type TemplateId, type SeriesTemplateId } from './templates/template-registry'
 
 export type { TemplateId } from './templates/template-registry'
 export type Format = 'png' | 'jpg'
@@ -34,10 +34,10 @@ export type Series = {
   gradientOverride: { first: string; last: string } | null
   textColor?: string
   exportFormat: Format
-  v3?: V3Settings
-  v3ByTemplate?: Partial<Record<V3TemplateId, V3Settings>>
+  v3?: SeriesCompositionSettings
+  v3ByTemplate?: Partial<Record<SeriesTemplateId, SeriesCompositionSettings>>
 }
-export type V3Settings = {
+export type SeriesCompositionSettings = {
   count: number
   palette?: PaletteVariant
   colors?: Record<string, string>
@@ -47,12 +47,12 @@ export type V3Settings = {
 }
 export type PaletteVariant = 'primary' | 'alternative'
 
-export function paletteOverrides(settings?: V3Settings) {
+export function paletteOverrides(settings?: SeriesCompositionSettings) {
   const variant = settings?.palette ?? 'primary'
   return { ...settings?.colorsByPalette?.[variant], ...settings?.colors }
 }
 
-export function activeV3Composition(settings?: V3Settings) {
+export function activeSeriesComposition(settings?: SeriesCompositionSettings) {
   if (!settings) return undefined
   const { colorsByPalette: _saved, colors: _legacy, ...active } = settings
   const colors = paletteOverrides(settings)
@@ -101,7 +101,7 @@ export function thumbnailComposition(project: Pick<Project, 'template' | 'series
   const { appName, gradientOverride, textColor } = project.series
   const frame = project.frames[0]
   if (frame && isSeriesComposition(project.template.id)) {
-    return { template: project.template, appName, gradientOverride, textColor, v3: activeV3Composition(project.series.v3),
+    return { template: project.template, appName, gradientOverride, textColor, v3: activeSeriesComposition(project.series.v3),
       frames: project.frames.map(item => ({ id: item.id, ...frameComposition(item, project.template.id) })) }
   }
   return frame && { template: project.template, appName, gradientOverride, textColor, total: project.frames.length,
@@ -110,7 +110,7 @@ export function thumbnailComposition(project: Pick<Project, 'template' | 'series
 
 export function newProject(id: TemplateId): Project {
   return {
-    schemaVersion: isLegacyTemplate(id) ? 1 : 2, id: crypto.randomUUID(), template: { id, version: 1 },
+    schemaVersion: supportsSchemaV1(id) ? 1 : 2, id: crypto.randomUUID(), template: { id, version: 1 },
     series: { appName: '', gradientOverride: null, exportFormat: 'png' }, frames: [],
   }
 }
@@ -133,10 +133,10 @@ export type Command =
   | { type: 'fit'; id: string; source: Pick<Source, 'id' | 'width' | 'height'>; template: TemplateId;
       value: { rect: Rect; placement: Placement } | null }
   | { type: 'textColor'; value: string | null }
-  | { type: 'v3'; value: V3Settings }
+  | { type: 'v3'; value: SeriesCompositionSettings }
   | { type: 'format'; value: Format }
 
-function withoutSlotReference(settings: V3Settings, frameId: string): V3Settings {
+function withoutSlotReference(settings: SeriesCompositionSettings, frameId: string): SeriesCompositionSettings {
   if (!Object.values(settings.slots ?? {}).includes(frameId)) return settings
   return { ...settings, slots: Object.fromEntries(Object.entries(settings.slots!).filter(([, id]) => id !== frameId)) }
 }
