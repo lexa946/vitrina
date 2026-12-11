@@ -1,5 +1,6 @@
 import { validCrop } from './editor/crop'
 import { sameProjectValue } from './project-equality'
+import { maxFrames, minFrames } from './project-invariants'
 import { supportsSchemaV1, isSeriesComposition, templateKey, type TemplateId, type SeriesTemplateId } from './templates/template-registry'
 
 export type { TemplateId } from './templates/template-registry'
@@ -84,9 +85,7 @@ export type Source = {
   height: number
 }
 export type Snapshot = { project: Project; past: Project[]; future: Project[] }
-export const minFrames = 3
-export const maxFrames = 10
-export const maxFrameTextLength = 500
+export { minFrames, maxFrames, maxFrameTextLength } from './project-invariants'
 export const validCount = (count: number) => count >= minFrames && count <= maxFrames
 
 export function frameComposition(frame: Frame, id: TemplateId) {

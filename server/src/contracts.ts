@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { uniqueFrameIds, validAssignments, validPlacementKeys } from '../../src/project-invariants'
+import { maxFrames, maxFrameTextLength, minFrames, uniqueFrameIds, validAssignments, validPlacementKeys } from '../../src/project-invariants'
 import { supportsSchemaV1, isSeriesComposition, templateIds, seriesTemplateIds } from '../../src/templates/template-registry'
 
 export class CabinetError extends Error {
@@ -25,7 +25,7 @@ const rect = z.strictObject({
   width: z.number().gt(0).max(1), height: z.number().gt(0).max(1),
 })
 const frame = z.strictObject({
-  id: uuid, sourceId: uuid, title: sized(500), sideText: sized(500).optional(),
+  id: uuid, sourceId: uuid, title: sized(maxFrameTextLength), sideText: sized(maxFrameTextLength).optional(),
   detail: z.strictObject({ sourceId: uuid, rect }).optional(),
 })
 const snapshotFields = {
@@ -46,20 +46,20 @@ const paletteVariant = z.enum(['primary', 'alternative'])
 const v3Colors = z.partialRecord(z.enum(['backgroundStart', 'backgroundEnd', 'heading', 'subtitle',
   'accent', 'secondaryAccent', 'violet', 'orange', 'yellow', 'blue', 'line', 'glow']), hex)
 const v3Settings = z.strictObject({
-  count: z.number().int().min(3).max(10),
+  count: z.number().int().min(minFrames).max(maxFrames),
   palette: paletteVariant.optional(),
   colors: v3Colors.optional(),
   colorsByPalette: z.partialRecord(paletteVariant, v3Colors).optional(),
   slots: z.record(z.string().regex(/^[0-9]$/), uuid).optional(),
-  texts: z.record(z.string().regex(/^(?:[0-9]|1[0-9])$/), sized(500)).optional(),
+  texts: z.record(z.string().regex(/^(?:[0-9]|1[0-9])$/), sized(maxFrameTextLength)).optional(),
 })
-const snapshotV1 = z.strictObject({ ...snapshotFields, schemaVersion: z.literal(1), frames: z.array(frame).max(10) })
+const snapshotV1 = z.strictObject({ ...snapshotFields, schemaVersion: z.literal(1), frames: z.array(frame).max(maxFrames) })
 const snapshotV2 = z.strictObject({ ...snapshotFields, schemaVersion: z.literal(2),
   series: snapshotFields.series.extend({
     v3: v3Settings.optional(),
     v3ByTemplate: z.partialRecord(z.enum(seriesTemplateIds), v3Settings).optional(),
   }),
-  frames: z.array(frame.extend({ fit: fit.optional() })).max(10) })
+  frames: z.array(frame.extend({ fit: fit.optional() })).max(maxFrames) })
 export const snapshot = z.discriminatedUnion('schemaVersion', [snapshotV1, snapshotV2]).superRefine((value, ctx) => {
   const fail = (message: string) => ctx.addIssue({ code: 'custom', message })
   if (!uniqueFrameIds(value.frames)) fail('Duplicate frame IDs')

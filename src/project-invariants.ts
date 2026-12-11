@@ -1,5 +1,9 @@
 import { templateIds, templateKey } from './templates/template-registry'
 
+export const minFrames = 3
+export const maxFrames = 10
+export const maxFrameTextLength = 500
+
 const placementKeys = new Set(templateIds.map(templateKey))
 
 export const uniqueFrameIds = (frames: readonly { id: string }[]) =>
