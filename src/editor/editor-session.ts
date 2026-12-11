@@ -3,17 +3,18 @@ import * as cloud from '../cabinet/session'
 import type { Command, Source } from '../model'
 import type { TemplateId, SeriesCompositionSettings } from '../model'
 import type { ImportTarget } from './import-batch'
+import { subscriptions } from './subscriptions'
 
 let mode: 'guest' | 'cloud' = 'guest'
-const listeners = new Set<() => void>()
-const publish = () => { for (const listener of listeners) listener() }
+const events = subscriptions()
+const publish = events.publish
 guest.subscribe(() => { if (mode === 'guest') publish() })
 cloud.subscribe(() => { if (mode === 'cloud') publish() })
 
 export function activate(next: typeof mode) { mode = next; publish() }
 export const isCloud = () => mode === 'cloud'
 export const getState = (): guest.State => active().getState()
-export const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
+export const subscribe = events.subscribe
 const active = () => mode === 'guest' ? guest : cloud
 export const messageFor = guest.messageFor
 export const refreshAvailability = guest.refreshAvailability
