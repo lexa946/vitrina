@@ -1,7 +1,7 @@
-import type { Frame, Project, TemplateId } from './model'
+import type { Frame, Project } from './project-types'
 import { validCount } from './project-invariants'
 import { activeSeriesComposition } from './series-composition'
-import { isSeriesComposition, templateKey } from './templates/template-registry'
+import { isSeriesComposition, templateKey, type TemplateId } from './templates/template-registry'
 
 export const outputCount = (project: Pick<Project, 'template' | 'series' | 'frames'>) =>
   isSeriesComposition(project.template.id) ? project.series.v3?.count ?? 4 : project.frames.length

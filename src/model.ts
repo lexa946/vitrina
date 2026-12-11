@@ -3,64 +3,15 @@ import { sameProjectValue } from './project-equality'
 import { maxFrames } from './project-invariants'
 import { defaultPlacement, fullRect, validFitRect, validPlacement } from './project-geometry'
 import { paletteOverrides, withoutSlotReference } from './series-composition'
-import { supportsSchemaV1, isSeriesComposition, templateKey, type TemplateId, type SeriesTemplateId } from './templates/template-registry'
+import { supportsSchemaV1, isSeriesComposition, templateKey, type TemplateId } from './templates/template-registry'
+import type { Format, MainFit, PaletteVariant, Placement, Project, Rect, Series, SeriesCompositionSettings, Source } from './project-types'
 
 export type { TemplateId } from './templates/template-registry'
+export type { Format, Rect, Placement, MainFit, Frame, Series, SeriesCompositionSettings, PaletteVariant, Project, Source, Snapshot } from './project-types'
 export { references, trimHistory, compactSnapshot, recordEdit, sourcesAfterCommand, undoRedo } from './project-history'
 export { activeSeriesComposition, paletteOverrides } from './series-composition'
 export { outputCount, canEditProject, frameComposition, thumbnailComposition } from './project-query'
 export { fullRect, defaultPlacement, validPlacement, containsRect, validFitRect } from './project-geometry'
-export type Format = 'png' | 'jpg'
-export type Rect = { x: number; y: number; width: number; height: number }
-export type Placement = { zoom: number; offsetX: number; offsetY: number }
-export type MainFit = { sourceId: string; rect?: Rect; placements?: Record<string, Placement> }
-export type Frame = {
-  id: string
-  sourceId: string
-  title: string
-  sideText?: string
-  detail?: { sourceId: string; rect: Rect }
-  fit?: MainFit
-}
-export type Series = {
-  appName: string
-  gradientOverride: { first: string; last: string } | null
-  textColor?: string
-  exportFormat: Format
-  v3?: SeriesCompositionSettings
-  v3ByTemplate?: Partial<Record<SeriesTemplateId, SeriesCompositionSettings>>
-}
-export type SeriesCompositionSettings = {
-  count: number
-  palette?: PaletteVariant
-  colors?: Record<string, string>
-  colorsByPalette?: Partial<Record<PaletteVariant, Record<string, string>>>
-  slots?: Record<string, string>
-  texts?: Record<string, string>
-}
-export type PaletteVariant = 'primary' | 'alternative'
-
-export type Project = {
-  schemaVersion: 1 | 2
-  id: string
-  template: { id: TemplateId; version: 1 }
-  series: Series
-  frames: Frame[]
-}
-export type Source = {
-  id: string
-  draftId: string
-  blob: Blob
-  name: string
-  mime: 'image/png' | 'image/jpeg'
-  byteLength: number
-  sha256?: string
-  rawWidth: number
-  rawHeight: number
-  width: number
-  height: number
-}
-export type Snapshot = { project: Project; past: Project[]; future: Project[] }
 export { minFrames, maxFrames, maxFrameTextLength, validCount } from './project-invariants'
 
 export function newProject(id: TemplateId): Project {

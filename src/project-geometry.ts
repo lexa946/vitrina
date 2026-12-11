@@ -1,4 +1,4 @@
-import type { Placement, Rect, Source } from './model'
+import type { Placement, Rect, Source } from './project-types'
 
 export const fullRect: Rect = { x: 0, y: 0, width: 1, height: 1 }
 export const defaultPlacement: Placement = { zoom: 1, offsetX: 0, offsetY: 0 }

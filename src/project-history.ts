@@ -1,4 +1,5 @@
-import type { Command, Project, Snapshot, Source } from './model'
+import type { Command } from './model'
+import type { Project, Snapshot, Source } from './project-types'
 
 export function references(projects: Project[]): Set<string> {
   return new Set(projects.flatMap(project => project.frames.map(frame => frame.sourceId)))

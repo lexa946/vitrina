@@ -1,4 +1,4 @@
-import type { SeriesCompositionSettings } from './model'
+import type { SeriesCompositionSettings } from './project-types'
 
 export function paletteOverrides(settings?: SeriesCompositionSettings) {
   const variant = settings?.palette ?? 'primary'
