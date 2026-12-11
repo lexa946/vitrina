@@ -12,12 +12,13 @@ import {
 import { transaction } from './db'
 import { registerTestLogin } from './login'
 import { collectCabinetObjects, publishDeletionJobs } from './jobs'
-import { operation, type Result } from './operations'
+import { operation } from './operations'
 import {
   createProject, listProjects, markExport, matchHead, projectRow, publishHead, publishNew, readFile, readProject, type Head,
 } from './projects'
 import { registerUploadRoutes } from './upload-routes'
 import { objectStream } from './uploads'
+import { expectedRevision as expected, headResponse, ok, respond } from './route-responses'
 
 export type CabinetOptions = {
   pool: Pool; client: S3Client; bucket: string; origin: string
@@ -26,17 +27,6 @@ export type CabinetOptions = {
 }
 const accountHeader = 'x-vitrina-account'
 
-function expected(request: FastifyRequest) {
-  const raw = request.headers['if-match']
-  const match = typeof raw === 'string' && /^"([1-9][0-9]{0,9})"$/.exec(raw)
-  if (!match) throw new CabinetError(428, 'ExpectedRevisionRequired')
-  return parse(revision, Number(match[1]), 'InvalidRevision')
-}
-
-const ok = <T>(body: T, status = 200): Result<T> => ({ status, body })
-const respond = (reply: FastifyReply, result: Result<unknown>) => reply.code(result.status).send(result.body)
-const headResponse = (reply: FastifyReply, head: Head, status = 200) =>
-  reply.code(status).header('ETag', `"${head.revision}"`).send(head)
 type Import = { id: string; local_revision: number; result_project_id: string | null }
 const importResult = (row: Import) => ({ importId: row.id, localRevision: row.local_revision, projectId: row.result_project_id })
 type Fork = { id: string; original_id: string; project_name: string; result_project_id: string | null }
