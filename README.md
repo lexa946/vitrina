@@ -11,15 +11,13 @@ npm ci
 npm run dev
 ```
 
-Для предпросмотра production-сборки выполните `npm run build` и `npm run preview`. Проверки запускаются через `npm run typecheck`, `npm test` и `npm run test:e2e`.
+Для предпросмотра production-сборки выполните `npm run build` и `npm run preview`. Клиент проверяется командами `npm run typecheck`, `npm test` и `npm run test:e2e`. Сервер проверяется в каталоге `server/` командами `npm run typecheck` и `npm test`.
 
-- [Архитектура MVP](docs/architecture/ARCHITECTURE.md), [редактора](docs/architecture/EDITOR-ARCHITECTURE.md) и [кабинета](docs/architecture/CABINET-ARCHITECTURE.md)
-- [Размещение и откат](docs/operations/DEPLOY.md) и [запуск API кабинета](server/README.md)
-- [Брифы](docs/briefs/), [макеты](design/README.md) и [материалы приёмки](docs/qa/README.md)
+- [Шаблоны и композиция](TEMPLATES.md), [запуск API кабинета](server/README.md) и [макеты](design/README.md)
 
 ## Docker Compose
 
-Один файл `compose.yaml` для запуска приложения и разработки. Скопируйте `.env.example` в `.env` при первой настройке, укажите внешний адрес и выполните `docker compose up -d --build --wait web`. Для локальной разработки с кабинетом используйте отдельное имя проекта и локальный origin: `VITRINA_ORIGIN=http://localhost:5173 docker compose -p vitrina-dev --profile dev up -d --build --wait dev`. Подробнее — в инструкции размещения выше.
+Один файл `compose.yaml` для запуска приложения и разработки. Скопируйте `.env.example` в `.env` при первой настройке, укажите внешний адрес и выполните `docker compose up -d --build --wait web`. Для локальной разработки с кабинетом используйте отдельное имя проекта и локальный origin: `VITRINA_ORIGIN=http://localhost:5173 docker compose -p vitrina-dev --profile dev up -d --build --wait dev`. Параметры API описаны в [инструкции сервера](server/README.md).
 
 ## Структура
 
