@@ -11,10 +11,10 @@ import { TemplateSwitch } from '../editor/editor-dialogs'
 import { frameBatch } from '../rendering/frame-batch'
 import * as session from '../editor/editor-session'
 import { maxFrames, paletteOverrides, type Frame, type Project, type Source } from '../model'
-import { outputFrames } from '../templates/output-frames'
+import { outputPlan } from '../templates/output-frames'
 import { renderWarningMessage } from '../rendering/render-warning'
 import { hasSourceAssignments } from '../templates/template-registry'
-import { assignSlot, resolveSeries, slotNumbers } from '../templates/series-layout'
+import { assignSlot, slotNumbers } from '../templates/series-layout'
 import { FileName, CompositionSettingsPanel } from '../editor/composition-settings'
 import { FramePicture, SourcePicture } from '../rendering/pictures'
 import { editorV2Write, templateFor, two } from '../templates/templates'
@@ -29,12 +29,13 @@ export function Editor({ project, sources, frame, selected, select, importing, p
   const count = project.frames.length
   const id = project.template.id
   const v3 = hasSourceAssignments(id) ? id : undefined
-  const outputs = outputFrames(project, sources)
+  const plan = outputPlan(project, sources)
+  const outputs = plan.targets
   const selectedOutput = v3 ? Math.max(0, outputs.findIndex(target => target.frame.id === selected)) : -1
   const activeOutput = v3 ? outputs[selectedOutput] : outputs.find(target => target.frame === frame)
   const [tab, setTab] = useState<'frames' | 'settings'>(requestSlot === undefined ? 'frames' : 'settings')
   const [sourceTab, setSourceTab] = useState<'sources' | 'assignments'>(requestSlot ? 'assignments' : 'sources')
-  const slots = v3 ? resolveSeries(project, v3).slots : []
+  const slots = plan.layout?.slots ?? []
   const [editing, setEditing] = useState<string>()
   const editedFrame = project.frames.find(item => item.id === editing)
   const editedSource = editedFrame && sources.get(editedFrame.sourceId)

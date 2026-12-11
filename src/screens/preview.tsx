@@ -2,7 +2,7 @@ import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import punktIcon from '../../assets/brand/punkt-icon.png'
 import measurements from '../../assets/templates/references/measurements.json'
 import type { Project, Source } from '../model'
-import { canExport, missingScreens, outputFrames } from '../templates/output-frames'
+import { canExport, outputPlan } from '../templates/output-frames'
 import { isSeriesComposition } from '../templates/template-registry'
 import { FramePicture } from '../rendering/pictures'
 import { templateFor, two } from '../templates/templates'
@@ -37,10 +37,9 @@ export function Preview({ project, sources, prototype, onEdit, onExport, onAssig
   const rail = useRef<HTMLDivElement>(null)
   const drag = useRef<{ id: number; x: number; left: number; slide: number } | null>(null)
   const name = project.series.appName || 'Без названия'
-  const targets = outputFrames(project, sources)
+  const { targets, missing } = outputPlan(project, sources)
   const v3 = isSeriesComposition(project.template.id)
   const ready = canExport(project, sources)
-  const missing = missingScreens(project, sources)
   function finishDrag(event: PointerEvent<HTMLDivElement>, cancelled = false) {
     const start = drag.current
     if (start?.id !== event.pointerId) return

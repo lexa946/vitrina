@@ -1,8 +1,6 @@
 import { messageFor } from '../error-message'
 import { validCount, type Project, type Source } from '../model'
-import { missingScreens, outputFrames } from '../templates/output-frames'
-import { isSeriesComposition } from '../templates/template-registry'
-import { resolveSeries } from '../templates/series-layout'
+import { outputPlan } from '../templates/output-frames'
 import type { RenderWarning } from '../rendering/render-warning'
 import { two } from '../templates/templates'
 import type { Encoded } from '../rendering/worker'
@@ -43,15 +41,13 @@ export async function prepareExport(
   const rows: Row[] = []
   const issues: Issue[] = []
   const report = () => ({ rows: [...rows], issues: [...issues] })
-  const targets = outputFrames(project, sources)
-  if (!validCount(targets.length) || missingScreens(project, sources).length) return { ...report(), phase: 'invalid' }
+  const { targets, missing, layout } = outputPlan(project, sources)
+  if (!validCount(targets.length) || missing.length) return { ...report(), phase: 'invalid' }
 
   const format = project.series.exportFormat
   const filename = (index: number) => `${two(index + 1)}-frame.${format}`
   const files: { name: string; blob: Blob }[] = []
   const seen = new Map<string, number>()
-  const id = project.template.id
-  const layout = isSeriesComposition(id) ? resolveSeries(project, id) : undefined
   let frameId: string | undefined
 
   onProgress({ ...report(), phase: 'preparing' })
