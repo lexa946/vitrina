@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react'
 import type { TemplateId } from '../model'
 import { selectableTemplates } from '../templates/templates'
+import { templateDefinitions } from '../templates/template-registry'
 import { errorText } from './api'
 import { CabinetIcon } from './visual'
 
-export function NewProject({ initialTemplate, initialName = '', descriptions, preview, submit, tryTemplates, children }: {
-  initialTemplate: TemplateId; initialName?: string; descriptions: Record<TemplateId, string>; preview: (id: TemplateId) => ReactNode
+export function NewProject({ initialTemplate, initialName = '', preview, submit, tryTemplates, children }: {
+  initialTemplate: TemplateId; initialName?: string; preview: (id: TemplateId) => ReactNode
   submit: (name: string, template: TemplateId) => Promise<void>; tryTemplates?: () => void; children?: ReactNode
 }) {
   const [name, setName] = useState(initialName)
@@ -48,7 +49,7 @@ export function NewProject({ initialTemplate, initialName = '', descriptions, pr
                 <input type="radio" name="template" value={id} checked={template === id}
                   aria-labelledby={`template-name-${id}`} aria-describedby={`template-description-${id}`} onChange={() => setTemplate(id)} />
                 <strong id={`template-name-${id}`}>{item.name}</strong>
-                <span id={`template-description-${id}`}>{descriptions[id]}</span>
+                <span id={`template-description-${id}`}>{templateDefinitions[id].description}</span>
               </label>
             </div>
           })}

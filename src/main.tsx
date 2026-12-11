@@ -34,20 +34,6 @@ import './style.css'
 import './cabinet/style.css'
 import './screens/editor-audit.css'
 
-const descriptions: Record<TemplateId, string> = {
-  clean: 'Крупный экран в центре и короткий заголовок над ним.',
-  offset: 'Экран смещён к краю, рядом — текстовый блок.',
-  detail: 'Увеличенная деталь интерфейса выходит на передний план.',
-  frameless: 'Крупный скриншот со скруглением и мягкой тенью.',
-  'title-bottom': 'Скриншот сверху, заголовок на цветной плашке снизу.',
-  'red-ribbon': 'Красная лента проходит через стыки, наклонённый телефон целиком виден в четвёртом кадре.',
-  'soft-diagonal': 'Наклонённый телефон объединяет два первых кадра.',
-  geometry: 'Общий телефон между вторым и третьим кадрами на геометрическом фоне.',
-  'gradient-collection': 'Типографическая обложка, фронтальные экраны и телефон в перспективе.',
-  'acid-accent': 'Контрастные фоны, общая волна и заголовки с Lora.',
-  panorama: 'Три телефона на общем холсте с непрерывной композицией.',
-  'neon-events': 'Тёмный градиент, мягкое свечение и крупные скриншоты.',
-}
 const statusNames = {
   idle: '', changed: 'Есть несохранённые изменения', saving: 'Сохранение…',
   saved: 'Черновик сохранён', error: 'Черновик не сохранён',
@@ -421,7 +407,7 @@ function App() {
       <span role="status">{creation.notice}</span>
       <button onClick={() => { creation.dismissNotice(); navigate('catalog') }}>Вернуться к примерке</button>
     </div>}
-    {setupPage && auth && <NewProject initialTemplate={setupTemplate} initialName={creation.pending(auth.account.id)?.name} descriptions={descriptions} submit={createProject}
+    {setupPage && auth && <NewProject initialTemplate={setupTemplate} initialName={creation.pending(auth.account.id)?.name} submit={createProject}
       tryTemplates={editorV2Write ? () => navigate('catalog') : undefined}
       preview={cover}>
       {demoErrorPanel}
@@ -432,10 +418,10 @@ function App() {
       start={() => void start('clean')} catalog={() => navigate('catalog')} restore={() => void restore()} />}
 
     {view === 'catalog' && <TemplateCatalog trial={trial} projects={trialProjects} examples={demoProjects}
-      descriptions={descriptions} cover={cover} error={demoErrorPanel} select={showTemplate}
+      cover={cover} error={demoErrorPanel} select={showTemplate}
       start={id => void start(id)} />}
 
-    {view === 'template' && <TemplateDetail id={templateId} description={descriptions[templateId]}
+    {view === 'template' && <TemplateDetail id={templateId}
       trialProject={trialProjects.get(templateId)} trial={trial} demoProject={demoProjects[templateId]}
       demoSources={demo} error={demoErrorPanel}
       disabled={checking || Boolean(capabilityError) || state.busy || creating}

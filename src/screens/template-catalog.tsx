@@ -1,14 +1,13 @@
 import type { ReactNode } from 'react'
 import { outputCount, validCount, type Project, type TemplateId } from '../model'
-import { isSeriesComposition } from '../templates/template-registry'
+import { isSeriesComposition, templateDefinitions } from '../templates/template-registry'
 import { TrialAssignments, TrialControls, TrialFrames, useTemplateTry } from '../templates/template-try'
 import { editorV2Write, selectableTemplates } from '../templates/templates'
 
-export function TemplateCatalog({ trial, projects, examples, descriptions, cover, error, select, start }: {
+export function TemplateCatalog({ trial, projects, examples, cover, error, select, start }: {
   trial: ReturnType<typeof useTemplateTry>
   projects: ReadonlyMap<TemplateId, Project>
   examples: Record<TemplateId, Project>
-  descriptions: Record<TemplateId, string>
   cover: (id: TemplateId) => ReactNode
   error?: ReactNode
   select: (id: TemplateId) => void
@@ -26,7 +25,7 @@ export function TemplateCatalog({ trial, projects, examples, descriptions, cover
           <div className={`template-art ${id}`}>{cover(id)}</div>
           <div className="template-copy">
             <h2>{trial.files.length ? <button className="plain template-title-link" onClick={() => select(id)}>{item.name}</button>
-              : item.name}</h2><p>{descriptions[id]}</p>
+              : item.name}</h2><p>{templateDefinitions[id].description}</p>
             <div><small>{outputCount(projects.get(id) ?? examples[id])} КАДРОВ · 9∶16</small><button disabled={trial.busy} onClick={() => {
               if (trial.files.length) { start(id); return }
               select(id)
