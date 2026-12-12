@@ -197,7 +197,7 @@ for (const template of templates) {
     const colors = ['Синий', 'Зелёный', 'Персиковый', 'Лиловый', 'Тёмный', '#050505', '#FAFAFA']
     for (const color of colors) {
       await page.getByRole('button', { name: 'Вернуться к редактированию' }).click()
-      if (color.startsWith('#')) await page.getByLabel('Цвет серии').fill(color)
+      if (color.startsWith('#')) await page.getByRole('textbox', { name: 'Цвет серии', exact: true }).fill(color)
       else await page.getByRole('button', { name: color, exact: true }).click()
       await preview(page)
       const files = await exportFiles(page, ['png', 'jpg'])

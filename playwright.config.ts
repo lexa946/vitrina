@@ -14,7 +14,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: [
-    { command: 'npm run preview -- --port 4173 --strictPort', url: 'http://localhost:4173', reuseExistingServer: false },
-    { command: 'npm run dev -- --port 4174 --strictPort', url: 'http://localhost:4174', reuseExistingServer: false },
+    { command: 'node node_modules/vite/bin/vite.js preview --port 4173 --strictPort', url: 'http://localhost:4173', reuseExistingServer: false },
+    { command: 'node node_modules/vite/bin/vite.js --port 4174 --strictPort', url: 'http://localhost:4174', reuseExistingServer: false },
   ],
 })

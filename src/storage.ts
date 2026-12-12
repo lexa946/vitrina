@@ -1,7 +1,8 @@
 import { openDB, type DBSchema } from 'idb'
 import type { Project, Snapshot, Source } from './model'
+import { decodeProject, encodeSnapshot } from './project-codec'
 import { references } from './project-history'
-import { hasProjectSources, validateProject } from './project-validation'
+import { hasProjectSources } from './project-validation'
 
 export type Head = { draftId: string; revision: number }
 type Record = Snapshot & Head & { schemaVersion: 1 | 2; savedAt: number }
@@ -61,18 +62,19 @@ export async function loadDraft(): Promise<Draft | null> {
   const tx = db.transaction(['drafts', 'sources'])
   const record = await tx.objectStore('drafts').get('active')
   if (!record) return null
-  const { project, past, future, draftId, schemaVersion } = record
+  const { project: savedProject, past: savedPast, future: savedFuture, draftId, schemaVersion } = record
   if (schemaVersion !== 1 && schemaVersion !== 2) throw Error('UnsupportedVersion')
-  validateProject(project, draftId)
+  const project = decodeProject(savedProject, draftId)
   const list = await tx.objectStore('sources').index('draftId').getAll(draftId)
   await tx.done
   const sources = new Map(list.map(source => [source.id, source]))
   if (!hasProjectSources([project], sources)) throw Error('BrokenReferences')
   let historyLost = false
+  let past: Project[] = []
+  let future: Project[] = []
   try {
-    for (const previous of [...past, ...future]) {
-      if (previous.frames.length) validateProject(previous, draftId)
-    }
+    past = savedPast.map(previous => decodeProject(previous, draftId))
+    future = savedFuture.map(previous => decodeProject(previous, draftId))
     historyLost = !hasProjectSources([...past, ...future], sources)
   } catch {
     historyLost = true
@@ -119,7 +121,7 @@ export async function commitDraft(
       await blobs.add(source)
     }
     for (const key of new Set([...old, ...expired])) if (!live.has(key) && !pinned.has(key)) await blobs.delete(key)
-    await drafts.put({ ...snapshot, ...head, schemaVersion: snapshot.project.schemaVersion, savedAt: Date.now() }, 'active')
+    await drafts.put({ ...encodeSnapshot(snapshot), ...head, schemaVersion: 2, savedAt: Date.now() }, 'active')
     beforeComplete?.(() => tx.abort())
     await tx.done
     return head

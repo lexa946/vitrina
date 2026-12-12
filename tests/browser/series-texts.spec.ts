@@ -106,6 +106,7 @@ test('сводка переполнений переводит фокус к д�
 test('Панорама: текст относится к выходному кадру, а кадр без зон остаётся в серии', async ({ page }) => {
   await openTrial(page, 'panorama')
   await page.getByLabel('Кадры серии').getByRole('option').nth(2).click()
+  await page.getByRole('tab', { name: 'Назначения' }).click()
   await expect(page.getByRole('combobox', { name: 'Кадры 03–04', exact: true })).toBeVisible()
   await openTexts(page)
   await expect(page.getByRole('article', { name: /^Кадр/ })).toHaveCount(4)

@@ -1,6 +1,7 @@
 import { addTarget, prepareProjectImport, type ImportTarget } from '../editor/import-batch'
 import { thumbnailComposition, type Command, type Project, type Source } from '../model'
 import { sameProjectValue } from '../project-equality'
+import { decodeProject } from '../project-codec'
 import { editController, stepSnapshot } from '../editor/workspace-edit'
 import { subscriptions } from '../editor/subscriptions'
 import { saveScheduler } from '../editor/save-scheduler'
@@ -100,7 +101,7 @@ export function install(head: CloudHead, sources: ReadonlyMap<string, Source>, a
   confirmed = head
   sourceMap = new Map([...sources.keys()].map(id => [id, id]))
   const { schemaVersion, template, frames, series } = head.snapshot
-  const project: Project = { id: head.projectId, schemaVersion, template, frames, series }
+  const project = decodeProject({ id: head.projectId, schemaVersion, template, frames, series }, head.projectId)
   confirmedProject = project
   update({ snapshot: { project, past: [], future: [] }, sources, projectName: head.snapshot.projectName, status: 'saved' })
 }

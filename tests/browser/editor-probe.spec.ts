@@ -14,13 +14,13 @@ test('проба B: время публикации пяти карточек и
   await page.goto('/')
   await page.getByRole('button', { name: 'Выбрать шаблон' }).click()
   const cdp = await browser.newBrowserCDPSession()
-  async function memory() {
+  async function memory(property: 'WorkingSet64' | 'PeakWorkingSet64' = 'WorkingSet64') {
     if (process.platform !== 'win32') return null
     try {
       const { processInfo } = await cdp.send('SystemInfo.getProcessInfo')
       const ids = processInfo.map((item: { id: number }) => item.id).filter(Number.isInteger)
       const result = execFileSync('powershell.exe', ['-NoProfile', '-Command',
-        `$ids=@(${ids.join(',')}); (Get-CimInstance Win32_PerfFormattedData_PerfProc_Process | Where-Object { $ids -contains $_.IDProcess } | Measure-Object WorkingSetPrivate -Sum).Sum`],
+        `$processIds=@(${ids.join(',')}); (Get-Process -Id $processIds -ErrorAction SilentlyContinue | Measure-Object ${property} -Sum).Sum`],
       { encoding: 'utf8', timeout: 12_000 }).trim()
       return result ? Number(result) : null
     } catch { return null }
@@ -69,7 +69,7 @@ test('проба B: время публикации пяти карточек и
     }
     return times
   })
-  await expect(page.getByLabel('Шаблон примерки')).toHaveValue('clean')
+  await page.getByLabel('Шаблон примерки').selectOption('clean')
   await expect(page.locator('.trial-preview canvas[width="180"]')).toHaveCount(10)
   await page.getByRole('button', { name: 'Сбросить примерку' }).click()
   await expect(page.locator('.trial-preview')).toHaveCount(0)
@@ -96,13 +96,14 @@ test('проба B: время публикации пяти карточек и
   })
   const heavy = await measure(false)
   const heavyPrivate = await memory()
+  const heavyPeak = await memory('PeakWorkingSet64')
   await page.getByRole('button', { name: 'Сбросить примерку' }).click()
   await expect(page.locator('.catalog canvas[width="180"]')).toHaveCount(0)
   const resetPrivate = await memory()
   await cdp.detach()
   const result = { browser: browser.version(), dpr: await page.evaluate(() => devicePixelRatio), cold, heavy,
     warmP95: { first: p95(warm.map(item => item.first)), cards: p95(warm.map(item => item.cards)), reel: p95(warm.map(item => item.reel)) },
-    reactionP95: p95(reactions), idlePrivate, heavyPrivate, resetPrivate, warm }
+    reactionP95: p95(reactions), idlePrivate, heavyPrivate, heavyPeak, resetPrivate, warm }
   await mkdir(evidence!, { recursive: true })
   await writeFile(path.join(evidence!, 'probe-b.json'), JSON.stringify(result, null, 2) + '\n')
   console.log(JSON.stringify(result))

@@ -1,4 +1,5 @@
 import type { Frame, Project, Source, TemplateId } from '../model'
+import { encodeProject } from '../project-codec'
 import type { ProjectHead, ProjectSnapshot } from './contracts'
 import { work } from '../rendering/worker-client'
 import { outputFrames } from '../templates/output-frames'
@@ -161,6 +162,6 @@ export async function stage(
   const thumbnailAssetId = existingThumbnail !== undefined ? existingThumbnail : first ? await upload(await work('projectThumb',
     outputFrames(project, sources)[0], signal, 1), 'thumbnail', scope, credentials, signal) : null
   progress?.(total, total)
-  return { schemaVersion: project.schemaVersion, template: project.template, projectName: name,
+  return { schemaVersion: encodeProject(project).schemaVersion, template: project.template, projectName: name,
     series: project.series, frames, thumbnailAssetId }
 }

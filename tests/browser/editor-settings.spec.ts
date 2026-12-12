@@ -22,7 +22,7 @@ async function switchTo(page: Page, id: string) {
   await dialog.getByRole('button', { name: 'Применить шаблон' }).click()
 }
 
-test('единая панель 11 шаблонов показывает возможности текущей композиции', async ({ page }) => {
+test('единая панель шаблонов показывает возможности текущей композиции', async ({ page }) => {
   test.setTimeout(120_000)
   await openOffset(page)
   const panel = page.locator('.settings-panel')

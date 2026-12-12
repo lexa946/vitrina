@@ -11,18 +11,25 @@ export type OutputPlan = {
   ready: boolean
 }
 
+const plans = new WeakMap<Project, WeakMap<ReadonlyMap<string, Source>, OutputPlan>>()
+
 export function outputPlan(project: Project, sources: ReadonlyMap<string, Source>): OutputPlan {
+  const cached = plans.get(project)?.get(sources)
+  if (cached) return cached
   const { ready, missing, layout } = outputReadiness(project, sources)
-  if (!layout) return {
+  const plan: OutputPlan = !layout ? {
     targets: project.frames.map((frame, index) => ({ project, frame, source: sources.get(frame.sourceId), index })),
     missing, ready,
-  }
-  return {
+  } : {
     targets: layout.frames.map(({ id, tile }, index) => ({
       project, index, frame: { id, sourceId: '', title: tile.role ?? '' }, sources,
     })),
     missing, layout, ready,
   }
+  let bySources = plans.get(project)
+  if (!bySources) { bySources = new WeakMap(); plans.set(project, bySources) }
+  bySources.set(sources, plan)
+  return plan
 }
 
 export const outputFrames = (project: Project, sources: ReadonlyMap<string, Source>) => outputPlan(project, sources).targets

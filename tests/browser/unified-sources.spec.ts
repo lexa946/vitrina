@@ -43,6 +43,7 @@ test('предупреждение о пустом назначении ведё
   await page.locator('.template-card:has(.template-art.panorama)')
     .getByRole('button', { name: 'Открыть в редакторе' }).click()
   await page.getByLabel('Кадров в серии').selectOption('5')
+  await page.getByRole('tab', { name: 'Назначения' }).click()
   const assignments = page.locator('.sources-panel .source-assignments select')
   await expect(assignments).toHaveCount(4)
   await page.setViewportSize({ width: 390, height: 844 })
