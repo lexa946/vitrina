@@ -19,7 +19,7 @@ COPY assets/templates/gradient-collection/layout.json /app/assets/templates/grad
 COPY assets/templates/acid-accent/layout.json /app/assets/templates/acid-accent/layout.json
 COPY assets/templates/panorama/layout.json /app/assets/templates/panorama/layout.json
 COPY assets/templates/neon-events/layout.json /app/assets/templates/neon-events/layout.json
-RUN ./node_modules/.bin/tsx -e "import { v3Catalog, v3Model } from '/app/src/templates/v3-layout.ts'; for (const { id } of v3Catalog) v3Model(id, 4)"
+RUN ./node_modules/.bin/tsx -e "import { seriesCatalog, seriesModel } from '/app/src/templates/series-layout.ts'; for (const { id } of seriesCatalog) seriesModel(id, 4)"
 COPY server/tsconfig.json ./
 COPY server/src/ ./src/
 COPY server/migrations/ ./migrations/
