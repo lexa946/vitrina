@@ -29,7 +29,7 @@ test('выход гостя отбрасывает запоздавший имп
   await delayed.hold()
   await fileInput(page).setInputFiles(screenshotPaths[1])
   await delayed.waiting()
-  await page.getByRole('button', { name: 'Витрина, главная' }).click()
+  await page.getByRole('button', { name: 'СкринПак, главная' }).click()
   await expect(page.getByRole('heading', { name: 'Скриншоты для RuStore' })).toBeVisible()
   await delayed.release()
   await resume(page)
@@ -40,7 +40,7 @@ async function download(page: Page) {
   const pending = page.waitForEvent('download')
   await downloadButton(page).click({ timeout: 20_000 })
   const result = await pending
-  expect(result.suggestedFilename()).toBe('vitrina.zip')
+  expect(result.suggestedFilename()).toBe('skrinpak.zip')
   return readFile((await result.path())!)
 }
 

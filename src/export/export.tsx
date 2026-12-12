@@ -74,7 +74,7 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onT
   const status = cancelled ? 'Подготовка отменена' : missing ? 'Назначьте исходники всем телефонам.' :
     !validCount(total) ? 'Для экспорта нужно от 3 до 10 кадров.' :
     current?.phase === 'packing' ? 'Собираем ZIP' :
-    current?.phase === 'ready' ? `${total} ${format.toUpperCase()} в архиве vitrina.zip` :
+    current?.phase === 'ready' ? `${total} ${format.toUpperCase()} в архиве skrinpak.zip` :
     current?.phase === 'invalid' ? (format === 'png' && current.issues.some(issue => issue.code === 'OVER_LIMIT')
       ? 'Лимит кадра — 3 000 000 байт. Попробуйте JPG.' : 'Откройте проблемный кадр, чтобы изменить его.') :
     current?.phase === 'error' ? current.frameId ? 'Не удалось подготовить ZIP.' : current.error
@@ -162,7 +162,7 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onT
       <button className="primary" disabled={current?.phase !== 'ready'} onClick={() => {
         if (current?.phase === 'ready' && current.key === project && current.sources === sources && current.run === run &&
           !controller.current?.signal.aborted) {
-          saveFile(current.zip, 'vitrina.zip')
+          saveFile(current.zip, 'skrinpak.zip')
           onDownload?.(project)
         }
       }}>Скачать ZIP</button>

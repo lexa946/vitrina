@@ -1,4 +1,4 @@
-ВИТРИНА · ШАБЛОНЫ V3
+СКРИНПАК · ШАБЛОНЫ V3
 
 ../manifests/index-v3.json связывает шесть шаблонов с параметрами и основными экранами в папке design. Пути в ../manifests/index-v3.json отсчитываются от assets/templates/manifests.
 

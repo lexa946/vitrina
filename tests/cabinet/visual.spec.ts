@@ -300,7 +300,7 @@ test('перенос, загрузка и три состояния сохран
     await page.getByLabel('Заголовок кадра').fill(title)
   }
   await expect(page.getByText('Черновик сохранён')).toBeVisible()
-  await page.getByRole('button', { name: 'Витрина, главная' }).click()
+  await page.getByRole('button', { name: 'СкринПак, главная' }).click()
   await login(page)
   const transfer = page.getByRole('dialog', { name: 'Найден локальный черновик' })
   await expectRendered(transfer.locator('.import-summary canvas'), 1)

@@ -110,7 +110,7 @@ for (const route of routes) {
   }
 }
 const schema = {
-  openapi: '3.1.0', info: { title: 'Витрина · API локальной пробы кабинета', version: '0.1.0' },
+  openapi: '3.1.0', info: { title: 'СкринПак · API локальной пробы кабинета', version: '0.1.0' },
   servers: [{ url: '/api/v1' }],
   security: [{ SessionCookie: [] }],
   paths,

@@ -30,7 +30,7 @@ test('C: параллельный старт, передача блокиров�
   await owner.close()
   await other.getByRole('button', { name: 'Взять редактирование' }).click()
   await expect(other.getByLabel('Имя приложения')).toHaveValue('Первый проект')
-  await other.getByRole('button', { name: 'Витрина, главная' }).click()
+  await other.getByRole('button', { name: 'СкринПак, главная' }).click()
   other.once('dialog', dialog => dialog.accept())
   await other.getByRole('button', { name: startButton }).click()
   await expect(other.getByText('Принято 0 из 10')).toBeVisible()
