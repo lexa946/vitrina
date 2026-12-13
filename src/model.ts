@@ -1,6 +1,7 @@
 import { validCrop } from './editor/crop'
 import { sameProjectValue } from './project-equality'
-import { maxFrames, validCount } from './project-invariants'
+import { projectError } from './project-validation'
+import { maxFrames } from './project-invariants'
 import { defaultPlacement, fullRect, validFitRect, validPlacement } from './project-geometry'
 import { withoutSlotReference } from './series-composition'
 import { supportsSchemaV1, isSeriesComposition, templateKey, type TemplateId } from './templates/template-registry'
@@ -24,17 +25,23 @@ export function newProject(id: TemplateId): Project {
 }
 
 export function apply(project: Project, command: Command): Project {
+  const next = applyCommand(project, command)
+  return next === project || projectError(next, project.id) ? project : next
+}
+
+function applyCommand(project: Project, command: Command): Project {
   if (command.type === 'palette') {
+    if (!command.value) return project
     const { id } = project.template
     const { palettes } = project.series
     if (sameProjectValue(palettes?.[id], command.value)) return project
     return { ...project, series: { ...project.series, palettes: { ...palettes, [id]: command.value } } }
   }
   if (command.type === 'v3Text') {
-    if (!isSeriesComposition(project.template.id)) return project
+    if (!isSeriesComposition(project.template.id) || !Number.isInteger(command.zone)) return project
     const settings = project.series.v3 ?? { count: 4 }
     if ((settings.texts?.[command.zone] ?? '') === command.value) return project
-    return apply(project, { type: 'v3', value: {
+    return applyCommand(project, { type: 'v3', value: {
       ...settings, texts: { ...settings.texts, [command.zone]: command.value },
     } })
   }
@@ -50,7 +57,7 @@ export function apply(project: Project, command: Command): Project {
     return { ...project, series, schemaVersion: 2, template: { id: command.id, version: 1 } }
   }
   if (command.type === 'v3') {
-    if (!validCount(command.value.count)) return project
+    if (!command.value) return project
     if (!isSeriesComposition(project.template.id) || sameProjectValue(project.series.v3, command.value)) return project
     return { ...project, series: { ...project.series, v3: command.value } }
   }
@@ -87,7 +94,7 @@ export function apply(project: Project, command: Command): Project {
       return { ...project, frames, series }
     }
     case 'move':
-      if (command.to === index || command.to < 0 || command.to >= frames.length) return project
+      if (!Number.isInteger(command.to) || command.to === index || command.to < 0 || command.to >= frames.length) return project
       frames.splice(index, 1)
       frames.splice(command.to, 0, frame)
       break
@@ -104,7 +111,7 @@ export function apply(project: Project, command: Command): Project {
         fit: cropped || placed ? { sourceId: source.id,
           ...(cropped ? { rect: value.rect } : {}),
           ...(placed ? { placements: { [templateKey(command.template)]: value.placement } } : {}) } : undefined }
-      break
+      return { ...project, schemaVersion: 2, frames }
     }
     case 'fit': {
       if (frame.sourceId !== command.source.id || command.template !== project.template.id) return project
@@ -127,6 +134,7 @@ export function apply(project: Project, command: Command): Project {
       return { ...project, schemaVersion: 2, frames }
     }
     case 'text':
+      if (command.field !== 'title' && command.field !== 'sideText') return project
       if ((frame[command.field] ?? '') === command.value) return project
       frames[index] = { ...frame, [command.field]: command.value }
       break
@@ -138,6 +146,7 @@ export function apply(project: Project, command: Command): Project {
       frames[index] = { ...frame, detail: rect ? { sourceId: source.id, rect } : undefined }
       break
     }
+    default: return project
   }
   return { ...project, frames }
 }

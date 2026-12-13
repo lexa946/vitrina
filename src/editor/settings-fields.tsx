@@ -3,7 +3,7 @@ import * as session from './editor-session'
 import type { Frame, Project, PaletteVariant } from '../model'
 import { paletteState, presetColors, projectColors } from '../templates/templates'
 import { presetNames } from '../templates/presets'
-import { maxAppNameLength } from '../project-invariants'
+import { maxAppNameLength, textStorageLimit, limitText } from '../project-invariants'
 import { isSeriesComposition, templateKey, type TemplateId } from '../templates/template-registry'
 
 export const hasFitForTemplate = (frame: Frame, id: TemplateId) =>
@@ -27,9 +27,9 @@ export function SettingsSection({ title, note, children, requestSlot }: {
 }
 
 export function AppNameInput({ value, disabled, readOnly }: { value: string; disabled: boolean; readOnly?: boolean }) {
-  return <label className="series-row">Имя приложения<input value={value} maxLength={maxAppNameLength} disabled={disabled} readOnly={readOnly}
+  return <label className="series-row">Имя приложения<input value={value} maxLength={textStorageLimit(maxAppNameLength)} disabled={disabled} readOnly={readOnly}
     onBlur={() => { if (!readOnly) void session.save() }}
-    onChange={event => void session.command({ type: 'appName', value: event.currentTarget.value }, 'appName')} /></label>
+    onChange={event => void session.command({ type: 'appName', value: limitText(event.currentTarget.value, maxAppNameLength) }, 'appName')} /></label>
 }
 
 function paletteSample(colors: Record<string, string>) {

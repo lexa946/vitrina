@@ -1,3 +1,4 @@
+import { encodeSnapshot } from '../src/project-codec'
 import { describe, expect, it, vi } from 'vitest'
 import { apply, compactSnapshot, newProject, recordEdit, sourcesAfterCommand, trimHistory, undoRedo, type Project, type Source } from '../src/model'
 import { decodeSource, validateOutput } from '../src/rendering/images'
@@ -66,7 +67,8 @@ describe('Модель', () => {
     expect(after.frames[0].fit?.rect).toEqual(command.value.rect)
     expect(sourcesAfterCommand(new Map([['a', source('a')]]), command).has('new')).toBe(true)
     const edited = recordEdit({ project: before, past: [], future: [] }, after)
-    expect(undoRedo(edited, 'past').project).toEqual(before)
+    expect(encodeSnapshot(edited).project).toEqual(after)
+    expect(undoRedo(edited, 'past').project).toEqual({ ...before, schemaVersion: 2 })
     expect(undoRedo(undoRedo(edited, 'past'), 'future').project).toEqual(after)
   })
 

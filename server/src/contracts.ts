@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { colorRoles, presetNames } from '../../src/templates/presets'
-import { hexColorPattern, maxAppNameLength, maxFrames, maxFrameTextLength, minFrames, rectWithinUnit, uniqueFrameIds, validAssignments, validPlacementKeys } from '../../src/project-invariants'
+import { textStorageLimit, validText, hexColorPattern, maxAppNameLength, maxFrames, maxFrameTextLength, minFrames, rectWithinUnit, uniqueFrameIds, validAssignments, validPlacementKeys } from '../../src/project-invariants'
 import { supportsSchemaV1, isSeriesComposition, templateIds, seriesTemplateIds } from '../../src/templates/template-registry'
 
 export class CabinetError extends Error {
@@ -16,9 +16,7 @@ export const uuid = z.uuid()
 export const idParams = z.strictObject({ id: uuid })
 export const revision = z.number().int().positive().max(2147483647)
 export const template = z.strictObject({ id: z.enum(templateIds), version: z.literal(1) })
-const graphemes = new Intl.Segmenter('ru', { granularity: 'grapheme' })
-const sized = (limit: number) => z.string().max(limit * 16).refine(value =>
-  [...graphemes.segment(value)].length <= limit)
+const sized = (limit: number) => z.string().max(textStorageLimit(limit)).refine(value => validText(value, limit))
 export const projectName = sized(120).refine(value => value.trim().length > 0).transform(value => value.trim())
 const hex = z.string().regex(hexColorPattern)
 const rect = z.strictObject({

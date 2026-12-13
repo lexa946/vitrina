@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { CabinetIcon } from '../cabinet/visual'
 import * as session from './editor-session'
-import { maxFrameTextLength } from '../model'
+import { maxFrameTextLength, textStorageLimit, limitText } from '../project-invariants'
 import type { RenderTarget } from '../rendering/render'
 import type { RenderWarning } from '../rendering/render-warning'
 import { isSeriesComposition, templateDefinitions } from '../templates/template-registry'
@@ -42,12 +42,12 @@ export function FrameTextInput({ target, field, id, overflow, disabled, readOnly
   const input = id ?? generated
   return <div className="series-text-field editor-text-field">
     <label htmlFor={input}>{field.label}</label>
-    <textarea id={input} value={frameTextValue(target, field)} maxLength={maxFrameTextLength} rows={2}
+    <textarea id={input} value={frameTextValue(target, field)} maxLength={textStorageLimit(maxFrameTextLength)} rows={2}
       disabled={disabled} readOnly={readOnly} aria-invalid={overflow || undefined}
       aria-describedby={overflow ? `${input}-warning` : undefined}
       onFocus={onFocus} onBlur={() => { if (!readOnly) void session.save() }}
       onChange={event => {
-        const value = event.currentTarget.value
+        const value = limitText(event.currentTarget.value, maxFrameTextLength)
         void (field.zone === undefined ? session.changeFrameText(target.frame.id, field.type, value) : session.changeZoneText(field.zone, value))
       }} />
     {overflow && <span id={`${input}-warning`} className="series-text-field-warning"><CabinetIcon name="warning" />{frameTextOverflow(field)}</span>}
