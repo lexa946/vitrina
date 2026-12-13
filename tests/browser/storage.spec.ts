@@ -10,7 +10,7 @@ test('C: параллельный старт, передача блокиров�
   await Promise.all([first.goto('/'), second.goto('/')])
   await Promise.all([
     first.getByRole('button', { name: startButton }).click(),
-    second.getByRole('button', { name: 'Новый проект' }).click(),
+    second.getByRole('button', { name: startButton }).click(),
   ])
   const firstWon = await first.getByRole('heading', { name: 'Загрузите скриншоты' }).isVisible()
   const owner = firstWon ? first : second

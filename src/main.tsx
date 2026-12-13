@@ -2,13 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { createRoot } from 'react-dom/client'
 import logo from '../assets/brand/skrinpak-logo.svg'
 import { demoProject, demoProjects, loadDemo } from './templates/demo'
-import { DemoFrames } from './templates/demo-frames'
 import { ExportDialog, saveFile } from './export/export'
 import { canEditProject, type Project, type Source, type TemplateId } from './model'
 import { outputFrames } from './templates/output-frames'
 import { useWorkspaceNavigation, type View, type ExportCorrection } from './workspace-navigation'
 import { addTarget, type ImportTarget } from './editor/import-batch'
-import { isSeriesComposition } from './templates/template-registry'
 import { emptySources } from './rendering/pictures'
 import * as session from './editor/editor-session'
 import * as cloud from './cabinet/session'
@@ -297,8 +295,7 @@ function App() {
   const move = (id: string, to: number) => void session.command({ type: 'move', id, to })
   const cover = (id: TemplateId) => trialProjects.has(id) ?
     <TrialFrames project={trialProjects.get(id)!} files={trial.files} count={1} /> :
-    isSeriesComposition(id) ? <img className="v3-catalog-cover" src={seriesCatalogUrl(id)} alt="" /> :
-      <DemoFrames project={demoProjects[id]} sources={demo} count={3} />
+    <img className="v3-catalog-cover" src={seriesCatalogUrl(id)} alt="" />
   const demoErrorPanel = demoError && <p className="alert">{demoError} <button onClick={() => setDemoAttempt(x => x + 1)}>Повторить</button></p>
   const loginDialog = login && <Login key={loginAttempt} emailHint={cabinet.locked ? emailHint.current : ''}
     close={() => setLogin(false)} onSuccess={value => void signedIn(value)} />
@@ -360,7 +357,7 @@ function App() {
             {canTransfer && <button onClick={() => setTransfer(true)}>Перенести локальный черновик</button>}
             <button onClick={() => setLogout(true)} disabled={creating}>Выйти</button>
           </CabinetMenu>}
-          {!setupPage && !cabinetPage && <button className={auth ? 'primary' : undefined} disabled={checking || Boolean(capabilityError) || state.busy || creating}
+          {view !== 'home' && !setupPage && !cabinetPage && <button className={auth ? 'primary' : undefined} disabled={checking || Boolean(capabilityError) || state.busy || creating}
             onClick={() => start('clean')}>＋ Новый проект</button>}
         </>}
       </div>

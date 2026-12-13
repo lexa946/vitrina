@@ -66,7 +66,7 @@ async function packageSeries(page: Page, format: string, total: number) {
 test('примерка, отмена смены, подгонка, история и предупреждения в гостевом редакторе', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Выбрать шаблон' }).click()
-  await rendered(page, '.catalog canvas', 15)
+  await expect(page.locator('.catalog img')).toHaveCount(12)
   await capture(page, '15-template-try-empty')
   for (const [id, name] of [['frameless', '19-template-frameless'], ['title-bottom', '20-template-title-bottom']]) {
     await page.locator(`.template-card:has(.template-art.${id})`).getByRole('button').click()

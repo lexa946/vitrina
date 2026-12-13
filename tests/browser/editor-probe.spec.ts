@@ -26,7 +26,7 @@ test('проба B: время публикации пяти карточек и
     } catch { return null }
   }
   const input = page.getByLabel('Скриншоты для примерки')
-  await expect(page.locator('.catalog canvas')).toHaveCount(15)
+  await expect(page.locator('.catalog img')).toHaveCount(12)
   const idlePrivate = await memory() ?? await memory()
   await input.setInputFiles([...fixtures, ...fixtures])
   const measure = async (reopen: boolean) => page.evaluate(async reload => {

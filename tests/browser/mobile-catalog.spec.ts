@@ -16,9 +16,9 @@ async function fitsWidth(page: Page, elements: Locator, width: number) {
 async function capture(page: Page, width: number, name: string) {
   const folder = process.env.VITRINA_MOBILE_CATALOG_EVIDENCE
   if (!folder || width !== 390) return
-  await expect.poll(() => page.locator('.catalog .template-card').first().locator('canvas').evaluateAll(nodes =>
-    nodes.length > 0 && nodes.every(node => (node as HTMLCanvasElement).getContext('2d')
-      ?.getImageData(0, 0, 1, 1).data[3] === 255))).toBe(true)
+  if (name === 'catalog-before-upload') {
+    await page.locator('.catalog img').evaluateAll(images => Promise.all(images.map(image => (image as HTMLImageElement).decode())))
+  }
   if (name === 'catalog-after-upload') {
     await expect.poll(() => page.locator('.trial-sources canvas').evaluateAll(nodes => nodes.filter(node => {
       const canvas = node as HTMLCanvasElement

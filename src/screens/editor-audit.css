@@ -74,8 +74,8 @@
 .export-file-status > span { display: inline-block; padding: 3px 6px; border-radius: 5px; background: #e5efd9; color: #355a34; font-size: 12px; font-weight: 650; }
 :is(.warned,.failed) .export-file-status > span { color: #973c2d; background: #f8e6de; }
 
-@media (min-width: 761px) and (max-height: 720px) {
-  .editor .settings-panel { max-height: calc(100dvh - 73px); overflow: auto; align-self: start; }
+@media (min-width: 761px) {
+  .editor .settings-panel { height: calc(100dvh - 73px); overflow-y: auto; overscroll-behavior: contain; }
 }
 @media (max-width: 760px) {
   body:has(.work-topbar, .preview-topbar) { min-width: 0; }
