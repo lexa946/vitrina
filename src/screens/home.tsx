@@ -1,13 +1,9 @@
-import type { ReactNode } from 'react'
 import punktIcon from '../../assets/brand/punkt-icon.png'
 import { demoLabels } from '../templates/demo'
 import { DemoFrames } from '../templates/demo-frames'
 import { demoScreens } from '../templates/templates'
-import type { Source } from '../model'
 
-export function Home({ sources, error, disabled, canRestore, start, catalog, restore }: {
-  sources: ReadonlyMap<string, Source>
-  error?: ReactNode
+export function Home({ disabled, canRestore, start, catalog, restore }: {
   disabled: boolean
   canRestore: boolean
   start: () => void
@@ -34,8 +30,7 @@ export function Home({ sources, error, disabled, canRestore, start, catalog, res
       </div>
       <div className="board-section">
         <div className="board-heading"><strong>После · Серия для RuStore</strong><small>ЧИСТЫЙ ФОКУС</small></div>
-        <DemoFrames sources={sources} />
-        {error}
+        <DemoFrames />
       </div>
       <div className="board-heading"><small>1080 × 1920 px</small><small>PNG / JPG</small></div>
     </section>

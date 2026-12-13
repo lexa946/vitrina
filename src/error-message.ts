@@ -7,7 +7,7 @@ export const messageFor = (error: unknown) => {
     case 'OrientationFailed': return 'Не удалось нормализовать ориентацию файла.'
     case 'DecodeFailed': return 'Файл повреждён или не читается.'
     case 'SeriesFull': return 'В серии может быть максимум 10 кадров.'
-    case 'UnsupportedVersion': return 'Для открытия черновика нужна совместимая версия Витрины.'
+    case 'UnsupportedVersion': return 'Для открытия черновика нужна совместимая версия приложения «СкринПак».'
     case 'BrokenReferences': return 'Не удалось восстановить исходники черновика.'
     case 'HeadConflict': return 'Сохранённая серия обновилась. Перечитайте черновик.'
     case 'FontUnavailable': return 'Не удалось загрузить шрифт кадра.'

@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const channel = process.env.VITRINA_BROWSER as 'chrome' | 'msedge' | undefined
-const runningCabinet = process.env.VITRINA_CABINET_BASE_URL
+const channel = process.env.SKRINPAK_BROWSER as 'chrome' | 'msedge' | undefined
+const runningCabinet = process.env.SKRINPAK_CABINET_BASE_URL
 export default defineConfig({
   testDir: './tests/cabinet', workers: 1, timeout: 90_000,
   use: { ...devices['Desktop Chrome'], channel, baseURL: runningCabinet ?? 'http://localhost:5180',

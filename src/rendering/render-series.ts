@@ -14,7 +14,7 @@ type Canvas = OffscreenCanvasRenderingContext2D
 type BitmapLoader = (source: Source) => Promise<ImageBitmap>
 type ArtLoader = (url: string) => Promise<ImageBitmap>
 type Wrap = (text: string, width: number, measure: (text: string) => number) => string[]
-const fonts = { 'Noto Sans': typography.families.sans, Lora: 'Vitrina Lora' }
+const fonts = { 'Noto Sans': typography.families.sans, Lora: 'Skrinpak Lora' }
 let lora: Promise<FontFace> | undefined
 
 function loadLora() {

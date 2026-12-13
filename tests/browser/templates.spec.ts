@@ -6,7 +6,7 @@ import { inspectImage } from '../../src/rendering/images'
 
 const fixtures = ['01-today', '02-calendar', '03-projects', '04-focus'].map(file =>
   path.resolve(`assets/punkt-screens/${file}.png`))
-const archiveDir = process.env.VITRINA_ACCEPTANCE_DIR
+const archiveDir = process.env.SKRINPAK_ACCEPTANCE_DIR
 
 async function screenshot(page: Page, name: string) {
   if (!archiveDir) return
@@ -24,10 +24,16 @@ async function waitForPictures(locator: Locator, count: number) {
 async function useTemplate(page: Page, title: string) {
   await page.goto('/')
   await page.getByRole('button', { name: 'Выбрать шаблон' }).click()
-  await waitForPictures(page.locator('.template-art canvas'), 15)
+  const covers = page.locator('.template-art img')
+  await expect(covers).toHaveCount(12)
+  await covers.evaluateAll(images => Promise.all(images.map(image => (image as HTMLImageElement).decode())))
+  await expect(page.locator('.template-art canvas')).toHaveCount(0)
   await screenshot(page, 'catalog')
   await page.getByRole('article').filter({ has: page.getByRole('heading', { name: title }) }).getByRole('button').click()
-  await waitForPictures(page.locator('.template-board canvas'), 5)
+  const frames = page.locator('.template-board img.frame-picture')
+  await expect(frames).toHaveCount(5)
+  await frames.evaluateAll(images => Promise.all(images.map(image => (image as HTMLImageElement).decode())))
+  await expect(page.locator('.template-board canvas')).toHaveCount(0)
   await page.getByRole('button', { name: 'Использовать шаблон' }).click()
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
 }

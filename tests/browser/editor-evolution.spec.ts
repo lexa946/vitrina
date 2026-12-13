@@ -6,7 +6,7 @@ import { delayImport } from '../delayed-import'
 
 const fixtures = ['01-today', '02-calendar', '03-projects', '04-focus', '05-progress']
   .map(name => path.resolve(`assets/punkt-screens/${name}.png`))
-const evidence = process.env.VITRINA_EDITOR_EVIDENCE
+const evidence = process.env.SKRINPAK_EDITOR_EVIDENCE
 
 async function drawCrop(page: Page, source: ReturnType<Page['locator']>, width: number, height: number, left = 0, top = 0) {
   await source.scrollIntoViewIfNeeded()
@@ -66,11 +66,11 @@ async function packageSeries(page: Page, format: string, total: number) {
 test('примерка, отмена смены, подгонка, история и предупреждения в гостевом редакторе', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Выбрать шаблон' }).click()
-  await rendered(page, '.catalog canvas', 15)
+  await expect(page.locator('.catalog img')).toHaveCount(12)
   await capture(page, '15-template-try-empty')
   for (const [id, name] of [['frameless', '19-template-frameless'], ['title-bottom', '20-template-title-bottom']]) {
     await page.locator(`.template-card:has(.template-art.${id})`).getByRole('button').click()
-    await rendered(page, '.template-board canvas', 5)
+    await expect(page.locator('.template-board img.frame-picture')).toHaveCount(5)
     await capture(page, name)
     await page.getByRole('button', { name: /Все шаблоны/ }).click()
   }

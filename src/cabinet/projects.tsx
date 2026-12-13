@@ -165,19 +165,16 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
         }}>
         <PrivateThumbnail key={card.thumbnailUrl ?? ''} src={card.thumbnailUrl} auth={auth} count={card.frameCount} />
         <div className="cabinet-card-text">
-          <h2 title={card.projectName}>{card.projectName}</h2><p>{templateFor(card.template.id).name} · {frameCountLabel(card.frameCount)}</p>
+          <h2 title={card.projectName}><button className="plain" disabled={Boolean(opening) || card.deletionPending}
+            onClick={() => void openCard(card)}>{opening === card.projectId ? 'Открываем…' : card.projectName}</button></h2>
+          <p>{templateFor(card.template.id).name} · {frameCountLabel(card.frameCount)}</p>
           <div className="cabinet-card-info"><span className={`project-status ${card.status}`}>{card.deletionPending ? 'Удаляем…' : statusNames[card.status]}</span>
             <time dateTime={card.updatedAt}>{date.format(new Date(card.updatedAt)).replace(/\sг\.$/, '')}</time></div>
-          <div className="cabinet-card-info">
-            <button className="plain" disabled={Boolean(opening) || card.deletionPending} onClick={() => void openCard(card)}>
-              {opening === card.projectId ? 'Открываем…' : card.frameCount < 3 ? 'Продолжить загрузку' : 'Открыть в редакторе'}
-              <CabinetIcon name="arrow-right" /></button>
+        </div>
             {!card.deletionPending && <CabinetMenu label={`Действия проекта ${card.projectName}`} summary={<CabinetIcon name="more" />}>
               {(['rename', 'duplicate', 'delete'] as const).map(type => <button className={`project-action-${type}`} key={type}
                 onClick={() => setAction({ type, card })}><CabinetIcon name={type} />{actions[type]}</button>)}
             </CabinetMenu>}
-          </div>
-        </div>
       </article>)}</div>
       {!searching && list?.nextCursor && <button className="cabinet-more" disabled={Boolean(opening)} onClick={() => void more()}>Показать ещё</button>}
     </>}

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const channel = process.env.VITRINA_BROWSER as 'chrome' | 'msedge' | undefined
+const channel = process.env.SKRINPAK_BROWSER as 'chrome' | 'msedge' | undefined
 export default defineConfig({
   testDir: './tests/browser',
   fullyParallel: false,

@@ -53,7 +53,7 @@ function unlock() {
   release = null
 }
 const changesPending = () => revision !== savedRevision
-const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('vitrina:draft') : null
+const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('skrinpak:draft') : null
 const updateUnload = pendingUnload(changesPending)
 
 function install(draft: Draft | null) {
@@ -104,7 +104,7 @@ async function lock() {
     update({ notice: '' })
     return true
   } catch {
-    update({ notice: 'Для редактирования нужен доступ к Web Locks. Откройте Витрину в поддерживаемом браузере.' })
+    update({ notice: 'Для редактирования нужен доступ к Web Locks. Откройте «СкринПак» в поддерживаемом браузере.' })
     return false
   }
 }
@@ -195,8 +195,8 @@ export function save(retry = false): Promise<void> {
     if (!persistAsked) {
       persistAsked = true
       try {
-        if (!localStorage.getItem('vitrina:persist-requested')) {
-          localStorage.setItem('vitrina:persist-requested', '1')
+        if (!localStorage.getItem('skrinpak:persist-requested')) {
+          localStorage.setItem('skrinpak:persist-requested', '1')
           void navigator.storage?.persist?.().catch(() => {})
         }
       } catch { /* Persistence is optional when storage settings disallow it. */ }
@@ -303,8 +303,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && state.status !== 'error') void save()
 })
 channel?.addEventListener('message', refreshAvailability)
-storageEvents.addEventListener('blocked', () => update({ storageError: 'Обновление хранилища ожидает закрытия других вкладок Витрины.' }))
+storageEvents.addEventListener('blocked', () => update({ storageError: 'Обновление хранилища ожидает закрытия других вкладок приложения «СкринПак».' }))
 storageEvents.addEventListener('versionchange', () => {
   versionBlocked = true
-  update({ status: 'error', storageError: 'Версия хранилища изменилась. Перезагрузите Витрину.' })
+  update({ status: 'error', storageError: 'Версия хранилища изменилась. Перезагрузите страницу.' })
 })

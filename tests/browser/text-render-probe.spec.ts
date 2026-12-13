@@ -2,12 +2,12 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 
-const evidence = process.env.VITRINA_TEXT_RENDER_PROBE
+const evidence = process.env.SKRINPAK_TEXT_RENDER_PROBE
 const fixtures = ['01-today', '02-calendar', '03-projects'].map(name =>
   path.resolve(`assets/punkt-screens/${name}.png`))
 
 test('проба: повторная отрисовка после изменения текста', async ({ page }) => {
-  test.skip(!evidence, 'Запускается с VITRINA_TEXT_RENDER_PROBE для измерений на стенде.')
+  test.skip(!evidence, 'Запускается с SKRINPAK_TEXT_RENDER_PROBE для измерений на стенде.')
   await page.addInitScript(() => {
     const paints: number[] = []
     Object.assign(window, { textRenderPaints: paints })

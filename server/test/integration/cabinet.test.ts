@@ -51,7 +51,7 @@ after(async () => {
 
 type Credentials = { cookie: string; account: { id: string; email: string }; csrf: string }
 type Call = { method?: string; body?: object | Buffer; expected?: number; key?: string; etag?: number; extra?: Record<string, string> }
-const nonce = () => `${randomUUID()}@vitrina.test`
+const nonce = () => `${randomUUID()}@skrinpak.test`
 const cookieOf = (response: Response) => response.headers.getSetCookie().map(value => value.split(';')[0]).join('; ')
 
 function call(path: string, account?: Credentials, params: Call = {}) {
@@ -61,7 +61,7 @@ function call(path: string, account?: Credentials, params: Call = {}) {
     method,
     headers: {
       Origin: origin,
-      ...(account ? { Cookie: account.cookie, 'X-Vitrina-Account': account.account.id, 'X-CSRF-Token': account.csrf } : {}),
+      ...(account ? { Cookie: account.cookie, 'X-Skrinpak-Account': account.account.id, 'X-CSRF-Token': account.csrf } : {}),
       ...(body ? { 'Content-Type': binary ? 'application/octet-stream' : 'application/json' } : {}),
       ...(key ? { 'Idempotency-Key': key } : {}),
       ...(etag ? { 'If-Match': `"${etag}"` } : {}),
@@ -95,14 +95,14 @@ async function login(email: string): Promise<Credentials> {
   })
   const session = await response.json()
   assert.equal(response.status, 200, JSON.stringify(session))
-  const cookie = response.headers.getSetCookie().find(value => value.startsWith('__Host-vitrina-session='))!
+  const cookie = response.headers.getSetCookie().find(value => value.startsWith('__Host-skrinpak-session='))!
   assert.match(cookie, /Secure; HttpOnly; SameSite=Lax; Path=\//)
   return { ...session, cookie: cookie.split(';')[0] }
 }
 
 test('выключение записи v2 оставляет созданный снимок читаемым', async () => {
   const account = await login(nonce())
-  const extra = { 'X-Vitrina-Snapshot-Schema': '2' }
+  const extra = { 'X-Skrinpak-Snapshot-Schema': '2' }
   const head = await json('/projects', account, {
     method: 'POST', expected: 201, key: randomUUID(), extra,
     body: { projectName: 'Совместимый откат', template: { id: 'frameless', version: 1 } },
@@ -111,7 +111,7 @@ test('выключение записи v2 оставляет созданный
   try {
     const url = `/api/v1/projects/${head.projectId}`
     const headers = { ...extra, Origin: origin, Cookie: account.cookie,
-      'X-Vitrina-Account': account.account.id, 'X-CSRF-Token': account.csrf }
+      'X-Skrinpak-Account': account.account.id, 'X-CSRF-Token': account.csrf }
     const before = await compatible.inject({ method: 'GET', url, headers })
     assert.equal(before.statusCode, 200)
     assert.equal(before.json().snapshot.schemaVersion, 2)
@@ -182,7 +182,7 @@ test('real PostgreSQL and S3 keep one full revision across lost response, race, 
   assert.equal(start.revision, 1)
   assert.equal((await json('/projects', second)).projects[0].frameCount, 0)
   await json(endpoint, other, { expected: 404 })
-  await json(endpoint, owner, { extra: { 'X-Vitrina-Account': other.account.id }, expected: 409 })
+  await json(endpoint, owner, { extra: { 'X-Skrinpak-Account': other.account.id }, expected: 409 })
   await json(endpoint, owner, { method: 'PATCH', etag: 1, key: randomUUID(), body: { projectName: 'sandbox' },
     extra: { Origin: 'https://other.invalid' }, expected: 403 })
   const original = await readFile(new URL('../../../assets/punkt-screens/01-today.png', import.meta.url))
@@ -230,13 +230,13 @@ test('real PostgreSQL and S3 keep one full revision across lost response, race, 
   const ready = await json(endpoint, second)
   const asset = ready.files.find((file: { assetId: string }) => file.assetId === sourceId)
   const file = await fetch(url.replace('/api/v1', '') + asset.url, {
-    headers: { Cookie: second.cookie, 'X-Vitrina-Account': second.account.id },
+    headers: { Cookie: second.cookie, 'X-Skrinpak-Account': second.account.id },
   })
   assert.equal(file.status, 200)
   assert.deepEqual(Buffer.from(await file.arrayBuffer()), original)
   await json(asset.url.replace('/api/v1', ''), other, { expected: 404 })
   const { rows: [stored] } = await pool.query('SELECT object_key FROM cabinet_upload_attempts WHERE intent_id=$1', [sourceId])
-  assert.notEqual((await fetch(`http://127.0.0.1:58335/vitrina-probe/${stored.object_key}`)).status, 200)
+  assert.notEqual((await fetch(`http://127.0.0.1:58335/skrinpak-probe/${stored.object_key}`)).status, 200)
   const race = await Promise.all([owner, second].map((device, i) => call(endpoint + '/head', device, {
     method: 'PUT', etag: 2, key: randomUUID(), body: { ...snapshot, series: { ...snapshot.series, appName: `Проект ${i + 1}` } },
   })))

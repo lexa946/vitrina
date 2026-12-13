@@ -87,8 +87,8 @@ for (const route of routes) {
   const { path, method, operation, input, output, codes = [200] } = route
   const parameters: { name: string; in: string; required: boolean; schema: object }[] = [...path.matchAll(/\{(\w+)\}/g)].map(([, name]) =>
     ({ name, in: 'path', required: true, schema: name === 'revision' ? count : id }))
-  if (!route.public) parameters.push(header('X-Vitrina-Account', id))
-  if (!route.public) parameters.push({ ...header('X-Vitrina-Snapshot-Schema', { type: 'string', const: '2' }), required: false })
+  if (!route.public) parameters.push(header('X-Skrinpak-Account', id))
+  if (!route.public) parameters.push({ ...header('X-Skrinpak-Snapshot-Schema', { type: 'string', const: '2' }), required: false })
   if (method !== 'get') parameters.push(header('Origin'))
   if (!route.public && method !== 'get') parameters.push(header('X-CSRF-Token'))
   if (route.ifMatch) parameters.push(header('If-Match', { type: 'string', pattern: '^"[1-9][0-9]*"$' }))
@@ -115,7 +115,7 @@ const schema = {
   security: [{ SessionCookie: [] }],
   paths,
   components: { schemas,
-    securitySchemes: { SessionCookie: { type: 'apiKey', in: 'cookie', name: '__Host-vitrina-session' } } },
+    securitySchemes: { SessionCookie: { type: 'apiKey', in: 'cookie', name: '__Host-skrinpak-session' } } },
 }
 const destination = new URL('../openapi.json', import.meta.url)
 const content = JSON.stringify(schema, null, 2) + '\n'

@@ -178,22 +178,24 @@ test('Приватность: только известные ресурсы, э
     if (['blob:', 'edge:', 'chrome:', 'chrome-untrusted:'].includes(url.protocol)) return
     if (url.origin !== 'http://localhost:4173' || !allowed.has(url.pathname) || url.search ||
       !['GET', 'HEAD'].includes(request.method()) || request.postData() ||
-      JSON.stringify(request.headers()).includes('private-vitrina-token')) unexpected.push(raw)
+      JSON.stringify(request.headers()).includes('private-skrinpak-token')) unexpected.push(raw)
   })
   await page.goto('/')
-  await expect.poll(() => page.locator('.board-section canvas').last().evaluate((canvas: HTMLCanvasElement) =>
-    canvas.getContext('2d')!.getImageData(0, 0, 1, 1).data[3])).toBe(255)
+  const previews = page.locator('.board-section img.frame-picture')
+  await expect(previews).toHaveCount(5)
+  await previews.evaluateAll(images => Promise.all(images.map(image => (image as HTMLImageElement).decode())))
+  await expect(page.locator('.demo-board canvas')).toHaveCount(0)
   await start(page)
   await fileInput(page).setInputFiles(await Promise.all(screenshotPaths.slice(0, 3).map(async (name, i) => ({
-    name: `private-vitrina-token-${i}.png`, mimeType: 'image/png', buffer: await readFile(name),
+    name: `private-skrinpak-token-${i}.png`, mimeType: 'image/png', buffer: await readFile(name),
   }))))
   await continueUpload(page).click()
-  await page.getByLabel('Имя приложения').fill('private-vitrina-token')
-  await page.getByLabel('Заголовок кадра').fill('private-vitrina-token')
+  await page.getByLabel('Имя приложения').fill('private-skrinpak-token')
+  await page.getByLabel('Заголовок кадра').fill('private-skrinpak-token')
   await waitSaved(page)
   await page.reload()
   await resume(page)
-  await expect(page.getByLabel('Имя приложения')).toHaveValue('private-vitrina-token')
+  await expect(page.getByLabel('Имя приложения')).toHaveValue('private-skrinpak-token')
   await expect(page.locator('.editor-frame.selected canvas')).toHaveAttribute('width', '1080')
   await page.locator('.source-row').first().getByRole('button', { name: /Редактировать скриншот/ }).click()
   const fit = page.getByRole('dialog', { name: 'Редактировать скриншот' })
@@ -320,7 +322,7 @@ test('B/D: проблемная строка блокирует ZIP и возв�
   const failed = page.getByRole('row').filter({ hasText: 'Превышен лимит' })
   await expect(failed).toContainText('02-frame.png')
   await expect(downloadButton(page)).toBeDisabled()
-  const evidence = process.env.VITRINA_EDITOR_EVIDENCE
+  const evidence = process.env.SKRINPAK_EDITOR_EVIDENCE
   if (evidence) {
     await mkdir(evidence, { recursive: true })
     await page.screenshot({ path: path.join(evidence, '18-export-blocked.png') })

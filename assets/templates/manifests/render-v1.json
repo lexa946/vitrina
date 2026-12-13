@@ -7,7 +7,7 @@
       "noto-sans-cyrillic": "6ab64433de6077ca5ad31b05420450ce986a616a4ea47b6ad16f3217055dafc3",
       "noto-sans-mono-latin": "71f6c22d5dd256eaa9e48347bda6ac2c65f58980dd372ed5780fbdaca1186331"
     },
-    "families": { "sans": "VitrinaSans", "mono": "VitrinaMono" },
+    "families": { "sans": "SkrinpakSans", "mono": "SkrinpakMono" },
     "variableWeight": "100 900",
     "titleWeight": 800,
     "appNameWeight": 800,

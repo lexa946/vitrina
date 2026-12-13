@@ -8,7 +8,7 @@ import { transaction } from './db'
 
 export const challengeBody = z.strictObject({ email: z.string().trim().max(254).pipe(z.email()) })
 export const verifyBody = z.strictObject({ challengeId: uuid, code: z.string().regex(/^[0-9]{6}$/) })
-const temporaryCookie = '__Host-vitrina-login'
+const temporaryCookie = '__Host-skrinpak-login'
 const temporary = (token: string, age: number) =>
   `${temporaryCookie}=${token}; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=${age}`
 const randomToken = () => randomBytes(32).toString('base64url')

@@ -10,7 +10,7 @@ test('C: параллельный старт, передача блокиров�
   await Promise.all([first.goto('/'), second.goto('/')])
   await Promise.all([
     first.getByRole('button', { name: startButton }).click(),
-    second.getByRole('button', { name: 'Новый проект' }).click(),
+    second.getByRole('button', { name: startButton }).click(),
   ])
   const firstWon = await first.getByRole('heading', { name: 'Загрузите скриншоты' }).isVisible()
   const owner = firstWon ? first : second
@@ -111,7 +111,7 @@ test('C: ошибка записи видна, экспорт текущего �
   await page.evaluate(() => window.dispatchEvent(new Event('acceptance:abort-next-draft')))
   await page.getByLabel('Имя приложения').fill('Изменение во вкладке')
   await expect(page.getByText('Черновик не сохранён')).toBeVisible()
-  const demo = process.env.VITRINA_ACCEPTANCE_DIR
+  const demo = process.env.SKRINPAK_ACCEPTANCE_DIR
   if (demo) await page.screenshot({ path: `${demo}/storage-error.png` })
   await page.getByRole('button', { name: 'Предпросмотр', exact: true }).click()
   await page.getByRole('button', { name: 'Экспорт', exact: true }).click()

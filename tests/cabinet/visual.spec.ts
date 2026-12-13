@@ -5,7 +5,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { Card } from '../../src/cabinet/api'
 
 const demo = path.resolve('tests/fixtures/cabinet')
-const evidence = process.env.VITRINA_CABINET_VISUAL
+const evidence = process.env.SKRINPAK_CABINET_VISUAL
 
 async function screenshot(page: Page, name: string) {
   if (!evidence) return
@@ -23,7 +23,7 @@ async function expectRendered(canvases: Locator, count: number) {
 
 async function login(page: Page) {
   await page.getByRole('button', { name: 'Войти', exact: true }).click()
-  const form = page.getByRole('dialog', { name: 'Вход в Витрину' })
+  const form = page.getByRole('dialog', { name: 'Вход', exact: true })
   await form.getByLabel('Email').fill(`anna@demo-${randomUUID().slice(0, 8)}.test`)
   await form.getByRole('button', { name: 'Получить код' }).click()
   const code = form.getByLabel('ТЕСТОВЫЙ код')
@@ -49,7 +49,7 @@ test('карточка пустого кабинета открывает соз
   const setup = page.getByRole('main', { name: 'Новый проект' })
   await expect(setup.getByLabel('Название проекта')).toBeEmpty()
   await setup.getByLabel('Название проекта').fill('Пункт — январский релиз')
-  await expectRendered(setup.locator('.template-art canvas'), 15)
+  await expect(setup.locator('.template-art img')).toHaveCount(12)
   await setup.getByRole('heading', { name: 'Новый проект' }).click()
   await screenshot(page, '14-project-new')
   await page.setViewportSize({ width: 1280, height: 1000 })
@@ -235,9 +235,10 @@ test('эталонная сетка, меню и диалоги при 1440 и 1
   expect(boxes[0]!.y).toBeCloseTo(380, -1)
   expect(boxes[1]!.x - boxes[0]!.x - boxes[0]!.width).toBeCloseTo(18)
   expect(new Set(boxes.filter(box => box!.y === createBox.y).map(box => box!.height)).size).toBe(1)
-  expect(boxes[0]!.height).toBeCloseTo(488, -1)
-  expect(cover!.width).toBeCloseTo(156.375, 0)
-  expect(cover!.height).toBe(278)
+  expect(await page.locator('.cabinet-grid').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(6)
+  expect(boxes[0]!.height).toBeLessThan(360)
+  expect(cover!.width).toBeCloseTo(99, 0)
+  expect(cover!.height).toBe(176)
   await screenshot(page, '27-projects-create-card')
   await create.hover()
   await expect(create.locator('.cabinet-thumb')).toHaveCSS('background-color', 'rgb(232, 242, 223)')
@@ -264,7 +265,7 @@ test('эталонная сетка, меню и диалоги при 1440 и 1
   await page.reload()
   const last = cards.last().locator('summary')
   await expect(cards.last().getByRole('heading')).toHaveText(projects[3].projectName)
-  await cards.last().getByRole('button', { name: 'Продолжить загрузку' }).focus()
+  await cards.last().locator('h2 button').focus()
   await page.keyboard.press('Tab')
   await expect(last).toBeFocused()
   expect(await last.evaluate(element => getComputedStyle(element).outlineStyle)).toBe('solid')
@@ -317,6 +318,11 @@ test('перенос, загрузка и три состояния сохран
   await page.getByRole('option').nth(1).click()
   await expectRendered(page.locator('.editor-strip canvas'), 5)
   await screenshot(page, '12-editor-from-projects')
+  const editorViewport = page.viewportSize()!
+  await page.setViewportSize({ width: 1920, height: 940 })
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0)
+  await expect(page.locator('.stage-footer')).toBeInViewport({ ratio: 1 })
+  await page.setViewportSize(editorViewport)
 
   let release!: () => void
   const blocked = new Promise<void>(resolve => { release = resolve })
@@ -347,7 +353,7 @@ test('перенос, загрузка и три состояния сохран
   await setup.getByRole('button', { name: 'Создать проект' }).click()
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await page.getByRole('button', { name: 'Мои проекты' }).click()
-  await page.getByRole('button', { name: 'Продолжить загрузку' }).click()
+  await page.locator('.cabinet-card h2 button').click()
   await expect(page.getByRole('button', { name: 'Продолжить', exact: true })).toBeDisabled()
   await screenshot(page, '13-upload-from-projects')
 })

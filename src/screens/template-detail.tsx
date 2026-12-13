@@ -1,18 +1,15 @@
-import type { ReactNode } from 'react'
-import { outputCount, type Project, type Source, type TemplateId } from '../model'
+import { outputCount, type Project, type TemplateId } from '../model'
 import { DemoFrames } from '../templates/demo-frames'
 import { TrialAssignments, TrialFrames, useTemplateTry } from '../templates/template-try'
 import { templateFor } from '../templates/templates'
 import { templateDefinitions } from '../templates/template-registry'
 
-export function TemplateDetail({ id, trialProject, trial, demoProject, demoSources, error,
+export function TemplateDetail({ id, trialProject, trial, demoProject,
   disabled, start, back }: {
   id: TemplateId
   trialProject?: Project
   trial: ReturnType<typeof useTemplateTry>
   demoProject: Project
-  demoSources: ReadonlyMap<string, Source>
-  error?: ReactNode
   disabled: boolean
   start: () => void
   back: () => void
@@ -27,9 +24,8 @@ export function TemplateDetail({ id, trialProject, trial, demoProject, demoSourc
       <div className="board-heading"><strong>{trialProject ? 'Ваша примерка' : 'Пример серии · Пункт'}</strong>
         <small>{outputCount(trialProject ?? demoProject)} КАДРОВ</small></div>
       <div className="stage">{trialProject ? <TrialFrames project={trialProject} files={trial.files} />
-        : <DemoFrames project={demoProject} sources={demoSources} label />}</div>
+        : <DemoFrames project={demoProject} label />}</div>
       {trialProject && <TrialAssignments project={trialProject} trial={trial} />}
-      {error}
     </section>
     <p className="caption">Вертикальная серия　 1080 × 1920 px　 PNG / JPG</p>
   </main>

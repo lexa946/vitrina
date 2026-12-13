@@ -2,7 +2,7 @@
   "identities": [
     {
       "name": "local-probe",
-      "credentials": [{ "accessKey": "vitrina-local-probe", "secretKey": "local-vitrina-probe-s3" }],
+      "credentials": [{ "accessKey": "skrinpak-local-probe", "secretKey": "local-skrinpak-probe-s3" }],
       "actions": ["Admin", "Read", "Write", "List", "Tagging"]
     }
   ]

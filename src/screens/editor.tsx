@@ -172,7 +172,7 @@ export function Editor({ project, sources, frame, selected, select, importing, p
       </div>
     </section>
     <aside className="settings-panel" hidden={mobile && tab === 'frames'}>
-      <h2>Настройки</h2><p className="caption">{templateFor(project.template.id).name}</p>
+      <h2>Настройки</h2>
       <div className="v3-settings">
         {v3 && activeOutput ? <CompositionSettingsPanel key={v3} id={v3} target={activeOutput} importing={importing} onTexts={onTexts}
           warnings={frameWarnings} /> :

@@ -123,7 +123,7 @@ test('Панорама: текст относится к выходному ка
 test('заголовок V3 запрашивает только свою миниатюру и выбранное превью', async ({ page }) => {
   await page.addInitScript(() => {
     const calls: string[] = []
-    Object.assign(window, { vitrinaRenderCalls: calls })
+    Object.assign(window, { skrinpakRenderCalls: calls })
     class CountingWorker extends Worker {
       postMessage(message: { task?: string; input?: { target: { index: number }; width: number } }) {
         if (message.task === 'render' && message.input) calls.push(`${message.input.target.index}:${message.input.width}`)
@@ -138,10 +138,10 @@ test('заголовок V3 запрашивает только свою мин�
   await openTexts(page)
   await expect(page.getByText('✓ Все тексты помещаются')).toBeVisible({ timeout: 15_000 })
   await expect(page.getByTestId('series-text-preview').locator('canvas')).toHaveJSProperty('width', 432)
-  await page.evaluate(() => (window as unknown as { vitrinaRenderCalls: string[] }).vitrinaRenderCalls.splice(0))
+  await page.evaluate(() => (window as unknown as { skrinpakRenderCalls: string[] }).skrinpakRenderCalls.splice(0))
   const heading = row(page, '03').getByRole('textbox', { name: 'Заголовок кадра', exact: true })
   await heading.fill('План')
   await expect(page.getByText('✓ Все тексты помещаются')).toBeVisible({ timeout: 15_000 })
-  expect((await page.evaluate(() => (window as unknown as { vitrinaRenderCalls: string[] }).vitrinaRenderCalls)).sort())
+  expect((await page.evaluate(() => (window as unknown as { skrinpakRenderCalls: string[] }).skrinpakRenderCalls)).sort())
     .toEqual(['2:135', '2:432'])
 })

@@ -2,13 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { createRoot } from 'react-dom/client'
 import logo from '../assets/brand/skrinpak-logo.svg'
 import { demoProject, demoProjects, loadDemo } from './templates/demo'
-import { DemoFrames } from './templates/demo-frames'
 import { ExportDialog, saveFile } from './export/export'
 import { canEditProject, type Project, type Source, type TemplateId } from './model'
 import { outputFrames } from './templates/output-frames'
 import { useWorkspaceNavigation, type View, type ExportCorrection } from './workspace-navigation'
 import { addTarget, type ImportTarget } from './editor/import-batch'
-import { isSeriesComposition } from './templates/template-registry'
 import { emptySources } from './rendering/pictures'
 import * as session from './editor/editor-session'
 import * as cloud from './cabinet/session'
@@ -165,15 +163,17 @@ function App() {
   useEffect(() => {
     if (!cabinetEnabled) return
     const updated = () => setRevision(value => value + 1)
-    window.addEventListener('vitrina:export-mark', updated)
-    return () => window.removeEventListener('vitrina:export-mark', updated)
+    window.addEventListener('skrinpak:export-mark', updated)
+    return () => window.removeEventListener('skrinpak:export-mark', updated)
   }, [])
+  const needsDemo = Boolean(prototype)
   useEffect(() => {
+    if (!needsDemo) return
     let active = true
     void loadDemo().then(data => { if (active) { setDemo(data); setDemoError('') } })
       .catch(error => { if (active) setDemoError(session.messageFor(error)) })
     return () => { active = false }
-  }, [demoAttempt])
+  }, [needsDemo, demoAttempt])
   useEffect(() => {
     const abort = new AbortController()
     setChecking(true)
@@ -297,8 +297,7 @@ function App() {
   const move = (id: string, to: number) => void session.command({ type: 'move', id, to })
   const cover = (id: TemplateId) => trialProjects.has(id) ?
     <TrialFrames project={trialProjects.get(id)!} files={trial.files} count={1} /> :
-    isSeriesComposition(id) ? <img className="v3-catalog-cover" src={seriesCatalogUrl(id)} alt="" /> :
-      <DemoFrames project={demoProjects[id]} sources={demo} count={3} />
+    <img className="v3-catalog-cover" src={seriesCatalogUrl(id)} alt="" />
   const demoErrorPanel = demoError && <p className="alert">{demoError} <button onClick={() => setDemoAttempt(x => x + 1)}>Повторить</button></p>
   const loginDialog = login && <Login key={loginAttempt} emailHint={cabinet.locked ? emailHint.current : ''}
     close={() => setLogin(false)} onSuccess={value => void signedIn(value)} />
@@ -360,8 +359,6 @@ function App() {
             {canTransfer && <button onClick={() => setTransfer(true)}>Перенести локальный черновик</button>}
             <button onClick={() => setLogout(true)} disabled={creating}>Выйти</button>
           </CabinetMenu>}
-          {!setupPage && !cabinetPage && <button className={auth ? 'primary' : undefined} disabled={checking || Boolean(capabilityError) || state.busy || creating}
-            onClick={() => start('clean')}>＋ Новый проект</button>}
         </>}
       </div>
       {textsPage && narrowTexts && activeTextTarget && <button className="series-text-back mobile-text-return" type="button"
@@ -413,7 +410,7 @@ function App() {
       {demoErrorPanel}
     </NewProject>}
 
-    {view === 'home' && <Home sources={demo} error={demoErrorPanel}
+    {view === 'home' && <Home
       disabled={checking || Boolean(capabilityError) || state.busy} canRestore={state.available && !auth}
       start={() => void start('clean')} catalog={() => navigate('catalog')} restore={() => void restore()} />}
 
@@ -423,7 +420,6 @@ function App() {
 
     {view === 'template' && <TemplateDetail id={templateId}
       trialProject={trialProjects.get(templateId)} trial={trial} demoProject={demoProjects[templateId]}
-      demoSources={demo} error={demoErrorPanel}
       disabled={checking || Boolean(capabilityError) || state.busy || creating}
       start={() => void start(templateId)} back={() => navigate('catalog')} />}
 

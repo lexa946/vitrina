@@ -3,13 +3,13 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 
-const evidence = process.env.VITRINA_EDITOR_PROBE
+const evidence = process.env.SKRINPAK_EDITOR_PROBE
 const fixtures = ['01-today', '02-calendar', '03-projects', '04-focus', '05-progress']
   .map(name => path.resolve(`assets/punkt-screens/${name}.png`))
 const p95 = (values: number[]) => [...values].sort((a, b) => a - b)[Math.ceil(values.length * .95) - 1]
 
 test('проба B: время публикации пяти карточек и десяти кадров в DOM', async ({ browser, page }) => {
-  test.skip(!evidence, 'Запускается с VITRINA_EDITOR_PROBE для измерений на стенде.')
+  test.skip(!evidence, 'Запускается с SKRINPAK_EDITOR_PROBE для измерений на стенде.')
   test.setTimeout(180_000)
   await page.goto('/')
   await page.getByRole('button', { name: 'Выбрать шаблон' }).click()
@@ -26,7 +26,7 @@ test('проба B: время публикации пяти карточек и
     } catch { return null }
   }
   const input = page.getByLabel('Скриншоты для примерки')
-  await expect(page.locator('.catalog canvas')).toHaveCount(15)
+  await expect(page.locator('.catalog img')).toHaveCount(12)
   const idlePrivate = await memory() ?? await memory()
   await input.setInputFiles([...fixtures, ...fixtures])
   const measure = async (reopen: boolean) => page.evaluate(async reload => {

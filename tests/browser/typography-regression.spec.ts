@@ -5,7 +5,7 @@ import path from 'node:path'
 
 const fixtures = ['01-today', '02-calendar', '03-projects'].map(file =>
   path.resolve(`assets/punkt-screens/${file}.png`))
-const evidence = process.env.VITRINA_VT_EVIDENCE
+const evidence = process.env.SKRINPAK_VT_EVIDENCE
 const regions = {
   name: { x: 19, y: 15, width: 110, height: 24 },
   number: { x: 192, y: 15, width: 61, height: 24 },
@@ -60,7 +60,7 @@ async function saveEvidence(page: Page, scenario: string, files: Awaited<ReturnT
   await mkdir(dir, { recursive: true })
   for (const [format, result] of Object.entries(files)) {
     await writeFile(path.join(dir, `01-frame.${format}`), result.frame)
-    await writeFile(path.join(dir, `vitrina-${format}.zip`), result.archive)
+    await writeFile(path.join(dir, `skrinpak-${format}.zip`), result.archive)
   }
   await page.screenshot({ path: path.join(dir, 'mobile.png') })
 }
