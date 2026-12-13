@@ -18,6 +18,25 @@ async function openTrial(page: Page, id: string, files = fixtures) {
   await page.locator(`.template-card:has(.template-art.${id})`).getByRole('button', { name: 'Открыть в редакторе' }).click()
 }
 
+test('Смена шаблона не дублирует превью текущей серии', async ({ page }) => {
+  await openTrial(page, 'red-ribbon')
+  const dialog = page.getByRole('dialog', { name: 'Сменить шаблон' })
+  const previews = dialog.locator('.comparison-strip canvas')
+  for (const id of ['neon-events', 'geometry']) {
+    await page.getByRole('button', { name: 'Сменить шаблон' }).click()
+    await expect(previews).toHaveCount(4)
+    const select = dialog.getByLabel('Выбранный шаблон')
+    await select.selectOption(id)
+    await expect(previews).toHaveCount(8)
+    await expect(dialog.locator('canvas[width="180"]')).toHaveCount(8)
+    await select.selectOption('red-ribbon')
+    await expect(previews).toHaveCount(4)
+    await select.selectOption('panorama')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+  }
+})
+
 async function download(page: Page, count: number, format: 'png' | 'jpg') {
   await page.getByRole('button', { name: format.toUpperCase(), exact: true }).click()
   const pending = page.waitForEvent('download')

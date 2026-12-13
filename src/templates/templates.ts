@@ -59,7 +59,10 @@ export const fonts = layout.fonts
 export const typography = layout.typography
 export const fontUrl = (font: keyof typeof fonts) => fontUrls[`../../${fonts[font].path}`]
 export const artUrl = (path: string) => artwork[`../../assets/templates/${path}`]
-export const seriesArtUrl = (id: string, layer: string, frame: number) => artwork[`../../assets/templates/${id}/layers/${layer}/${two(frame)}.png`]
+export function seriesArtUrl(id: string, layer: string, frame: number) {
+  const index = id === 'neon-events' && layer === 'background' ? 1 : frame
+  return artwork[`../../assets/templates/${id}/layers/${layer}/${two(index)}.png`]
+}
 export const seriesCatalogUrl = (id: string) => artwork[`../../assets/templates/${id}/catalog.png`] ?? artwork[`../../assets/templates/${id}/catalog.svg`]
 
 const templatesById = new Map(templates.map(template => [template.id, template]))

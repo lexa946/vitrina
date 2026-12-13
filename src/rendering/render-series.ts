@@ -81,7 +81,7 @@ async function phoneTexture(phone: Phone, source: Source | undefined, fit: MainF
   const inset = phone.safeAreaInset ?? phone.screenInset ?? 16
   const width = Math.round(phone.width - inset * 2), height = Math.round(phone.height - inset * 2)
   const texture = new OffscreenCanvas(width, height)
-  const ctx = texture.getContext('2d')!
+  const ctx = texture.getContext('2d', !source && phone.displayQuad ? { willReadFrequently: true } : undefined)!
   ctx.beginPath()
   ctx.roundRect(0, 0, width, height, (phone.cornerRadius ?? 96) - inset)
   ctx.clip()
@@ -98,6 +98,14 @@ async function phoneTexture(phone: Phone, source: Source | undefined, fit: MainF
   const y = (height - h + offsetY * Math.abs(height - h)) / 2
   if (demo && phone.filter) ctx.filter = phone.filter
   ctx.drawImage(bitmap, crop.x * bitmap.width, crop.y * bitmap.height, sw, sh, x, y, w, h)
+  if (phone.displayQuad) {
+    // Read back once before drawing 288 triangles onto the CPU-backed export canvas.
+    const snapshot = new OffscreenCanvas(width, height)
+    snapshot.getContext('2d', { willReadFrequently: true })!.drawImage(texture, 0, 0)
+    texture.width = 1
+    texture.height = 1
+    return snapshot
+  }
   return texture
 }
 

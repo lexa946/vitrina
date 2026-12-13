@@ -38,14 +38,16 @@ export function TemplateSwitch({ project, sources, close, confirm }: {
             setSelected(event.target.value as TemplateId)
           }}>{selectableTemplates.map(template => <option key={template.id} value={template.id}>{template.name}</option>)}</select>
             : <span>{templateFor(item.template.id).name}</span>}</div>
-        <div className="comparison-strip" key={item.template.id}>{outputFrames(item, sources).map(target =>
+        {side === 1 && selected === project.template.id
+          ? <p className="caption">Выберите другой шаблон для сравнения.</p>
+          : <div className="comparison-strip" key={item.template.id}>{outputFrames(item, sources).map(target =>
           (target.source || target.sources) && <figure key={target.frame.id}>
             <FramePicture target={target} width={180}
               onRendered={side ? (warnings, rendered) => setWarnings(previous => ({ ...previous,
                 [rendered.frame.id]: warnings.map(renderWarningMessage),
               })) : undefined} />
             <figcaption>{two(target.index + 1)}</figcaption>
-          </figure>)}</div>
+          </figure>)}</div>}
         {isSeriesComposition(item.template.id) && <AssignmentSummary project={item} id={item.template.id} sources={sources} />}
       </section>)}
     </div>

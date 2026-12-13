@@ -158,6 +158,10 @@ for (const { id, layout } of v3) {
     }
   }
   for (const ordinal of ['01', '02', '03', '04']) {
+    if (id === 'neon-events') {
+      assert(read(`${dir}layers/background/${ordinal}.png`).equals(read(`${dir}layers/background/01.png`)),
+        'У neon-events изменился общий фон. Обновите seriesArtUrl.')
+    }
     png(`${dir}frames/${ordinal}.png`)
     for (const layer of ['background', 'decor', 'shadow', 'frame']) png(`${dir}layers/${layer}/${ordinal}.png`)
   }

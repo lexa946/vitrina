@@ -82,6 +82,9 @@ let phoneSurface: OffscreenCanvas | undefined
 let sourceCache: { id: string; bitmap: ImageBitmap } | undefined
 const artCache = new Map<string, ImageBitmap>()
 const artBlobs = new Map<string, Blob>()
+// Enough for the largest series, without retaining every template tried in the editor.
+const artBlobBudget = 12 * 1024 * 1024
+let artBlobBytes = 0
 
 async function loadArt(url: string) {
   const cached = artCache.get(url)
@@ -90,7 +93,8 @@ async function loadArt(url: string) {
     artCache.set(url, cached)
     return cached
   }
-  if (artCache.size >= 2) {
+  // Keep one frame's layers so shared backgrounds survive until the next frame.
+  if (artCache.size >= 4) {
     const oldest = artCache.keys().next().value!
     artCache.get(oldest)!.close()
     artCache.delete(oldest)
@@ -100,6 +104,17 @@ async function loadArt(url: string) {
     const response = await fetch(url).catch(() => { throw Error('AssetUnavailable') })
     if (!response.ok) throw Error('AssetUnavailable')
     blob = await response.blob()
+    if (blob.size <= artBlobBudget) {
+      while (artBlobBytes + blob.size > artBlobBudget) {
+        const oldest = artBlobs.keys().next().value!
+        artBlobBytes -= artBlobs.get(oldest)!.size
+        artBlobs.delete(oldest)
+      }
+      artBlobs.set(url, blob)
+      artBlobBytes += blob.size
+    }
+  } else {
+    artBlobs.delete(url)
     artBlobs.set(url, blob)
   }
   const bitmap = await createImageBitmap(blob).catch(() => { throw Error('AssetUnavailable') })
@@ -117,6 +132,8 @@ export function releaseRenderer() {
   clearSource()
   for (const bitmap of artCache.values()) bitmap.close()
   artCache.clear()
+  artBlobs.clear()
+  artBlobBytes = 0
   if (surface) { surface.width = 1; surface.height = 1 }
   surface = undefined
   if (phoneSurface) { phoneSurface.width = 1; phoneSurface.height = 1 }
