@@ -33,7 +33,6 @@ export function Editor({ project, sources, frame, selected, select, importing, p
   const plan = outputPlan(project, sources)
   const outputs = plan.targets
   const total = outputCount(project)
-  const unfilled = v3 ? 0 : outputs.filter(target => !target.source).length
   const selectedOutput = v3 ? Math.max(0, outputs.findIndex(target => target.frame.id === selected)) : -1
   const emptyIndex = selected?.startsWith('empty-') ? Number(selected.slice(6)) : -1
   const activeOutput = v3 ? outputs[selectedOutput] : outputs.find(target => target.frame.id === selected)
@@ -58,7 +57,23 @@ export function Editor({ project, sources, frame, selected, select, importing, p
   }, [v3, activeOutput, selected, select])
   const [comparison, setComparison] = useState<Project>()
   const [zoom, setZoom] = useState(0)
+  const stage = useRef<HTMLDivElement>(null)
   const strip = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const canvas = stage.current
+    const frames = strip.current
+    if (mobile || !canvas || !frames) return
+    const scrollFrames = (event: WheelEvent) => {
+      if (event.ctrlKey || event.metaKey || frames.scrollWidth <= frames.clientWidth) return
+      event.preventDefault()
+      const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
+        : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? frames.clientWidth : 1
+      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
+      frames.scrollLeft += delta * unit
+    }
+    canvas.addEventListener('wheel', scrollFrames, { passive: false })
+    return () => canvas.removeEventListener('wheel', scrollFrames)
+  }, [mobile])
   const panning = useRef<number | null>(null)
   const [warnings, setWarnings] = useState<{ target: RenderTarget; warnings: RenderWarning[] }>()
   const assign = async (id: string, to: number) => {
@@ -97,7 +112,7 @@ export function Editor({ project, sources, frame, selected, select, importing, p
         <button type="button" role="tab" aria-selected={sourceTab === 'sources'} onClick={() => setSourceTab('sources')}>Исходники</button>
         <button type="button" role="tab" aria-selected={sourceTab === 'assignments'} onClick={() => setSourceTab('assignments')}>Назначения</button>
       </div>
-      {sourceTab === 'sources' && <><p className="caption">{onUpload ? `Загружено скриншотов: ${count}` : `Загружено · ${count} из 10`}</p>
+      {sourceTab === 'sources' && <>{!onUpload && <p className="caption">{`Загружено · ${count} из 10`}</p>}
       <div className="source-list">
         {project.frames.map(item => {
           const position = outputs.findIndex(target => target.frame.id === item.id)
@@ -106,7 +121,8 @@ export function Editor({ project, sources, frame, selected, select, importing, p
           return source && <SourceRow key={item.id + ':' + source.id} source={source} frameId={item.id}
             chosen={v3 ? Boolean(positions?.includes(selectedOutput + 1)) : activeOutput?.frame.id === item.id}
             position={v3 ? positions?.length ? `${positions.length > 1 ? 'Кадры' : 'Кадр'} ${positions.map(two).join('–')}` : 'Вне серии' : position >= 0 ? `Кадр ${two(position + 1)}` : 'Вне серии'}
-            edit={() => setEditing(item.id)}
+            edit={() => setEditing(item.id)} importing={importing}
+            remove={prototype ? undefined : () => void session.command({ type: 'remove', id: item.id })}
             select={() => {
               if (!v3 && position < 0) setSourceTab('assignments')
               else if (!v3) select(item.id)
@@ -129,9 +145,6 @@ export function Editor({ project, sources, frame, selected, select, importing, p
           {!item.sourceId && <option value="" disabled>Назначить исходник</option>}
           {project.frames.map(candidate => <option key={candidate.id} value={candidate.id}>{sources.get(candidate.sourceId)?.name}</option>)}
         </select></label>)}</div>}
-      {unfilled > 0 && <p className="caption" role="status">Кадров без скриншота: {unfilled}</p>}
-      {v3 && sourceTab === 'assignments' && activeOutput && !slots.some(slot => slot.tiles.includes(activeOutput.index + 1)) &&
-        <p className="caption">Для этого кадра исходник не требуется.</p>}
     </aside>
     <section className="workspace">
       <div className="editor-toolbar"><div><div className="editor-project-heading">
@@ -159,8 +172,7 @@ export function Editor({ project, sources, frame, selected, select, importing, p
           <FramePicture key={activeOutput.frame.id} target={activeOutput} width={432} priority={5} retain />
         </div>}
       </>}
-      <div className="editor-stage" hidden={mobile && tab === 'settings'}
-        onWheel={event => { if (!mobile) { event.preventDefault(); setZoom(value => Math.max(-2, Math.min(6, value + (event.deltaY < 0 ? 1 : -1)))) } }}
+      <div className="editor-stage" ref={stage} hidden={mobile && tab === 'settings'}
         onPointerDown={event => { if (!mobile && event.altKey && event.button === 0) { panning.current = event.pointerId; event.currentTarget.setPointerCapture(event.pointerId); event.preventDefault() } }}
         onPointerMove={event => { if (panning.current === event.pointerId && strip.current) { strip.current.scrollLeft -= event.movementX; strip.current.scrollTop -= event.movementY } }}
         onPointerUp={event => { if (panning.current === event.pointerId) { panning.current = null; event.currentTarget.releasePointerCapture(event.pointerId) } }}

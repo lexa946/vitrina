@@ -84,6 +84,7 @@ export const errorText = (error: unknown) => {
     case 'DeletionPending': return 'Удаление ещё выполняется. Повторите проверку.'
     case 'RevisionConflict': return 'Проект изменился на другом устройстве.'
     case 'NotFound': return 'Проект или файл недоступен.'
+    case 'ProjectNameTaken': return 'Проект с таким названием уже есть. Выберите другое название.'
     case 'QuotaExceeded':
     case 'UploadQuotaExceeded': return 'Достигнут лимит места или количества проектов.'
     case 'InvalidProject': return 'Сервер отклонил данные проекта. Проверьте доступность шаблона и длину полей: до 120 символов в названии проекта, до 80 в имени приложения и до 500 в заголовке и подписи.'

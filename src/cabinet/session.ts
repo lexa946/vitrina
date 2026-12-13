@@ -148,11 +148,27 @@ export async function command(action: Command, field?: string) {
   return true
 }
 
-export function rename(projectName: string) {
+export async function rename(projectName: string) {
   const name = projectName.trim()
-  if (!name || name === state.projectName || !state.snapshot || state.locked || state.busy) return
-  finishEdit()
-  changed({ projectName: name }, false)
+  if (!name || name === state.projectName) return
+  const signal = lifetime.signal
+  while (!signal.aborted && dirty() && !state.locked && !state.conflict && state.status !== 'error') await save()
+  signal.throwIfAborted()
+  const current = confirmed
+  const auth = credentials
+  if (!current || !auth || dirty() || state.locked || state.busy || state.conflict) throw new ApiError(409, 'SaveFailed')
+  try {
+    const key = crypto.randomUUID()
+    const saved = await retry(() => api<CloudHead>(`/projects/${current.projectId}`, {
+      method: 'PATCH', body: { projectName: name }, key, revision: current.revision, signal,
+    }, auth), signal)
+    signal.throwIfAborted()
+    confirmed = saved
+    update({ projectName: saved.snapshot.projectName })
+  } catch (error) {
+    if (!signal.aborted && error instanceof ApiError && [401, 404, 412].includes(error.status)) failed(error)
+    throw error
+  }
 }
 
 export async function stepHistory(direction: 'past' | 'future') {

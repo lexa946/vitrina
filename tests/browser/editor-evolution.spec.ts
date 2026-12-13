@@ -41,7 +41,7 @@ async function switchTo(page: Page, id: string, apply = true) {
     await rendered(page, '.switch-dialog .comparison-strip canvas', count)
     await capture(page, '16-template-switch')
   }
-  await dialog.getByRole('button', { name: apply ? 'Применить шаблон' : 'Отмена' }).click()
+  await dialog.getByRole('button', { name: apply ? 'Применить шаблон' : 'Закрыть' }).click()
 }
 
 async function rendered(page: Page, selector: string, count: number) {

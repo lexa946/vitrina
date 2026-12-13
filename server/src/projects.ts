@@ -164,7 +164,18 @@ async function addRevision(db: PoolClient, owner: string, id: string, revision: 
     SELECT $1,$2,$3,id,kind FROM cabinet_assets WHERE id=ANY($4::uuid[])`, [id, owner, revision, ids])
 }
 
+// operation() locks the account until commit, serializing name checks and writes.
+export async function checkProjectName(db: PoolClient, owner: string, name: string, except?: string) {
+  const { rows } = await db.query<{ project_name: string }>(`
+    SELECT r.project_name FROM cabinet_projects p
+    JOIN cabinet_revisions r ON r.project_id=p.id AND r.revision=p.head_revision
+    WHERE p.owner_id=$1 AND p.deleted_at IS NULL AND p.id IS DISTINCT FROM $2::uuid`, [owner, except ?? null])
+  const normalized = name.trim().toLowerCase()
+  if (rows.some(row => row.project_name.trim().toLowerCase() === normalized)) return conflict('ProjectNameTaken')
+}
+
 export async function publishNew(db: PoolClient, owner: string, snapshot: Snapshot, scope: Scope, original?: string) {
+  await checkProjectName(db, owner, snapshot.projectName)
   await checkFiles(db, owner, snapshot, scope, original)
   await checkQuota(db, owner, snapshot)
   const id = randomUUID()
@@ -190,6 +201,7 @@ const renderMetadata = ({ template, frames, series }: Snapshot) => {
 export async function publishHead(
   db: PoolClient, owner: string, row: ProjectRow, proposed: Snapshot,
 ) {
+  if (proposed.projectName !== row.snapshot.projectName) await checkProjectName(db, owner, proposed.projectName, row.id)
   const changedRender = canonical(renderMetadata(row.snapshot)) !== canonical(renderMetadata(proposed))
   const changedThumbnail = canonical(thumbnailComposition(row.snapshot) ?? null) !== canonical(thumbnailComposition(proposed) ?? null)
   const snapshot = changedThumbnail ? proposed : { ...proposed, thumbnailAssetId: row.snapshot.thumbnailAssetId }

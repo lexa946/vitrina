@@ -221,7 +221,10 @@ function ProjectAction({ type, card, auth, close, done, onAuthError }: {
       if (!signal.aborted) {
         onAuthError(error)
         setProblem(errorText(error))
-        if (error instanceof ApiError && error.status === 422) setSubmitted(false)
+        if (error instanceof ApiError && (error.status === 422 || error.code === 'ProjectNameTaken')) {
+          key.current = crypto.randomUUID()
+          setSubmitted(false)
+        }
       }
     } finally { if (!signal.aborted) setBusy(false) }
   }
@@ -229,7 +232,7 @@ function ProjectAction({ type, card, auth, close, done, onAuthError }: {
     <form className="cabinet-form" onSubmit={submit}>
       {type === 'delete' ? <p>Проект исчезнет из кабинета. Исходники останутся доступны в проектах, которые их используют.</p> :
         <>{type === 'duplicate' && <p>Копия сохранит оформление и исходные кадры проекта «{card.projectName}».</p>}
-          <label>Название проекта<input autoFocus value={name} onChange={event => setName(event.target.value)} required maxLength={120} readOnly={submitted} /></label></>}
+          <label>Название проекта<input autoFocus value={name} onChange={event => { setName(event.target.value); setProblem('') }} required maxLength={120} readOnly={submitted} /></label></>}
       {problem && <p className="alert" role="alert">{problem}</p>}
       <div className="actions cabinet-form-actions"><button type="button" disabled={busy} onClick={close}>Отмена</button>
         <button className={type === 'delete' ? 'danger' : 'primary'} type="submit" disabled={busy}>

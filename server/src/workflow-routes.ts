@@ -4,7 +4,7 @@ import type { Pool } from 'pg'
 import type { Session } from './auth'
 import { conflict, createProjectBody, draftImportBody, forkBody, notFound, parse, parseSnapshot } from './contracts'
 import { operation } from './operations'
-import { publishNew, type Head } from './projects'
+import { checkProjectName, publishNew, type Head } from './projects'
 import { ok, respond } from './route-responses'
 
 type Import = { id: string; local_revision: number; result_project_id: string | null }
@@ -85,6 +85,7 @@ export function registerWorkflowRoutes(scoped: FastifyInstance, { pool, access, 
         const auth = access(request)
         const input = parse(createProjectBody, request.body)
         return respond(reply, await operation(pool, auth, key(request), ['create-intent', input], async db => {
+          await checkProjectName(db, auth.accountId, input.projectName)
           const creationId = randomUUID()
           await db.query('INSERT INTO cabinet_project_creations(id,owner_id,project_name,template) VALUES ($1,$2,$3,$4)',
             [creationId, auth.accountId, input.projectName, JSON.stringify(input.template)])

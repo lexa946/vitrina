@@ -64,7 +64,6 @@
 .gradient-stop:last-child { flex-direction: row-reverse; }
 .gradient-stop label { position: relative; width: 46px; height: 26px; border: 1px solid #0002; border-radius: 6px; margin: 0; }
 .gradient-stop label:focus-within { outline: 2px solid #477349; outline-offset: 2px; }
-.switch-assignment-summary { display: grid; gap: 5px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .replace-source-dialog p { margin-block: 10px; }
 .missing-assignments { margin-top: 12px; padding: 10px; border: 1px solid #efbcb0; border-radius: 9px; background: #fff6f1; }
 .missing-assignments ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
@@ -80,7 +79,7 @@
   .editor { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
   .editor .workspace, .editor .editor-stage { min-height: 0; }
   .editor .editor-strip { max-height: 100%; overscroll-behavior: contain; }
-  .editor .settings-panel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+  .editor .settings-panel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 }
 @media (max-width: 760px) {
   body:has(.work-topbar, .preview-topbar) { min-width: 0; }
@@ -180,16 +179,18 @@
 .source-row { position: relative; }
 @media (min-width: 761px) {
   .editor .sources-panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-  .editor .source-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; scrollbar-color: #a4b7a3 transparent; }
+  .editor :is(.source-list, .source-assignments) { flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; scrollbar-width: none; }
   .editor { grid-template-columns: minmax(270px, 21.3vw) minmax(0, 1fr) minmax(270px, 21.3vw); }
 }
 .source-row { display: flex; padding: 4px; min-width: 0; border: 1px solid var(--line); border-radius: 9px; background: white; }
 .source-row:hover { background: #edf3e6; border-color: #839b78; }
-.source-row:hover .source-row-select, .source-row:hover .source-row-edit { background: transparent; }
+.source-row:hover .source-row-select, .source-row:hover :is(.source-row-edit, .source-row-remove) { background: transparent; }
 .source-row-select { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: 7px; flex: 1; min-width: 0; border: 0; background: transparent; text-align: left; padding: 3px; }
 .source-row-label { display: grid; gap: 3px; }
 .source-row-label .file-name { font-weight: 700; }
-.source-row-edit { flex: none; width: 34px; min-height: 34px; padding: 0; }
+.source-row-remove:hover:not(:disabled) { color: #a4352a; background: #fee9e6; border-color: #da9991; }
+.source-row :is(.source-row-edit, .source-row-remove) svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.source-row-edit, .source-row-remove { display: grid; place-items: center; flex: none; width: 34px; min-height: 34px; padding: 0; }
 .source-row :is(button,select):focus-visible, .source-assignments select:focus-visible { outline: 2px solid #477349; outline-offset: 2px; }
 .source-panel-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-bottom: 14px; padding: 4px; border-radius: 10px; background: #e9efe5; }
 .source-panel-tabs button { min-width: 0; border: 0; background: transparent; padding: 9px 5px; }

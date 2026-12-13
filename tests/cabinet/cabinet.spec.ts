@@ -39,6 +39,88 @@ async function createProject(page: Page, name = 'Проект без назва�
   await form.getByRole('button', { name: 'Создать проект' }).click()
 }
 
+test('Повторное создание проекта с тем же названием запрещено', async ({ page }) => {
+  await page.goto('/')
+  await signIn(page)
+  await createProject(page, 'Весна')
+  await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
+  await page.getByRole('button', { name: 'Мои проекты', exact: true }).click()
+  const response = page.waitForResponse(r => r.url().endsWith('/api/v1/projects') && r.request().method() === 'POST')
+  await createProject(page, 'Весна')
+  expect((await response).status()).toBe(409)
+  await expect(page.getByText('Проект с таким названием уже есть. Выберите другое название.')).toBeVisible()
+  await page.getByLabel('Название проекта').fill('Лето')
+  await page.getByRole('button', { name: 'Создать проект' }).click()
+  await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
+})
+
+test('Занятое название при переименовании и дублировании можно исправить', async ({ page }) => {
+  await page.goto('/')
+  await signIn(page)
+  for (const name of ['Весна', 'Лето']) {
+    await createProject(page, name)
+    await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
+    await page.getByRole('button', { name: 'Мои проекты', exact: true }).click()
+  }
+
+  async function checkDialog(action: string, freeName: string) {
+    const dialog = page.getByRole('dialog')
+    const input = dialog.getByLabel('Название проекта')
+    const submit = dialog.getByRole('button', { name: action, exact: true })
+    await input.fill('  ВЕСНА  ')
+    await submit.click()
+    await expect(dialog.getByRole('alert')).toContainText('Проект с таким названием уже есть')
+    await expect(input).toBeEditable()
+    await input.fill(freeName)
+    await submit.click()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: freeName, exact: true })).toBeVisible()
+  }
+
+  await page.getByLabel('Действия проекта Лето').click()
+  await page.getByRole('button', { name: 'Переименовать', exact: true }).click()
+  await checkDialog('Сохранить', 'Осень')
+  await page.getByLabel('Действия проекта Осень').click()
+  await page.getByRole('button', { name: 'Дублировать', exact: true }).click()
+  await checkDialog('Создать копию', 'Зима')
+  await page.getByRole('button', { name: 'Осень', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
+  await page.getByLabel('Исходные скриншоты').setInputFiles(fixtures)
+  await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
+  await page.getByRole('button', { name: 'Переименовать проект' }).click()
+  await checkDialog('Сохранить', 'Сентябрь')
+  await page.getByRole('button', { name: 'СкринПак, главная' }).click()
+  await page.reload()
+  await expect(page.locator('.cabinet-card h2 button')).toHaveCount(3)
+  for (const name of ['Весна', 'Зима', 'Сентябрь']) {
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
+  }
+})
+
+test('Загрузка скриншотов помещается на Full HD без прокрутки', async ({ page }) => {
+  await page.goto('/')
+  await signIn(page)
+  await createProject(page)
+  await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
+  for (const count of [0, 5, 10]) {
+    if (count) {
+      await page.getByLabel('Исходные скриншоты').setInputFiles(Array.from({ length: 5 }, (_, i) => fixtures[i % 3]))
+      await expect(page.locator('.upload-card')).toHaveCount(count)
+    }
+    await page.setViewportSize({ width: 2560, height: 1440 })
+    await expect(page.locator('.drop-zone')).toHaveCSS('min-height', count ? '0px' : '384px')
+    for (const [width, height] of [[1920, 1080], [1920, 930], [1536, 740], [1536, 720]]) {
+      await page.setViewportSize({ width, height })
+      const size = await page.evaluate(() => {
+        const root = document.documentElement
+        return [root.scrollWidth, root.scrollHeight]
+      })
+      expect(size, `${count} файлов при ${width} × ${height}`).toEqual([width, height])
+      await expect(page.getByRole('button', { name: 'Продолжить', exact: true })).toBeInViewport({ ratio: 1 })
+    }
+  }
+})
+
 async function zip(page: Page) {
   await page.getByRole('button', { name: 'Предпросмотр', exact: true }).click()
   await page.getByRole('button', { name: 'Экспорт', exact: true }).click()
@@ -546,7 +628,7 @@ test('кабинет восстанавливает раскладку V3, ли�
   await page.getByRole('button', { name: 'Сменить шаблон' }).click()
   const comparison = page.getByRole('dialog', { name: 'Сменить шаблон' })
   await comparison.getByLabel('Выбранный шаблон').selectOption('panorama')
-  await expect(comparison.getByText('Доступны вне серии', { exact: true })).toBeVisible()
+  await expect(comparison.getByText('Доступны вне серии', { exact: true })).toHaveCount(0)
   await comparison.getByRole('button', { name: 'Применить шаблон' }).click()
   await page.getByRole('button', { name: 'Отменить действие' }).click()
   await expect(page.getByLabel('Кадров в серии')).toHaveText(String(fixtures.length + 1))

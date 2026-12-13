@@ -70,10 +70,9 @@ test('лента телефона листается мышью, касание�
   await page.mouse.move(x, y)
   await page.mouse.down()
   await page.mouse.move(x - 70, y, { steps: 6 })
-  expect(await rail.evaluate(node => node.scrollLeft)).toBeGreaterThan(30)
   await page.mouse.up()
-  await expect(thumbnail('02')).toHaveAttribute('aria-current', 'true')
-  await aligned(1)
+  await page.waitForTimeout(400)
+  expect(await rail.evaluate(node => node.scrollLeft)).toBeCloseTo(70, 0)
 
   await page.mouse.move(x, y)
   await page.mouse.down()

@@ -94,7 +94,7 @@ test('единая панель шаблонов показывает возмо
     if (id === 'red-ribbon') {
       await cards.nth(2).click()
       await page.getByRole('tab', { name: 'Назначения' }).click()
-      await expect(page.locator('.sources-panel').getByText('Для этого кадра исходник не требуется.')).toBeVisible()
+      await expect(page.locator('.sources-panel').getByText('Для этого кадра исходник не требуется.')).toHaveCount(0)
       await expect(panel.getByRole('button', { name: 'Подогнать скриншот' })).toHaveCount(0)
       await page.getByRole('tab', { name: 'Исходники' }).click()
     }

@@ -12,19 +12,26 @@ import { frameCountLabel } from './projects'
 export { Projects } from './projects'
 
 export function RenameProject({ initialName, close, submit }: {
-  initialName: string; close: () => void; submit: (name: string) => void
+  initialName: string; close: () => void; submit: (name: string) => Promise<void>
 }) {
   const [name, setName] = useState(initialName)
-  return <Modal title="Переименовать проект" close={close}>
-    <form className="cabinet-form" onSubmit={event => {
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
+  return <Modal title="Переименовать проект" close={busy ? () => {} : close}>
+    <form className="cabinet-form" onSubmit={async event => {
       event.preventDefault()
-      if (name.trim()) submit(name.trim())
+      if (busy || !name.trim()) return
+      setBusy(true)
+      try { await submit(name.trim()); close() }
+      catch (error) { setProblem(errorText(error)) }
+      finally { setBusy(false) }
     }}>
-      <label>Название проекта<input autoFocus required maxLength={120} value={name}
-        onChange={event => setName(event.target.value)} /></label>
+      <label>Название проекта<input autoFocus required maxLength={120} value={name} readOnly={busy}
+        onChange={event => { setName(event.target.value); setProblem('') }} /></label>
+      {problem && <p className="alert" role="alert">{problem}</p>}
       <div className="actions cabinet-form-actions">
-        <button type="button" onClick={close}>Отмена</button>
-        <button className="primary" type="submit" disabled={!name.trim()}>Сохранить</button>
+        <button type="button" disabled={busy} onClick={close}>Отмена</button>
+        <button className="primary" type="submit" disabled={busy || !name.trim()}>Сохранить</button>
       </div>
     </form>
   </Modal>
@@ -121,7 +128,7 @@ export function Logout({ dirty, run, close }: {
     setError('')
     try { await run(save) } catch (reason) { setError(errorText(reason)); setBusy(false) }
   }
-  return <Modal title="Выйти из аккаунта?" close={busy ? () => {} : close}>
+  return <Modal hideClose title="Выйти из аккаунта?" close={busy ? () => {} : close}>
     <div className="cabinet-form">
       {dirty && <p>В этой вкладке есть несохранённые изменения.</p>}
       {error && <p className="alert" role="alert">{error}</p>}

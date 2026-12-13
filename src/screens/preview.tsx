@@ -35,21 +35,16 @@ export function Preview({ project, sources, prototype, onEdit, onExport, onAssig
 }) {
   const [position, setPosition] = useState(0)
   const rail = useRef<HTMLDivElement>(null)
-  const drag = useRef<{ id: number; x: number; left: number; slide: number } | null>(null)
+  const drag = useRef<{ id: number; x: number; left: number } | null>(null)
   const name = project.series.appName || 'Без названия'
   const { targets, missing, ready } = outputPlan(project, sources)
   const v3 = isSeriesComposition(project.template.id)
-  function finishDrag(event: PointerEvent<HTMLDivElement>, cancelled = false) {
+  function finishDrag(event: PointerEvent<HTMLDivElement>) {
     const start = drag.current
     if (start?.id !== event.pointerId) return
     const node = event.currentTarget
     drag.current = null
-    const distance = start.x - event.clientX
-    const nearest = nearestSlide(node)
-    const next = !cancelled && Math.abs(distance) >= 38 && nearest === start.slide
-      ? start.slide + Math.sign(distance) : nearest
     delete node.dataset.dragging
-    scrollToSlide(node, next)
   }
   return <main className="preview shell">
     <div>
@@ -107,7 +102,7 @@ export function Preview({ project, sources, prototype, onEdit, onExport, onAssig
               if (event.pointerType !== 'mouse' || event.button !== 0 ||
                 (event.target instanceof Element && event.target.closest('button'))) return
               const node = event.currentTarget
-              drag.current = { id: event.pointerId, x: event.clientX, left: node.scrollLeft, slide: nearestSlide(node) }
+              drag.current = { id: event.pointerId, x: event.clientX, left: node.scrollLeft }
               node.dataset.dragging = ''
               node.setPointerCapture(event.pointerId)
               event.preventDefault()
@@ -117,8 +112,8 @@ export function Preview({ project, sources, prototype, onEdit, onExport, onAssig
               if (start?.id === event.pointerId) event.currentTarget.scrollLeft = start.left + start.x - event.clientX
             }}
             onPointerUp={finishDrag}
-            onPointerCancel={event => finishDrag(event, true)}
-            onLostPointerCapture={event => finishDrag(event, true)}>
+            onPointerCancel={finishDrag}
+            onLostPointerCapture={finishDrag}>
             {targets.map(target => <div className="phone-slide" key={target.frame.id}>
               <FramePicture target={target} />
             </div>)}

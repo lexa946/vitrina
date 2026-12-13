@@ -481,7 +481,7 @@ function App() {
       }} />
     {loginDialog}
     {auth && renaming && cloudEditor && <RenameProject initialName={projectLabel} close={() => setRenaming(false)}
-      submit={name => { cloud.rename(name); setRenaming(false) }} />}
+      submit={cloud.rename} />}
     {logout && auth && <Logout dirty={cloud.dirty()} run={signOut} close={() => setLogout(false)} />}
     {transfer && auth && view === 'projects' && <Transfer auth={auth} close={() => setTransfer(false)} open={openProject} onAuthError={onAuthError} />}
   </div>

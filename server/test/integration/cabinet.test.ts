@@ -177,6 +177,12 @@ test('real PostgreSQL and S3 keep one full revision across lost response, race, 
     method: 'POST', expected: 201, key: randomUUID(),
     body: { projectName: 'Проба сохранения', template: { id: 'clean', version: 1 } },
   })
+  for (const path of ['/projects', '/project-creations']) {
+    await json(path, second, {
+      method: 'POST', expected: 409, key: randomUUID(),
+      body: { projectName: '  ПРОБА сохранения ', template: { id: 'frameless', version: 1 } },
+    })
+  }
   const project = start.projectId as string
   const endpoint = `/projects/${project}`
   assert.equal(start.revision, 1)

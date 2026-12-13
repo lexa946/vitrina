@@ -104,8 +104,8 @@ test('UI-аудит: Моя палитра переживает смену ша�
   await expect(custom).toHaveAttribute('aria-pressed', 'false')
   await page.getByRole('button', { name: 'Отменить действие' }).click()
   const dialog = await switchTo(page, 'geometry')
-  await expect(dialog.getByText(/позиций заполнено/)).toHaveCount(2)
-  await expect(dialog.getByText('Доступны вне серии', { exact: true }).last()).toBeVisible()
+  await expect(dialog.getByText(/позиций заполнено/)).toHaveCount(0)
+  await expect(dialog.getByText('Доступны вне серии', { exact: true }).last()).toHaveCount(0)
   await shot(page, '06-template-switch')
   await dialog.getByRole('button', { name: 'Применить шаблон' }).click()
   const back = await switchTo(page, 'red-ribbon')
@@ -130,7 +130,7 @@ test('UI-аудит: панели шаблонов, назначения и дл
     await page.getByRole('tab', { name: 'Назначения' }).click()
     if (id === 'red-ribbon') {
       await page.getByRole('listbox', { name: 'Кадры серии' }).getByRole('option').nth(2).click()
-      await expect(page.locator('.sources-panel').getByText('Для этого кадра исходник не требуется.')).toBeVisible()
+      await expect(page.locator('.sources-panel').getByText('Для этого кадра исходник не требуется.')).toHaveCount(0)
     }
     if (id === 'panorama') {
       await page.getByRole('listbox', { name: 'Кадры серии' }).getByRole('option').nth(2).click()

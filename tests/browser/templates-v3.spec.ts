@@ -18,19 +18,47 @@ async function openTrial(page: Page, id: string, files = fixtures) {
   await page.locator(`.template-card:has(.template-art.${id})`).getByRole('button', { name: 'Открыть в редакторе' }).click()
 }
 
-test('Смена шаблона не дублирует превью текущей серии', async ({ page }) => {
+test('Колесо прокручивает карточки на холсте без изменения масштаба', async ({ page }) => {
+  await openTrial(page, 'red-ribbon')
+  const strip = page.locator('.editor-strip')
+  const scale = page.locator('.stage-footer code')
+  await page.getByRole('button', { name: 'Увеличить масштаб' }).click()
+  const zoom = await scale.innerText()
+  const offset = () => strip.evaluate(node => node.scrollLeft)
+  await strip.hover()
+  const start = await offset()
+  await page.mouse.wheel(0, 120)
+  await expect.poll(offset).toBeGreaterThan(start)
+  await expect(scale).toHaveText(zoom)
+  await page.mouse.wheel(0, -120)
+  await expect.poll(offset).toBe(start)
+  await expect(scale).toHaveText(zoom)
+})
+
+test('Удаление исходника из редактора и отмена', async ({ page }) => {
+  await openTrial(page, 'red-ribbon')
+  const rows = page.locator('.source-row')
+  const remove = page.getByRole('button', { name: 'Удалить исходник 02-calendar.png' })
+  await remove.click()
+  await expect(rows).toHaveCount(4)
+  await expect(remove).toHaveCount(0)
+  await page.getByRole('button', { name: 'Отменить действие' }).click()
+  await expect(rows).toHaveCount(5)
+  await expect(remove).toBeVisible()
+})
+
+test('Смена шаблона сразу показывает следующий шаблон', async ({ page }) => {
   await openTrial(page, 'red-ribbon')
   const dialog = page.getByRole('dialog', { name: 'Сменить шаблон' })
   const previews = dialog.locator('.comparison-strip canvas')
   for (const id of ['neon-events', 'geometry']) {
     await page.getByRole('button', { name: 'Сменить шаблон' }).click()
-    await expect(previews).toHaveCount(4)
+    await expect(previews).toHaveCount(8)
     const select = dialog.getByLabel('Выбранный шаблон')
     await select.selectOption(id)
     await expect(previews).toHaveCount(8)
     await expect(dialog.locator('canvas[width="180"]')).toHaveCount(8)
-    await select.selectOption('red-ribbon')
-    await expect(previews).toHaveCount(4)
+    await expect(select.locator('option[value="red-ribbon"]')).toBeDisabled()
     await select.selectOption('panorama')
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)

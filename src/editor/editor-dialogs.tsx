@@ -5,9 +5,9 @@ import { defaultPlacement, fullRect, validFitRect } from '../project-geometry'
 import { FramePicture, SourcePicture } from '../rendering/pictures'
 import { outputFrames } from '../templates/output-frames'
 import { renderWarningMessage } from '../rendering/render-warning'
-import { isSeriesComposition, templateKey } from '../templates/template-registry'
+import { templateKey } from '../templates/template-registry'
 import { compose, contain, selectableTemplates, templateFor, two } from '../templates/templates'
-import { sourceSlots, type Phone } from '../templates/series-layout'
+import { type Phone } from '../templates/series-layout'
 import { work } from '../rendering/worker-client'
 import * as session from './editor-session'
 
@@ -26,7 +26,10 @@ export function EditorDialog({ title, className, close, children }: {
 export function TemplateSwitch({ project, sources, close, confirm }: {
   project: Project; sources: ReadonlyMap<string, Source>; close: () => void; confirm: (id: TemplateId) => void
 }) {
-  const [selected, setSelected] = useState(project.template.id)
+  const [selected, setSelected] = useState<TemplateId>(() => {
+    const current = selectableTemplates.findIndex(template => template.id === project.template.id)
+    return selectableTemplates[(current + 1) % selectableTemplates.length].id as TemplateId
+  })
   const [warnings, setWarnings] = useState<Record<string, string[]>>({})
   const candidate = useMemo(() => apply(project, { type: 'template', id: selected, base: project }), [project, selected])
   return <EditorDialog title="Сменить шаблон" className="switch-dialog" close={close}>
@@ -37,41 +40,26 @@ export function TemplateSwitch({ project, sources, close, confirm }: {
           {side ? <select aria-label="Выбранный шаблон" value={selected} onChange={event => {
             setWarnings({})
             setSelected(event.target.value as TemplateId)
-          }}>{selectableTemplates.map(template => <option key={template.id} value={template.id}>{template.name}</option>)}</select>
+          }}>{selectableTemplates.map(template => <option disabled={template.id === project.template.id} key={template.id} value={template.id}>{template.name}</option>)}</select>
             : <span>{templateFor(item.template.id).name}</span>}</div>
-        {side === 1 && selected === project.template.id
-          ? <p className="caption">Выберите другой шаблон для сравнения.</p>
-          : <div className="comparison-strip" key={item.template.id}>{outputFrames(item, sources).map(target =>
+        <div className="comparison-strip" key={item.template.id}>{outputFrames(item, sources).map(target =>
           <figure key={target.frame.id}>
             <FramePicture target={target} width={180}
               onRendered={side ? (warnings, rendered) => setWarnings(previous => ({ ...previous,
                 [rendered.frame.id]: warnings.map(renderWarningMessage),
               })) : undefined} />
             <figcaption>{two(target.index + 1)}</figcaption>
-          </figure>)}</div>}
-        {isSeriesComposition(item.template.id) && <AssignmentSummary project={item} id={item.template.id} sources={sources} />}
+          </figure>)}</div>
       </section>)}
     </div>
     {outputFrames(candidate, sources).flatMap(({ frame, index }) => (warnings[frame.id] ?? []).map(message =>
       <p className="caption" key={frame.id + message}>Кадр {two(index + 1)} · {message}</p>))}
     <div className="editor-dialog-actions">
       <p className="caption">При возврате к шаблону «{templateFor(project.template.id).name}» его настройки восстановятся.</p>
-      <div className="actions"><button onClick={close}>Отмена</button>
+      <div className="actions">
         <button className="primary" disabled={selected === project.template.id} onClick={() => confirm(selected)}>Применить шаблон</button></div>
     </div>
   </EditorDialog>
-}
-
-function AssignmentSummary({ project, id, sources }: {
-  project: Project; id: Parameters<typeof sourceSlots>[1]; sources: ReadonlyMap<string, Source>
-}) {
-  const slots = sourceSlots(project, id)
-  const assigned = slots.filter(slot => slot.frame && sources.has(slot.frame.sourceId))
-  const outside = project.frames.filter(frame => !assigned.some(slot => slot.frame?.id === frame.id))
-  return <div className="switch-assignment-summary">
-    <p>{assigned.length} из {slots.length} позиций заполнено</p>
-    {outside.length > 0 && <p><strong>Доступны вне серии</strong> · {outside.map(frame => sources.get(frame.sourceId)?.name).join(', ')}</p>}
-  </div>
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
