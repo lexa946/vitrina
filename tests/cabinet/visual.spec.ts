@@ -318,6 +318,11 @@ test('перенос, загрузка и три состояния сохран
   await page.getByRole('option').nth(1).click()
   await expectRendered(page.locator('.editor-strip canvas'), 5)
   await screenshot(page, '12-editor-from-projects')
+  const editorViewport = page.viewportSize()!
+  await page.setViewportSize({ width: 1920, height: 940 })
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0)
+  await expect(page.locator('.stage-footer')).toBeInViewport({ ratio: 1 })
+  await page.setViewportSize(editorViewport)
 
   let release!: () => void
   const blocked = new Promise<void>(resolve => { release = resolve })
