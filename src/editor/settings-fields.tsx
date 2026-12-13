@@ -27,7 +27,7 @@ export function SettingsSection({ title, note, children, requestSlot }: {
 }
 
 export function AppNameInput({ value, disabled, readOnly }: { value: string; disabled: boolean; readOnly?: boolean }) {
-  return <label>Имя приложения<input value={value} maxLength={maxAppNameLength} disabled={disabled} readOnly={readOnly}
+  return <label className="series-row">Имя приложения<input value={value} maxLength={maxAppNameLength} disabled={disabled} readOnly={readOnly}
     onBlur={() => { if (!readOnly) void session.save() }}
     onChange={event => void session.command({ type: 'appName', value: event.currentTarget.value }, 'appName')} /></label>
 }

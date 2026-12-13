@@ -1,3 +1,4 @@
+import { setSeriesCount } from '../series-count'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
@@ -41,7 +42,7 @@ for (const id of templates) test(`V3 ${id}: каталог, палитры и а
   await page.getByLabel('Заголовок кадра').fill('День под\nконтролем')
   await expect(page.getByLabel('Заголовок кадра')).toHaveValue('День под\nконтролем')
   for (const count of [4, 3, 5, 7, 10]) {
-    await page.getByLabel('Кадров в серии').selectOption(String(count))
+    await setSeriesCount(page, count)
     await palette.getByRole('button', { name: count === 4 ? 'Альтернативная' : 'Основная' }).click()
     await page.getByRole('button', { name: 'Предпросмотр', exact: true }).click()
     const rail = page.getByLabel('Лента скриншотов')
@@ -85,7 +86,7 @@ test('Геометрия восстанавливает настройки по�
   const heading = page.getByLabel('Заголовок кадра')
   const palette = page.getByLabel('Цветовая палитра')
   const sharedSlot = page.getByRole('combobox', { name: 'Кадры 02–03', exact: true })
-  await count.selectOption('5')
+  await setSeriesCount(page, 5)
   await heading.fill('Геометрия\nна каждый день')
   await palette.getByRole('button', { name: 'Альтернативная' }).click()
   const cards = page.getByRole('listbox', { name: 'Кадры серии' }).getByRole('option')
@@ -99,7 +100,7 @@ test('Геометрия восстанавливает настройки по�
     await dialog.getByRole('button', { name: 'Применить шаблон' }).click()
   }
   const expectGeometry = async () => {
-    await expect(count).toHaveValue('5')
+    await expect(count).toHaveText('5')
     await expect(heading).toHaveValue('Геометрия\nна каждый день')
     await expect(palette.getByRole('button', { name: 'Альтернативная' })).toHaveAttribute('aria-pressed', 'true')
     await cards.nth(1).click()
@@ -111,7 +112,7 @@ test('Геометрия восстанавливает настройки по�
   }
   await cards.first().click()
   await switchTo('panorama')
-  await expect(count).toHaveValue('4')
+  await expect(count).toHaveText('4')
   await heading.fill('Панорама')
   await switchTo('geometry')
   await expectGeometry()
@@ -262,11 +263,34 @@ test('V3 сохраняет назначения примерки и лишни�
   await expect(page.getByText('Черновик сохранён')).toBeVisible()
   await page.reload()
   await page.getByRole('button', { name: 'Продолжить черновик' }).click()
-  await expect(page.getByLabel('Кадров в серии')).toHaveValue('5')
+  await expect(page.getByLabel('Кадров в серии')).toHaveText('5')
   await expect(page.getByLabel('Цветовая палитра').getByRole('button', { name: 'Альтернативная' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('listbox', { name: 'Кадры серии' }).getByRole('option').nth(2).click()
   await page.getByRole('tab', { name: 'Назначения' }).click()
   await expect(slot.locator('option:checked')).toHaveText('05-progress.png')
   await page.getByRole('tab', { name: 'Исходники' }).click()
   await expect(page.locator('.source-row')).toHaveCount(5)
+})
+
+test('Панель серии содержит смену шаблона и ограничивает счётчик кадров', async ({ page }) => {
+  await openTrial(page, 'geometry')
+  const series = page.locator('.settings-panel details').filter({ hasText: 'Вся серия' })
+  await expect(series.getByRole('button', { name: 'Сменить шаблон' })).toBeVisible()
+  await expect(page.locator('.editor-toolbar')).not.toContainText('Сменить шаблон')
+  const count = series.getByLabel('Кадров в серии')
+  const minus = series.getByRole('button', { name: 'Уменьшить количество кадров' })
+  const plus = series.getByRole('button', { name: 'Увеличить количество кадров' })
+  await expect(series.getByRole('combobox', { name: 'Кадров в серии' })).toHaveCount(0)
+  const thumbnail = series.locator('.series-template img')
+  await expect.poll(() => thumbnail.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  const url = await thumbnail.getAttribute('src')
+  await setSeriesCount(page, 4)
+  await minus.click()
+  await expect(count).toHaveText('3')
+  await expect(minus).toBeDisabled()
+  await setSeriesCount(page, 9)
+  await plus.click()
+  await expect(count).toHaveText('10')
+  await expect(plus).toBeDisabled()
+  await expect(thumbnail).toHaveAttribute('src', url!)
 })

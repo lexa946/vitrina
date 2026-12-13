@@ -12,8 +12,8 @@ import type { RenderWarning } from '../rendering/render-warning'
 
 const frameLabels = { appLabel: 'Название приложения', index: 'Номер кадра', sideText: 'Подпись', line: 'Линия подписи' }
 
-export function FrameSeriesSettings({ project, target, importing, prototype, choose, move, warnings, onTexts }: FrameControls & {
-  project: Project; target?: RenderTarget; importing: boolean; prototype: boolean; warnings: RenderWarning[]; onTexts: () => void
+export function FrameSeriesSettings({ project, target, importing, prototype, choose, move, warnings, templateAction, onTexts }: FrameControls & {
+  project: Project; target?: RenderTarget; importing: boolean; prototype: boolean; warnings: RenderWarning[]; templateAction: React.ReactNode; onTexts: () => void
 }) {
   const [dialog, setDialog] = useState<'crop'>()
   const { frame, index, source } = target ?? {}
@@ -42,6 +42,7 @@ export function FrameSeriesSettings({ project, target, importing, prototype, cho
       </div>}
     </SettingsSection>}
     <SettingsSection title="Вся серия">
+      {templateAction}
       <AppNameInput value={appName} disabled={importing} readOnly={prototype} />
       <button type="button" className="series-texts-settings" disabled={importing || !count} onClick={onTexts}>Тексты серии</button>
       <SeriesPalette project={project} disabled={prototype || importing} labels={frameLabels} />

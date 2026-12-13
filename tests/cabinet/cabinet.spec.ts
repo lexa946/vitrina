@@ -1,3 +1,4 @@
+import { setSeriesCount } from '../series-count'
 import { randomUUID } from 'node:crypto'
 import { crc32 } from 'node:zlib'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -61,7 +62,7 @@ test('Геометрия с двумя исходниками отмечаетс
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await page.getByLabel('Исходные скриншоты').setInputFiles(fixtures.slice(0, 2))
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
-  await page.getByLabel('Кадров в серии').selectOption('3')
+  await setSeriesCount(page, 3)
   await expect(page.getByText('Все изменения сохранены')).toBeVisible({ timeout: 20_000 })
   await zip(page)
   await page.getByRole('button', { name: 'Мои проекты' }).click()
@@ -550,7 +551,7 @@ test('кабинет восстанавливает раскладку V3, ли�
   await page.getByRole('button', { name: 'Отменить действие' }).click()
   await expect(page.getByLabel('Кадров в серии')).toHaveCount(0)
   await page.getByRole('button', { name: 'Повторить действие' }).click()
-  await page.getByLabel('Кадров в серии').selectOption('5')
+  await setSeriesCount(page, 5)
   const slot = page.getByRole('combobox', { name: 'Кадры 03–04', exact: true })
   await page.getByRole('listbox', { name: 'Кадры серии' }).getByRole('option').nth(2).click()
   await page.getByRole('tab', { name: 'Назначения' }).click()
@@ -573,7 +574,7 @@ test('кабинет восстанавливает раскладку V3, ли�
   await page.getByRole('button', { name: 'Сменить шаблон' }).click()
   await comparison.getByLabel('Выбранный шаблон').selectOption('panorama')
   await comparison.getByRole('button', { name: 'Применить шаблон' }).click()
-  await expect(page.getByLabel('Кадров в серии')).toHaveValue('5')
+  await expect(page.getByLabel('Кадров в серии')).toHaveText('5')
   await page.getByRole('listbox', { name: 'Кадры серии' }).getByRole('option').nth(2).click()
   await page.getByRole('tab', { name: 'Назначения' }).click()
   await expect(slot).toHaveValue(assigned)

@@ -8,6 +8,17 @@ import { canExport, outputFrames } from '../src/templates/output-frames'
 import { frameRenderKey } from '../src/rendering/frame-render-key'
 
 describe('композиции серии', () => {
+  it.each([2, 11, 4.5, NaN, Infinity])('игнорирует недопустимое количество кадров %s', count => {
+    const project = apply(newProject('geometry'), { type: 'v3', value: { count: 5 } })
+    expect(apply(project, { type: 'v3', value: { count } })).toBe(project)
+    expect(project.series.v3?.count).toBe(5)
+  })
+
+  it.each([3, 10])('принимает граничное количество кадров %i', count => {
+    const project = apply(newProject('geometry'), { type: 'v3', value: { count } })
+    expect(project.series.v3?.count).toBe(count)
+  })
+
   it.each(seriesTemplateIds)('%s: цвета декора независимы от фона и друг от друга', id => {
     const original = paletteFor(id)
     const roles = Object.keys(decorLabels[id])

@@ -1,6 +1,6 @@
 import { validCrop } from './editor/crop'
 import { sameProjectValue } from './project-equality'
-import { maxFrames } from './project-invariants'
+import { maxFrames, validCount } from './project-invariants'
 import { defaultPlacement, fullRect, validFitRect, validPlacement } from './project-geometry'
 import { withoutSlotReference } from './series-composition'
 import { supportsSchemaV1, isSeriesComposition, templateKey, type TemplateId } from './templates/template-registry'
@@ -50,6 +50,7 @@ export function apply(project: Project, command: Command): Project {
     return { ...project, series, schemaVersion: 2, template: { id: command.id, version: 1 } }
   }
   if (command.type === 'v3') {
+    if (!validCount(command.value.count)) return project
     if (!isSeriesComposition(project.template.id) || sameProjectValue(project.series.v3, command.value)) return project
     return { ...project, series: { ...project.series, v3: command.value } }
   }

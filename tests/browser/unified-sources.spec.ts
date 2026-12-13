@@ -1,3 +1,4 @@
+import { setSeriesCount } from '../series-count'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 
@@ -42,7 +43,7 @@ test('предупреждение о пустом назначении ведё
   await page.getByLabel('Скриншоты для примерки').setInputFiles(pictures)
   await page.locator('.template-card:has(.template-art.panorama)')
     .getByRole('button', { name: 'Открыть в редакторе' }).click()
-  await page.getByLabel('Кадров в серии').selectOption('5')
+  await setSeriesCount(page, 5)
   await page.getByRole('tab', { name: 'Назначения' }).click()
   const assignments = page.locator('.sources-panel .source-assignments select')
   await expect(assignments).toHaveCount(4)

@@ -18,7 +18,7 @@ import { hasSourceAssignments } from '../templates/template-registry'
 import { assignSlot, slotNumbers } from '../templates/series-layout'
 import { FileName, CompositionSettingsPanel } from '../editor/composition-settings'
 import { FramePicture, SourcePicture } from '../rendering/pictures'
-import { editorV2Write, templateFor, two } from '../templates/templates'
+import { editorV2Write, seriesCatalogUrl, templateFor, two } from '../templates/templates'
 import { useSorting, type FrameControls } from '../editor/frame-controls'
 
 export function Editor({ project, sources, frame, selected, select, importing, prototype, choose, move, undo, redo, projectName, onRename, onUpload, onTexts, mobile, status, requestSlot, children }: FrameControls & {
@@ -76,6 +76,11 @@ export function Editor({ project, sources, frame, selected, select, importing, p
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [prototype, comparison])
+  const templateAction = editorV2Write && <button className="series-template" type="button" disabled={importing}
+    onClick={() => setComparison(project)}>
+    <img src={seriesCatalogUrl(id)} alt="" width={58} height={42} />
+    Сменить шаблон
+  </button>
   return <main className={`editor ${onUpload ? 'cabinet-editor' : ''}`}>
     <aside className="sources-panel" hidden={mobile && tab === 'settings'}>
       <div className="source-panel-tabs" role="tablist" aria-label="Исходники и назначения">
@@ -121,7 +126,6 @@ export function Editor({ project, sources, frame, selected, select, importing, p
         {!prototype && <div className="actions">
           <button className="icon-btn" aria-label="Отменить действие" disabled={importing || !undo} onClick={() => void session.stepHistory('past')}>↶</button>
           <button className="icon-btn" aria-label="Повторить действие" disabled={importing || !redo} onClick={() => void session.stepHistory('future')}>↷</button>
-          {editorV2Write && <button className={mobile ? undefined : 'editor-toolbar-action'} disabled={importing} onClick={() => setComparison(project)}>Сменить шаблон</button>}
         </div>}
       </div>
       {mobile && <>
@@ -174,10 +178,10 @@ export function Editor({ project, sources, frame, selected, select, importing, p
     <aside className="settings-panel" hidden={mobile && tab === 'frames'}>
       <h2>Настройки</h2>
       <div className="v3-settings">
-        {v3 && activeOutput ? <CompositionSettingsPanel key={v3} id={v3} target={activeOutput} importing={importing} onTexts={onTexts}
+        {v3 && activeOutput ? <CompositionSettingsPanel key={v3} id={v3} target={activeOutput} importing={importing} templateAction={templateAction} onTexts={onTexts}
           warnings={frameWarnings} /> :
           <FrameSeriesSettings key={id} project={project} target={activeOutput} importing={importing}
-            prototype={prototype} choose={choose} move={move} warnings={frameWarnings} onTexts={onTexts} />}
+            prototype={prototype} choose={choose} move={move} warnings={frameWarnings} templateAction={templateAction} onTexts={onTexts} />}
       </div>
       {frameWarnings.filter(warning => !activeOutput || !frameTextFields(activeOutput).some(field => overflowFor([warning], field)))
         .map(warning => <p role="status" className="alert" key={renderWarningMessage(warning)}>{renderWarningMessage(warning)}</p>)}

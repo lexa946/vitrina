@@ -3,7 +3,7 @@ import type { RenderWarning } from '../rendering/render-warning'
 import { frameTextFields, FrameTextInput, noFrameText, overflowFor } from './frame-text-fields'
 import { AppNameInput, SeriesPalette, SettingsSection } from './settings-fields'
 import * as session from './editor-session'
-import type { SeriesCompositionSettings } from '../model'
+import { minFrames, maxFrames, type SeriesCompositionSettings } from '../model'
 import type { SeriesTemplateId } from '../templates/template-registry'
 import { two } from '../templates/templates'
 import { decorLabels, resolveSeries, textColorRole } from '../templates/series-layout'
@@ -15,9 +15,9 @@ export function FileName({ name, nativeTitle = true }: { name: string; nativeTit
   return <span className="file-name" title={nativeTitle ? name : undefined}><span>{name.slice(0, split)}</span><span>{name.slice(split)}</span></span>
 }
 
-export function CompositionSettingsPanel({ id, target, importing, warnings, onTexts }: {
+export function CompositionSettingsPanel({ id, target, importing, warnings, templateAction, onTexts }: {
   id: SeriesTemplateId; target: RenderTarget; warnings: RenderWarning[]
-  importing: boolean; onTexts: () => void
+  importing: boolean; templateAction: React.ReactNode; onTexts: () => void
 }) {
   const { project, index } = target
   const settings = project.series.v3 ?? { count: 4 }
@@ -38,12 +38,17 @@ export function CompositionSettingsPanel({ id, target, importing, warnings, onTe
       {!fields.length && <p className="caption">{noFrameText}</p>}
     </SettingsSection>
     <SettingsSection title="Вся серия">
-      <label>Кадров в серии<select value={settings.count} disabled={importing} onChange={event => {
-        const count = Number(event.currentTarget.value)
-        change({ count })
-      }}>
-        {Array.from({ length: 8 }, (_, i) => <option key={i + 3} value={i + 3}>{i + 3}</option>)}
-      </select></label>
+      {templateAction}
+      <div className="series-row">
+        <label htmlFor="series-count">Кадров в серии</label>
+        <div className="series-count">
+          <button type="button" aria-label="Уменьшить количество кадров" disabled={importing || settings.count <= minFrames}
+            onClick={() => change({ count: settings.count - 1 })}>−</button>
+          <output id="series-count">{settings.count}</output>
+          <button type="button" aria-label="Увеличить количество кадров" disabled={importing || settings.count >= maxFrames}
+            onClick={() => change({ count: settings.count + 1 })}>+</button>
+        </div>
+      </div>
       <AppNameInput value={project.series.appName} disabled={importing} />
       <button type="button" className="series-texts-settings" disabled={importing || !project.frames.length} onClick={onTexts}>Тексты серии</button>
       <SeriesPalette project={project} disabled={importing} labels={labels} />

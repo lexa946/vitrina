@@ -220,7 +220,6 @@ figcaption { margin-top: 10px; text-align: center; font-size: .83rem; color: #d9
 .editor-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px 22px; border-bottom: 1px solid var(--line); background: #f2f5ee; }
 .editor-toolbar > div:first-child { min-width: 0; }
 .editor-toolbar h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.editor-toolbar .editor-toolbar-action { min-inline-size: 154px; padding: 9px 16px; }
 .editor-project-heading { display: flex; align-items: center; gap: 5px; }
 .editor-project-heading > button { flex: none; width: 25px; height: 25px; }
 .editor-stage, .phone-stage { background: radial-gradient(circle, #bacab5 1px, transparent 1px) #e8eee5; background-size: 17px 17px; }

@@ -1,3 +1,4 @@
+import { setSeriesCount } from '../series-count'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
@@ -133,7 +134,7 @@ test('заголовок V3 запрашивает только свою мин�
     window.Worker = CountingWorker
   })
   await openTrial(page, 'geometry')
-  await page.getByLabel('Кадров в серии').selectOption('8')
+  await setSeriesCount(page, 8)
   await page.getByRole('listbox', { name: 'Кадры серии' }).getByRole('option').nth(2).click()
   await openTexts(page)
   await expect(page.getByText('✓ Все тексты помещаются')).toBeVisible({ timeout: 15_000 })

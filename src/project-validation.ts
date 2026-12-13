@@ -1,6 +1,6 @@
 import { colorRoles, presetNames } from './templates/presets'
 import { validCrop } from './editor/crop'
-import { maxFrames, minFrames, type Project, type Source } from './model'
+import { maxFrames, validCount, type Project, type Source } from './model'
 import { validFitRect, validPlacement } from './project-geometry'
 import { references } from './project-history'
 import { uniqueFrameIds, validAssignments, validHexColor, validPlacementKeys } from './project-invariants'
@@ -38,8 +38,7 @@ export function validateProject(project: Project, id: string) {
     (saved && Object.keys(saved).some(key => !isSeriesComposition(key) || key === project.template.id))) throw Error('BrokenReferences')
   for (const layout of [...(settings ? [settings] : []), ...Object.values(saved ?? {})]) {
     if (!layout) throw Error('BrokenReferences')
-    if (project.schemaVersion !== 2 || !Number.isInteger(layout.count) ||
-      layout.count < minFrames || layout.count > maxFrames ||
+    if (project.schemaVersion !== 2 || !validCount(layout.count) ||
       (layout.palette !== undefined && !Object.hasOwn(presetNames, layout.palette)) ||
       Object.values(layout.colors ?? {}).some(color => typeof color !== 'string' || !validHexColor(color)) ||
       Object.entries(layout.colorsByPalette ?? {}).some(([variant, colors]) =>
