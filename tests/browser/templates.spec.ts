@@ -30,7 +30,10 @@ async function useTemplate(page: Page, title: string) {
   await expect(page.locator('.template-art canvas')).toHaveCount(0)
   await screenshot(page, 'catalog')
   await page.getByRole('article').filter({ has: page.getByRole('heading', { name: title }) }).getByRole('button').click()
-  await waitForPictures(page.locator('.template-board canvas'), 5)
+  const frames = page.locator('.template-board img.frame-picture')
+  await expect(frames).toHaveCount(5)
+  await frames.evaluateAll(images => Promise.all(images.map(image => (image as HTMLImageElement).decode())))
+  await expect(page.locator('.template-board canvas')).toHaveCount(0)
   await page.getByRole('button', { name: 'Использовать шаблон' }).click()
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
 }

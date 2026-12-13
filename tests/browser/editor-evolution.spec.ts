@@ -70,7 +70,7 @@ test('примерка, отмена смены, подгонка, истори�
   await capture(page, '15-template-try-empty')
   for (const [id, name] of [['frameless', '19-template-frameless'], ['title-bottom', '20-template-title-bottom']]) {
     await page.locator(`.template-card:has(.template-art.${id})`).getByRole('button').click()
-    await rendered(page, '.template-board canvas', 5)
+    await expect(page.locator('.template-board img.frame-picture')).toHaveCount(5)
     await capture(page, name)
     await page.getByRole('button', { name: /Все шаблоны/ }).click()
   }

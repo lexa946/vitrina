@@ -166,7 +166,7 @@ function App() {
     window.addEventListener('vitrina:export-mark', updated)
     return () => window.removeEventListener('vitrina:export-mark', updated)
   }, [])
-  const needsDemo = view === 'template' || Boolean(prototype)
+  const needsDemo = Boolean(prototype)
   useEffect(() => {
     if (!needsDemo) return
     let active = true
@@ -420,7 +420,6 @@ function App() {
 
     {view === 'template' && <TemplateDetail id={templateId}
       trialProject={trialProjects.get(templateId)} trial={trial} demoProject={demoProjects[templateId]}
-      demoSources={demo} error={demoErrorPanel}
       disabled={checking || Boolean(capabilityError) || state.busy || creating}
       start={() => void start(templateId)} back={() => navigate('catalog')} />}
 

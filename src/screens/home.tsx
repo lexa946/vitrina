@@ -1,8 +1,7 @@
 import punktIcon from '../../assets/brand/punkt-icon.png'
-import { demoLabels, demoProject } from '../templates/demo'
+import { demoLabels } from '../templates/demo'
+import { DemoFrames } from '../templates/demo-frames'
 import { demoScreens } from '../templates/templates'
-
-const previews = Object.values(import.meta.glob<string>('../../assets/brand/home-*.png', { eager: true, import: 'default' }))
 
 export function Home({ disabled, canRestore, start, catalog, restore }: {
   disabled: boolean
@@ -31,9 +30,7 @@ export function Home({ disabled, canRestore, start, catalog, restore }: {
       </div>
       <div className="board-section">
         <div className="board-heading"><strong>После · Серия для RuStore</strong><small>ЧИСТЫЙ ФОКУС</small></div>
-        <div className="five">{previews.map((url, index) =>
-          <img className="frame-picture" src={url} alt={demoProject.frames[index].title} key={url} />
-        )}</div>
+        <DemoFrames />
       </div>
       <div className="board-heading"><small>1080 × 1920 px</small><small>PNG / JPG</small></div>
     </section>
