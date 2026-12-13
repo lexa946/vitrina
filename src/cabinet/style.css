@@ -22,7 +22,7 @@
 }
 .cabinet-layout .footer { margin-top: auto; padding-block: 20px; font-size: 13px; }
 .cabinet-icon { width: 18px; height: 18px; object-fit: contain; flex: none; }
-.cabinet-icon:is(.icon-empty-projects, .icon-load-error, .icon-upload-tile) { width: 64px; height: 64px; }
+.cabinet-icon:is(.icon-load-error, .icon-upload-tile) { width: 64px; height: 64px; }
 .cabinet-icon.icon-empty-frames { width: 52px; height: 52px; }
 .cabinet-icon.icon-delete-warning { width: 38px; height: 38px; }
 .cabinet-layout button:has(> .cabinet-icon), .cabinet-dialog button:has(> .cabinet-icon) {

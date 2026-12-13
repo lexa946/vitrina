@@ -8,7 +8,7 @@ import { templateKey, type SeriesTemplateId } from '../templates/template-regist
 import { recolorBackground, recolorDecor } from './series-colors'
 import { decorLabels, displayQuad, paletteFor, phoneTouches, resolveSeries, seriesLayerOrder, seriesModel,
   textColorRole, type Phone, type Point } from '../templates/series-layout'
-import loraUrl from '../../assets/templates/licenses/Lora-Variable.ttf?url'
+import loraUrl from '../../assets/fonts/Lora-Variable.ttf?url'
 
 type Canvas = OffscreenCanvasRenderingContext2D
 type BitmapLoader = (source: Source) => Promise<ImageBitmap>

@@ -4,7 +4,7 @@ import { create } from 'fontkit'
 
 const root = new URL('../', import.meta.url)
 const read = path => readFileSync(new URL(path, root))
-const layout = JSON.parse(read('assets/templates/manifests/layout-v1.json'))
+const layout = JSON.parse(read('scripts/templates/layout-v1.json'))
 const rules = JSON.parse(read('assets/templates/manifests/render-v1.json'))
 const assert = (condition, message) => { if (!condition) throw Error(message) }
 const check = (n, min, max) => Number.isFinite(n) && n >= min && n <= max
@@ -38,7 +38,7 @@ const normalized = layout.templates.map(template => {
   const { id, art, header, title, screen } = template
   const match = template.gradientCss.match(/^linear-gradient\((\d+)deg, (#[A-F0-9]{6}), (#[A-F0-9]{6})(?: (\d+)%)?\)$/i)
   assert(match && check(Number(match[1]), 0, 359) && check(Number(match[4] ?? 100), 0, 100), 'Неверный градиент')
-  const keys = ['phoneFrame', 'decorations', 'calloutExample', 'calloutSurface', 'calloutIcon', 'calloutProgress']
+  const keys = ['phoneFrame', 'decorations', 'calloutExample', 'calloutSurface']
   assert(Object.keys(art).every(key => keys.includes(key)), 'Неизвестный слой')
   assert(art.decorations.length === (id === 'offset' ? 1 : 5), 'Неверное количество декоров')
   const assets = Object.fromEntries(Object.values(art).flat().map(path => {
@@ -98,7 +98,7 @@ const path = new URL('assets/templates/manifests/templates.v1.json', root)
 const json = JSON.stringify(manifest) + '\n'
 if (process.argv.includes('--write')) writeFileSync(path, json)
 else assert(readFileSync(path, 'utf8').trimEnd() === json.trimEnd(), 'Манифест версии разошёлся с исходниками. Нужна проверка версии.')
-const v2 = JSON.parse(read('assets/templates/manifests/layout-v2.json'))
+const v2 = JSON.parse(read('scripts/templates/layout-v2.json'))
 assert(v2.canvas.width === 1080 && v2.canvas.height === 1920 && v2.canvas.unit === 'px' && v2.canvas.origin === 'top-left', 'Неверный холст v2')
 assert(same(v2.layerOrder, ['background', 'decor', 'screenshot', 'headline', 'metadata']), 'Неверные слои v2')
 assert(same(v2.templates.map(item => item.id), ['frameless', 'title-bottom']), 'Неверные идентификаторы v2')
@@ -158,13 +158,12 @@ for (const { id, layout } of v3) {
     }
   }
   for (const ordinal of ['01', '02', '03', '04']) {
-    if (id === 'neon-events') {
-      assert(read(`${dir}layers/background/${ordinal}.png`).equals(read(`${dir}layers/background/01.png`)),
-        'У neon-events изменился общий фон. Обновите seriesArtUrl.')
+
+    for (const layer of ['background', 'decor', 'shadow', 'frame']) {
+      if (id === 'neon-events' && layer === 'background' && ordinal !== '01') continue
+      png(`${dir}${layer}-${ordinal}.png`)
     }
-    png(`${dir}frames/${ordinal}.png`)
-    for (const layer of ['background', 'decor', 'shadow', 'frame']) png(`${dir}layers/${layer}/${ordinal}.png`)
   }
 }
-assert(create(read('assets/templates/licenses/Lora-Variable.ttf')).familyName === 'Lora', 'Неверный шрифт V3')
+assert(create(read('assets/fonts/Lora-Variable.ttf')).familyName === 'Lora', 'Неверный шрифт V3')
 console.log('Проверены 12 шаблонов, слои 1080 × 1920 и 4 файла шрифтов.')

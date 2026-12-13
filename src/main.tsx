@@ -15,7 +15,6 @@ import { useProjectCreation } from './cabinet/project-creation'
 import { accountChannel, useCabinetIdentity, useCabinetOpening } from './cabinet/connection'
 import { Login, Logout, NewProject, Projects, RenameProject, Transfer } from './cabinet/ui'
 import { CabinetIcon, CabinetMenu } from './cabinet/visual'
-import cabinetLogo from '../assets/cabinet/brand/skrinpak-logo.svg'
 import { readHead, readImport } from './storage'
 import { editorV2Write, selectableTemplates, two, seriesCatalogUrl } from './templates/templates'
 import { TrialFrames, trialProject, useTemplateTry } from './templates/template-try'
@@ -324,7 +323,7 @@ function App() {
   </div>
   return <div className={setupPage ? 'cabinet-layout cabinet-setup-layout' : cabinetLayout ? 'cabinet-layout' : guestTemplates ? 'guest-template-layout' : undefined}>
     <header className={`topbar ${cabinetPage ? 'cabinet-list-header' : cloudEditor ? 'cabinet-editor-header' : setupPage ? 'cabinet-new-header' : ''}${textsPage ? ' series-text-topbar' : ''}${editorStep ? ' work-topbar' : step === 3 ? ' preview-topbar' : ''}`}>
-      <div className="brand-group"><button className="brand plain" aria-label="СкринПак, главная" onClick={home} disabled={creating}><img src={cabinetLayout ? cabinetLogo : logo} alt="СкринПак" /></button>
+      <div className="brand-group"><button className="brand plain" aria-label="СкринПак, главная" onClick={home} disabled={creating}><img src={logo} alt="СкринПак" /></button>
         {(cloudStep || setupPage) && <button className="plain cabinet-back" onClick={home} disabled={creating}><CabinetIcon name="arrow-left" />Мои проекты</button>}</div>
       {cloudEditor || setupPage ? null : step ? <nav className="steps" aria-label="Этапы проекта">
         {(['Загрузка', 'Редактор', 'Предпросмотр'] as const).map((label, index) =>

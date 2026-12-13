@@ -1,7 +1,7 @@
 
 @font-face {
   font-family: "Skrinpak Cabinet Sans";
-  src: url("./fonts/noto-sans-cyrillic-wght-normal.woff2") format("woff2");
+  src: url("../fonts/v1/noto-sans-cyrillic-wght-normal.woff2") format("woff2");
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
@@ -10,7 +10,7 @@
 
 @font-face {
   font-family: "Skrinpak Cabinet Sans";
-  src: url("./fonts/noto-sans-latin-wght-normal.woff2") format("woff2");
+  src: url("../fonts/v1/noto-sans-latin-wght-normal.woff2") format("woff2");
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
@@ -19,7 +19,7 @@
 
 @font-face {
   font-family: "Skrinpak Cabinet Mono";
-  src: url("./fonts/noto-sans-mono-latin-wght-normal.woff2") format("woff2");
+  src: url("../fonts/v1/noto-sans-mono-latin-wght-normal.woff2") format("woff2");
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;

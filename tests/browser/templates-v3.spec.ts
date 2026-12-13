@@ -176,7 +176,8 @@ test('V3: базовые раскладки сверяются с PNG дизай
         const ctx = canvas.getContext('2d')!, ref = reference.getContext('2d')!
         ctx.drawImage(bitmap, 0, 0)
         bitmap.close()
-        const input = await fetch(`/assets/templates/${id}/frames/${String(target.index + 1).padStart(2, '0')}.png`)
+        const input = await fetch(`/tests/fixtures/templates/${id}/reference-${String(target.index + 1).padStart(2, '0')}.png`)
+        if (!input.ok) throw new Error(`Missing reference: ${input.url}`)
         const expected = await createImageBitmap(await input.blob())
         ref.drawImage(expected, 0, 0, 180, 320)
         expected.close()

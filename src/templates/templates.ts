@@ -10,7 +10,7 @@ import { paletteOverrides } from '../series-composition'
 import type { PaletteState, PaletteVariant } from '../project-types'
 
 const artwork = import.meta.glob<string>(['../../assets/templates/{clean,offset,detail,frameless,title-bottom}/*.png',
-  '../../assets/templates/*/layers/*/*.png', '../../assets/templates/*/catalog.png', '../../assets/templates/*/catalog.svg'], {
+  '../../assets/templates/*/{background,decor,frame,shadow}-*.png', '../../assets/templates/*/catalog.png', '../../assets/templates/*/catalog.svg'], {
   eager: true, import: 'default', query: '?url',
 })
 const screens = import.meta.glob<string>('../../assets/punkt-screens/*.png', {
@@ -61,7 +61,7 @@ export const fontUrl = (font: keyof typeof fonts) => fontUrls[`../../${fonts[fon
 export const artUrl = (path: string) => artwork[`../../assets/templates/${path}`]
 export function seriesArtUrl(id: string, layer: string, frame: number) {
   const index = id === 'neon-events' && layer === 'background' ? 1 : frame
-  return artwork[`../../assets/templates/${id}/layers/${layer}/${two(index)}.png`]
+  return artwork[`../../assets/templates/${id}/${layer}-${two(index)}.png`]
 }
 export const seriesCatalogUrl = (id: string) => artwork[`../../assets/templates/${id}/catalog.png`] ?? artwork[`../../assets/templates/${id}/catalog.svg`]
 
