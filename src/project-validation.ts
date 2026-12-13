@@ -27,6 +27,13 @@ export function projectError(project: Project, id: string) {
   if ((project?.schemaVersion !== 1 && project?.schemaVersion !== 2) || project.template?.version !== 1 ||
     !templateIds.includes(project.template.id) ||
     (project.schemaVersion === 1 && !supportsSchemaV1(project.template.id))) return 'UnsupportedVersion'
+  const blanks = project.series?.emptyFrames
+  if (blanks !== undefined && (!record(blanks) || !Array.isArray(project.frames) ||
+    Object.keys(blanks).length + project.frames.length > maxFrames ||
+    Object.entries(blanks).some(([key, text]) => !/^[0-9]$/.test(key) || !record(text) ||
+      Object.keys(text).some(field => field !== 'title' && field !== 'sideText') ||
+      !validText(text.title, maxFrameTextLength) ||
+      (text.sideText !== undefined && !validText(text.sideText, maxFrameTextLength))))) return 'BrokenReferences'
   const gradient = project.series?.gradientOverride
   const settings = project.series?.v3
   const saved = project.series?.v3ByTemplate
@@ -44,6 +51,7 @@ export function projectError(project: Project, id: string) {
   }
   if (project.id !== id || !Array.isArray(project.frames) ||
     project.frames.length > maxFrames || !uniqueFrameIds(project.frames) ||
+    (project.series?.frameCount !== undefined && !validCount(project.series.frameCount)) ||
     !validText(project.series?.appName, maxAppNameLength) || !['png', 'jpg'].includes(project.series.exportFormat) ||
     (gradient !== null && (!gradient || !validHexColor(gradient.first) || !validHexColor(gradient.last))) ||
     (project.series.textColor !== undefined && !validHexColor(project.series.textColor)) ||

@@ -2,6 +2,8 @@ import type { Format, PaletteState, Placement, Project, Rect, SeriesCompositionS
 import type { TemplateId } from './templates/template-registry'
 
 export type Command =
+  | { type: 'assignFrame'; id: string; to: number }
+  | { type: 'frameCount'; value: number }
   | { type: 'add'; sources: Source[]; slots?: Record<string, string> }
   | { type: 'remove'; id: string }
   | { type: 'move'; id: string; to: number }

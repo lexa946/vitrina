@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import * as session from './editor-session'
-import type { Frame, Project, PaletteVariant } from '../model'
+import { outputCount, minFrames, maxFrames, type Frame, type Project, type PaletteVariant } from '../model'
 import { paletteState, presetColors, projectColors } from '../templates/templates'
 import { presetNames } from '../templates/presets'
 import { maxAppNameLength, textStorageLimit, limitText } from '../project-invariants'
@@ -24,6 +24,21 @@ export function SettingsSection({ title, note, children, requestSlot }: {
     <summary>{title}{note && <small>{note}</small>}</summary>
     <div className="v3-group">{children}</div>
   </details>
+}
+
+export function SeriesCount({ project, disabled }: { project: Project; disabled: boolean }) {
+  const count = outputCount(project)
+  const change = (value: number) => void session.command({ type: 'frameCount', value })
+  return <div className="series-row">
+    <label htmlFor="series-count">Кадров в серии</label>
+    <div className="series-count">
+      <button type="button" aria-label="Уменьшить количество кадров" disabled={disabled || count <= minFrames}
+        onClick={() => change(count - 1)}>−</button>
+      <output id="series-count">{count}</output>
+      <button type="button" aria-label="Увеличить количество кадров" disabled={disabled || count >= maxFrames}
+        onClick={() => change(Math.max(minFrames, count + 1))}>+</button>
+    </div>
+  </div>
 }
 
 export function AppNameInput({ value, disabled, readOnly }: { value: string; disabled: boolean; readOnly?: boolean }) {

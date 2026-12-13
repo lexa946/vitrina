@@ -434,7 +434,7 @@ function App() {
       onTexts={() => { void session.save(); navigate('series-texts') }}
       onRename={cloudEditor && auth ? () => setRenaming(true) : undefined}
       onUpload={cloudEditor ? () => { void session.save(); navigate('upload') } : undefined}
-      select={setSelected} prototype={Boolean(prototype)} importing={state.importing} choose={choose} move={move}
+      select={setSelected} prototype={Boolean(prototype)} importing={state.importing} choose={choose}
       undo={Boolean(state.snapshot?.past.length) || state.status === 'changed'} redo={Boolean(state.snapshot?.future.length)}>
       {state.rejected.length > 0 && <RejectedFiles entries={state.rejected} choose={choose} />}
       {prototype && <>

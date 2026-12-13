@@ -1,7 +1,8 @@
+import { addFrames, assignFrame, frameOrder } from './frame-order'
 import { validCrop } from './editor/crop'
 import { sameProjectValue } from './project-equality'
 import { projectError } from './project-validation'
-import { maxFrames } from './project-invariants'
+import { maxFrames, minFrames, validCount } from './project-invariants'
 import { defaultPlacement, fullRect, validFitRect, validPlacement } from './project-geometry'
 import { withoutSlotReference } from './series-composition'
 import { supportsSchemaV1, isSeriesComposition, templateKey, type TemplateId } from './templates/template-registry'
@@ -30,6 +31,14 @@ export function apply(project: Project, command: Command): Project {
 }
 
 function applyCommand(project: Project, command: Command): Project {
+  if (command.type === 'frameCount') {
+    if (!validCount(command.value)) return project
+    if (isSeriesComposition(project.template.id)) {
+      return applyCommand(project, { type: 'v3', value: { ...project.series.v3, count: command.value } })
+    }
+    if (command.value === (project.series.frameCount ?? project.frames.length)) return project
+    return { ...project, series: { ...project.series, frameCount: command.value } }
+  }
   if (command.type === 'palette') {
     if (!command.value) return project
     const { id } = project.template
@@ -52,7 +61,8 @@ function applyCommand(project: Project, command: Command): Project {
     if (v3 && isSeriesComposition(project.template.id)) saved[project.template.id] = v3
     const next = isSeriesComposition(command.id) ? saved[command.id] : undefined
     if (isSeriesComposition(command.id)) delete saved[command.id]
-    const series = { ...rest, ...(next && { v3: next }),
+    const needsFrames = !isSeriesComposition(command.id) && !rest.frameCount && project.frames.length < minFrames
+    const series = { ...rest, ...(needsFrames && { frameCount: minFrames }), ...(next && { v3: next }),
       ...(Object.keys(saved).length > 0 && { v3ByTemplate: saved }) }
     return { ...project, series, schemaVersion: 2, template: { id: command.id, version: 1 } }
   }
@@ -64,19 +74,31 @@ function applyCommand(project: Project, command: Command): Project {
   if (command.type === 'add') {
     if (!command.sources.length) return project
     if (project.frames.length + command.sources.length > maxFrames) throw Error('SeriesFull')
-    return {
-      ...project,
-      ...(command.slots && isSeriesComposition(project.template.id) && { series: { ...project.series,
-        v3: { count: 4, ...project.series.v3, slots: command.slots } } }),
-      frames: [...project.frames, ...command.sources.map(source => ({
-        id: source.id, sourceId: source.id, title: '',
-      }))],
+    const next = addFrames(project, command.sources.map(source => ({
+      id: source.id, sourceId: source.id, title: '',
+    })))
+    if (command.slots && isSeriesComposition(project.template.id)) {
+      next.series = { ...next.series, v3: { count: 4, ...next.series.v3, slots: command.slots } }
     }
+    return next
   }
   if (command.type === 'appName' || command.type === 'format') {
     const key = command.type === 'appName' ? 'appName' : 'exportFormat'
     if (sameProjectValue(project.series[key], command.value)) return project
     return { ...project, series: { ...project.series, [key]: command.value } }
+  }
+  if (command.type === 'assignFrame') {
+    if (isSeriesComposition(project.template.id) || command.to >= (project.series.frameCount ?? project.frames.length)) return project
+    return assignFrame(project, command.id, command.to)
+  }
+  if (command.type === 'text' && command.id.startsWith('empty-')) {
+    if (isSeriesComposition(project.template.id) || !['title', 'sideText'].includes(command.field)) return project
+    const order = frameOrder(project)
+    const position = order.findIndex(frame => frame.id === command.id && !frame.sourceId)
+    if (position < 0 || (order[position][command.field] ?? '') === command.value) return project
+    const blanks = project.series.emptyFrames
+    const text = { title: '', ...blanks?.[position], [command.field]: command.value }
+    return { ...project, series: { ...project.series, emptyFrames: { ...blanks, [position]: text } } }
   }
   const index = project.frames.findIndex(frame => frame.id === command.id)
   if (index < 0) throw Error('UnknownFrame')

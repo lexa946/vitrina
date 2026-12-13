@@ -1,3 +1,4 @@
+import { assignSource } from './assign-source'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, readdir } from 'node:fs/promises'
@@ -94,9 +95,7 @@ test('B: границы импорта, десять кадров и оба фо
   await expect(page.getByText('В серии может быть максимум 10 кадров.')).toHaveCount(2)
   await continueUpload(page).click()
   await page.getByRole('option').last().click()
-  for (let i = 9; i > 0; i--) {
-    await page.getByRole('button', { name: `Кадр ${String(i + 1).padStart(2, '0')} раньше` }).click()
-  }
+  await assignSource(page, 9, 0)
   await expect(page.locator('.source-row').first()).toContainText('кадр-7.png')
   await preview(page)
   await openExport(page)
@@ -143,7 +142,7 @@ test('B/D: ошибки файлов, повторный релиз и отме�
   await expect(page.locator('.source-row').nth(1).getByRole('button', { name: /Редактировать скриншот/ }))
     .toHaveAttribute('aria-label', 'Редактировать скриншот 05-progress.png')
   await expect(page.getByLabel('Заголовок кадра')).toHaveValue('Ёж 9\nВторая строка')
-  await page.getByRole('button', { name: 'Кадр 02 раньше' }).click()
+  await assignSource(page, 1, 0)
   await expect(page.locator('.source-row').first()).toContainText('05-progress.png')
   await page.getByRole('button', { name: 'Отменить действие' }).click()
   await expect(page.locator('.source-row').nth(1)).toContainText('05-progress.png')
@@ -248,7 +247,7 @@ test('D: поздний ZIP после отмены и перестановки,
   await page.getByRole('button', { name: 'Закрыть экспорт' }).click()
   await page.getByRole('button', { name: 'Вернуться к редактированию' }).click()
   await page.getByRole('option').nth(1).click()
-  await page.getByRole('button', { name: 'Кадр 02 раньше' }).click()
+  await assignSource(page, 1, 0)
   await expect(page.locator('.source-row').first()).toContainText('02-calendar.png')
   await preview(page)
   await page.evaluate(() => window.dispatchEvent(new Event('acceptance:crash-next-encode')))
@@ -259,7 +258,7 @@ test('D: поздний ZIP после отмены и перестановки,
   const zip = await verifyZip(await download(page), 'jpg', 3)
   await page.getByRole('button', { name: 'Закрыть экспорт' }).click()
   await page.getByRole('button', { name: 'Вернуться к редактированию' }).click()
-  await page.getByRole('button', { name: 'Кадр 01 позже' }).click()
+  await assignSource(page, 0, 1)
   await preview(page)
   await openExport(page)
   const inverse = await verifyZip(await download(page), 'jpg', 3)
@@ -274,7 +273,7 @@ test('предупреждение компоновки открывает то�
   await continueUpload(page).click()
   await page.getByLabel('Заголовок кадра').fill('Кадр 𠮷𠮷')
   await expect(page.getByRole('status').filter({ hasText: 'Заголовок содержит символы' })).toHaveCount(1)
-  await page.getByRole('button', { name: 'Кадр 01 позже' }).click()
+  await assignSource(page, 0, 1)
   await preview(page)
   await openExport(page)
   const warning = page.getByRole('region', { name: 'Предупреждения' }).getByRole('listitem')
@@ -315,7 +314,7 @@ test('B/D: проблемная строка блокирует ZIP и возв�
   await start(page)
   await fileInput(page).setInputFiles(screenshotPaths.slice(0, 3))
   await continueUpload(page).click()
-  await page.getByRole('button', { name: 'Кадр 01 позже' }).click()
+  await assignSource(page, 0, 1)
   await expect(page.locator('.source-row').nth(1)).toContainText('01-today.png')
   await preview(page)
   await openExport(page)

@@ -269,3 +269,19 @@
 .series-count button:first-child { border-radius: 7px 0 0 7px; }
 .series-count button:last-child { border-radius: 0 7px 7px 0; }
 .series-count output { display: grid; place-items: center; border-block: 1px solid var(--line); font-size: 13px; font-weight: 700; }
+
+.v3-group .remove-callout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #854336;
+  border-color: #e6cdc5;
+  background: #fffaf8;
+}
+.remove-callout span { font-size: 18px; line-height: 1; }
+.v3-group .remove-callout:hover:enabled { background: #fcece6; border-color: #ca9182; }

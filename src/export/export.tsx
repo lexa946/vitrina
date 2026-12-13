@@ -4,7 +4,7 @@ import { validCount } from '../model'
 import { BlobPicture } from '../rendering/pictures'
 import { prepareExport, type ExportOutcome, type ExportProgress } from './prepare-export'
 import { renderWarningMessage } from '../rendering/render-warning'
-import { missingScreens, outputFrames } from '../templates/output-frames'
+import { outputPlan } from '../templates/output-frames'
 import { templateFor, two } from '../templates/templates'
 
 type Result = (ExportProgress | ExportOutcome) & {
@@ -37,9 +37,10 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onT
   const controller = useRef<AbortController | null>(null)
   const format = project.series.exportFormat
   const current = !cancelled && result?.key === project && result.sources === sources && result.run === run ? result : null
-  const frames = outputFrames(project, sources).map(target => target.frame)
+  const plan = outputPlan(project, sources)
+  const frames = plan.targets.map(target => target.frame)
   const total = frames.length
-  const missing = missingScreens(project, sources).length
+  const missing = !plan.ready && validCount(total)
 
   useEffect(() => { dialog.current?.showModal() }, [])
   useEffect(() => {
@@ -71,7 +72,7 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onT
     setCancelled(false)
     onFormat(next)
   }
-  const status = cancelled ? 'Подготовка отменена' : missing ? 'Назначьте исходники всем телефонам.' :
+  const status = cancelled ? 'Подготовка отменена' : missing ? (plan.layout ? 'Назначьте исходники всем телефонам.' : 'Добавьте недостающие скриншоты.') :
     !validCount(total) ? 'Для экспорта нужно от 3 до 10 кадров.' :
     current?.phase === 'packing' ? 'Собираем ZIP' :
     current?.phase === 'ready' ? `${total} ${format.toUpperCase()} в архиве skrinpak.zip` :

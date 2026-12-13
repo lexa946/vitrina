@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
-import { apply, type Frame, type Placement, type Project, type Rect, type Source, type TemplateId } from '../model'
+import { frameOrder } from '../frame-order'
+import { apply, outputCount, type Frame, type Placement, type Project, type Rect, type Source, type TemplateId } from '../model'
 import { defaultPlacement, fullRect, validFitRect } from '../project-geometry'
 import { FramePicture, SourcePicture } from '../rendering/pictures'
 import { outputFrames } from '../templates/output-frames'
@@ -41,7 +42,7 @@ export function TemplateSwitch({ project, sources, close, confirm }: {
         {side === 1 && selected === project.template.id
           ? <p className="caption">Выберите другой шаблон для сравнения.</p>
           : <div className="comparison-strip" key={item.template.id}>{outputFrames(item, sources).map(target =>
-          (target.source || target.sources) && <figure key={target.frame.id}>
+          <figure key={target.frame.id}>
             <FramePicture target={target} width={180}
               onRendered={side ? (warnings, rendered) => setWarnings(previous => ({ ...previous,
                 [rendered.frame.id]: warnings.map(renderWarningMessage),
@@ -96,13 +97,14 @@ export function FitDialog({ project, frame, source: original, close, confirm, v3
   const candidate = valid ? apply(project, replacement ? {
     type: 'replaceFit', id: frame.id, source, template: project.template.id, value: command.value,
   } : command) : project
-  const index = project.frames.indexOf(frame)
-  const nextFrame = candidate.frames[index]
+  const sourceIndex = project.frames.indexOf(frame)
+  const index = v3 ? sourceIndex : frameOrder(project).indexOf(frame)
+  const nextFrame = candidate.frames[sourceIndex]
   const dimensions = v3 && { x: 0, y: 0, width: v3.phone.width / 4, height: v3.phone.height / 4 }
   const scene = dimensions && v3 ? {
     box: dimensions, image: contain(dimensions, source.width * rect.width, source.height * rect.height),
     rotation: { degrees: v3.phone.rotationDegrees }, detailOutside: false,
-  } : compose(candidate.template, nextFrame, source, candidate.series, index, candidate.frames.length)
+  } : compose(candidate.template, nextFrame, source, candidate.series, index, outputCount(candidate))
   const previewSources = replacement && v3 ? new Map(v3.sources).set(replacement.id, replacement) : v3?.sources
   const targets = previewSources ? outputFrames(candidate, previewSources) : undefined
   const target = targets ? targets[v3!.index] : { project: candidate, frame: nextFrame, source, index }

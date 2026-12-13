@@ -60,6 +60,9 @@ export function Preview({ project, sources, prototype, onEdit, onExport, onAssig
         <button onClick={onEdit}>Вернуться к редактированию</button>
         <button className="primary" ref={exportButton} disabled={!ready} onClick={onExport}>Экспорт</button>
       </div>
+      {!v3 && targets.some(target => !target.source) && <p role="status">
+        Назначьте скриншоты всем кадрам во вкладке «Назначения», чтобы скачать серию.
+      </p>}
       {missing.length > 0 && <section className="missing-assignments" aria-label="Незаполненные назначения">
         <p role="status">Назначьте исходники всем телефонам, чтобы скачать серию.</p>
         <ul>{missing.map((slot, index) => <li key={slot.key}>
@@ -69,7 +72,7 @@ export function Preview({ project, sources, prototype, onEdit, onExport, onAssig
       </section>}
       <section className="preview-series">
         <div className="board-heading"><strong>Вся серия</strong><small>{targets.length} КАДРОВ</small></div>
-        <div className="mini-strip">{targets.map(target => (target.source || v3) &&
+        <div className="mini-strip">{targets.map(target =>
           <button key={target.frame.id} className="plain" aria-label={`Показать кадр ${two(target.index + 1)}`}
             aria-current={target.index === position ? 'true' : undefined} onClick={() => {
               if (rail.current) scrollToSlide(rail.current, target.index)
@@ -116,7 +119,7 @@ export function Preview({ project, sources, prototype, onEdit, onExport, onAssig
             onPointerUp={finishDrag}
             onPointerCancel={event => finishDrag(event, true)}
             onLostPointerCapture={event => finishDrag(event, true)}>
-            {targets.map(target => (target.source || v3) && <div className="phone-slide" key={target.frame.id}>
+            {targets.map(target => <div className="phone-slide" key={target.frame.id}>
               <FramePicture target={target} />
             </div>)}
           </div>

@@ -1,5 +1,5 @@
 import { messageFor } from '../error-message'
-import { validCount, type Project, type Source } from '../model'
+import type { Project, Source } from '../model'
 import { outputPlan } from '../templates/output-frames'
 import type { RenderWarning } from '../rendering/render-warning'
 import { two } from '../templates/templates'
@@ -41,8 +41,8 @@ export async function prepareExport(
   const rows: Row[] = []
   const issues: Issue[] = []
   const report = () => ({ rows: [...rows], issues: [...issues] })
-  const { targets, missing, layout } = outputPlan(project, sources)
-  if (!validCount(targets.length) || missing.length) return { ...report(), phase: 'invalid' }
+  const { targets, ready, layout } = outputPlan(project, sources)
+  if (!ready) return { ...report(), phase: 'invalid' }
 
   const format = project.series.exportFormat
   const filename = (index: number) => `${two(index + 1)}-frame.${format}`

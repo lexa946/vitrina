@@ -14,6 +14,13 @@ test('snapshot rejects unknown contracts, repeated frame IDs and mismatched crop
     frames: [], thumbnailAssetId: null,
   }
   assert.equal(snapshot.parse(project).projectName, 'Первый релиз')
+  const withBlank = { ...project, series: { ...project.series, frameCount: 4, emptyFrames: { 3: { title: 'Кадр' } } } }
+  assert.deepEqual(snapshot.parse(withBlank).series.emptyFrames, withBlank.series.emptyFrames)
+  assert.equal(snapshot.safeParse({ ...project, series: { ...project.series, emptyFrames: { 10: { title: '' } } } }).success, false)
+  for (const frameCount of [2, 3, 5.5, 10, 11]) {
+    const result = snapshot.safeParse({ ...project, series: { ...project.series, frameCount } })
+    assert.equal(result.success, frameCount === 3 || frameCount === 10)
+  }
   const custom = { backgroundStart: '#123456', backgroundEnd: '#345678', heading: '#abcdef', index: '#112233' }
   const palettes = { clean: { selected: 'custom', custom }, offset: { selected: 'ocean', custom } }
   const stored = { ...project, series: { ...project.series, palettes } }

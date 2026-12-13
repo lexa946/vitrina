@@ -1,4 +1,5 @@
-import type { Project, Source } from '../model'
+import { frameOrder } from '../frame-order'
+import { outputCount, type Project, type Source } from '../model'
 import type { RenderTarget } from '../rendering/render'
 import { outputReadiness } from '../export/series-readiness'
 import type { SourceSlot } from './series-layout'
@@ -18,7 +19,7 @@ export function outputPlan(project: Project, sources: ReadonlyMap<string, Source
   if (cached) return cached
   const { ready, missing, layout } = outputReadiness(project, sources)
   const plan: OutputPlan = !layout ? {
-    targets: project.frames.map((frame, index) => ({ project, frame, source: sources.get(frame.sourceId), index })),
+    targets: frameOrder(project).slice(0, outputCount(project)).map((frame, index) => ({ project, frame, source: sources.get(frame.sourceId), index })),
     missing, ready,
   } : {
     targets: layout.frames.map(({ id, tile }, index) => ({

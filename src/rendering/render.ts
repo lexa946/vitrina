@@ -1,3 +1,4 @@
+import { outputCount } from '../project-query'
 import { clearRenderBases, renderBase } from './render-base'
 import { decodeSource, exportSize } from './images'
 import { compose, demoId, fonts, fontUrl, typography } from '../templates/templates'
@@ -162,7 +163,7 @@ type Scene = ReturnType<typeof compose>
 type Canvas = OffscreenCanvasRenderingContext2D
 const scaled = (n: number) => n * scale
 
-function drawPhone(ctx: Canvas, scene: Scene, bitmap: ImageBitmap, frame?: ImageBitmap) {
+function drawPhone(ctx: Canvas, scene: Scene, bitmap: ImageBitmap | undefined, frame?: ImageBitmap) {
   const { box, image, rotation, sourceRect, shadow } = scene
   ctx.save()
   if (rotation.degrees) {
@@ -188,7 +189,10 @@ function drawPhone(ctx: Canvas, scene: Scene, bitmap: ImageBitmap, frame?: Image
   ctx.beginPath()
   ctx.roundRect(scaled(box.x), scaled(box.y), scaled(box.width), scaled(box.height), scaled(box.radius))
   ctx.clip()
-  if (sourceRect) ctx.drawImage(bitmap, sourceRect.x, sourceRect.y, sourceRect.width, sourceRect.height,
+  if (!bitmap) {
+    ctx.fillStyle = '#182326'
+    ctx.fillRect(scaled(box.x), scaled(box.y), scaled(box.width), scaled(box.height))
+  } else if (sourceRect) ctx.drawImage(bitmap, sourceRect.x, sourceRect.y, sourceRect.width, sourceRect.height,
     scaled(image.x), scaled(image.y), scaled(image.width), scaled(image.height))
   else ctx.drawImage(bitmap, scaled(image.x), scaled(image.y), scaled(image.width), scaled(image.height))
   ctx.restore()
@@ -309,8 +313,8 @@ export async function rasterize(target: RenderTarget, reuseBase = false) {
 
 function createFrameCompositionScene(ctx: Canvas, { project, frame, source, index }: RenderTarget): FrameScene {
   const { canvas } = ctx
-  if (!source) throw Error('MissingExportSource')
-  const scene = compose(project.template, frame, source, project.series, index, project.frames.length, project.id === demoId)
+  if (!source && frame.sourceId) throw Error('MissingExportSource')
+  const scene = compose(project.template, frame, source ?? exportSize, project.series, index, outputCount(project), project.id === demoId)
   const warnings: RenderWarning[] = []
   const { colors } = scene
   const preferred = colors.heading
@@ -331,7 +335,7 @@ function createFrameCompositionScene(ctx: Canvas, { project, frame, source, inde
     if (scene.decoration) ctx.drawImage(await loadArt(scene.decoration), 0, 0)
   }
   const drawDevice = async () => {
-    const bitmap = await sourceBitmap(source)
+    const bitmap = source ? await sourceBitmap(source) : undefined
     const phoneFrame = scene.phoneFrame ? await loadArt(scene.phoneFrame) : undefined
     if (scene.phoneOpacity < 1) {
       phoneSurface ??= new OffscreenCanvas(canvas.width, canvas.height)
@@ -345,7 +349,7 @@ function createFrameCompositionScene(ctx: Canvas, { project, frame, source, inde
     } else drawPhone(ctx, scene, bitmap, phoneFrame)
   }
   const drawDetail = async () => {
-    if (callout && (callout.crop || callout.demoText)) await drawCallout(ctx, await sourceBitmap(source), callout)
+    if (source && callout && (callout.crop || callout.demoText)) await drawCallout(ctx, await sourceBitmap(source), callout)
   }
   const drawTexts = () => {
     if (scene.detailOutside) warnings.push({ code: 'DETAIL_OUTSIDE_CROP', params: {} })
@@ -411,7 +415,7 @@ function createFrameCompositionScene(ctx: Canvas, { project, frame, source, inde
     layers: [...baseLayers, drawTexts],
     warnings,
     base: {
-      key: JSON.stringify([project.template, index, source.id, gradient, scene.background, frame.fit, frame.detail]),
+      key: JSON.stringify([project.template, index, source?.id, gradient, scene.background, frame.fit, frame.detail]),
       layerCount: baseLayers.length,
     },
   }

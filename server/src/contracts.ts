@@ -38,6 +38,10 @@ const snapshotFields = {
   series: z.strictObject({
     palettes: z.partialRecord(z.enum(templateIds), paletteState).refine(items =>
       Object.entries(items).every(([id, state]) => state.selected !== 'alternative' || isSeriesComposition(id))).optional(),
+    emptyFrames: z.record(z.string().regex(/^[0-9]$/), z.strictObject({
+      title: sized(maxFrameTextLength), sideText: sized(maxFrameTextLength).optional(),
+    })).optional(),
+    frameCount: z.number().int().min(minFrames).max(maxFrames).optional(),
     appName: sized(maxAppNameLength),
     gradientOverride: z.strictObject({ first: hex, last: hex }).nullable(),
     textColor: hex.optional(),
@@ -69,6 +73,7 @@ const snapshotV2 = z.strictObject({ ...snapshotFields, schemaVersion: z.literal(
   frames: z.array(frame.extend({ fit: fit.optional() })).max(maxFrames) })
 export const snapshot = z.discriminatedUnion('schemaVersion', [snapshotV1, snapshotV2]).superRefine((value, ctx) => {
   const fail = (message: string) => ctx.addIssue({ code: 'custom', message })
+  if (Object.keys(value.series.emptyFrames ?? {}).length + value.frames.length > maxFrames) fail('Too many frames')
   if (!uniqueFrameIds(value.frames)) fail('Duplicate frame IDs')
   if (Boolean(value.frames.length) !== Boolean(value.thumbnailAssetId)) fail('Thumbnail does not match frame count')
   if (value.schemaVersion === 1 && !supportsSchemaV1(value.template.id)) fail('Unsupported template for v1')

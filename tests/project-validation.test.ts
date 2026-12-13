@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { apply, newProject, type Source } from '../src/model'
 import { decodeProject, encodeSnapshot } from '../src/project-codec'
 import { hasProjectSources, validateProject } from '../src/project-validation'
-import { outputPlan } from '../src/templates/output-frames'
+import { canExport, outputPlan } from '../src/templates/output-frames'
 
 const source = (id: string, draftId: string): Source => ({
   id, draftId, blob: new Blob(['x']), name: id, byteLength: 1, mime: 'image/png',
@@ -36,6 +36,52 @@ describe('saved project validation', () => {
     expect(() => validateProject({ ...project, template: { id: 'frameless', version: 1 } }, project.id))
       .toThrow('UnsupportedVersion')
   })
+
+  it('keeps unused sources when changing the output length and blocks incomplete exports', () => {
+    const initial = newProject('detail')
+    const files = ['a', 'b', 'c', 'd'].map(id => source(id, initial.id))
+    const sources = new Map(files.map(file => [file.id, file]))
+    const full = apply(initial, { type: 'add', sources: files })
+    for (const value of [2, 4.5, 11]) expect(apply(full, { type: 'frameCount', value })).toBe(full)
+    const short = apply(full, { type: 'frameCount', value: 3 })
+    const saved = encodeSnapshot({ project: short, past: [], future: [] })
+    const restored = decodeProject(saved.project, initial.id)
+    expect(outputPlan(restored, sources).targets).toHaveLength(3)
+    expect(restored.frames).toEqual(full.frames)
+    expect(canExport(restored, sources)).toBe(true)
+    const longer = apply(restored, { type: 'frameCount', value: 5 })
+    expect(canExport(longer, sources)).toBe(false)
+    const fifth = source('e', initial.id)
+    sources.set(fifth.id, fifth)
+    const complete = apply(longer, { type: 'add', sources: [fifth] })
+    expect(outputPlan(complete, sources).targets).toHaveLength(5)
+    expect(canExport(complete, sources)).toBe(true)
+  })
+
+  it.each(['clean', 'detail', 'offset', 'frameless', 'title-bottom'] as const)(
+    '%s renders empty positions, preserves text on assignment and fills the gap on upload', template => {
+      const blank = newProject(template)
+      const files = ['a', 'b', 'c'].map(id => source(id, blank.id))
+      const sources = new Map(files.map(file => [file.id, file]))
+      const full = apply(blank, { type: 'add', sources: files })
+      const longer = apply(full, { type: 'frameCount', value: 4 })
+      const targets = outputPlan(longer, sources).targets
+      expect(targets).toHaveLength(4)
+      expect(targets[3].source).toBeUndefined()
+      const named = apply(longer, { type: 'text', id: targets[3].frame.id, field: 'title', value: 'Fourth' })
+      const assigned = apply(named, { type: 'assignFrame', id: 'a', to: 3 })
+      const saved = encodeSnapshot({ project: assigned, past: [], future: [] })
+      const restored = decodeProject(saved.project, blank.id)
+      const plan = outputPlan(restored, sources)
+      expect(plan.targets.map(target => target.source?.id)).toEqual([undefined, 'b', 'c', 'a'])
+      expect(plan.targets[3].frame.title).toBe('Fourth')
+      expect(plan.ready).toBe(false)
+      const extra = source('d', blank.id)
+      sources.set(extra.id, extra)
+      const updated = apply(restored, { type: 'add', sources: [extra] })
+      expect(outputPlan(updated, sources).targets.map(target => target.source?.id)).toEqual(['d', 'b', 'c', 'a'])
+      expect(canExport(updated, sources)).toBe(true)
+    })
 
   it('requires source blobs and valid frame crops', () => {
     const empty = newProject('clean')

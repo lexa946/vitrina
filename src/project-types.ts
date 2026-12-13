@@ -14,6 +14,8 @@ export type Frame = {
 }
 export type PaletteState = { selected: PaletteVariant | 'custom'; custom?: Record<string, string> }
 export type Series = {
+  frameCount?: number
+  emptyFrames?: Record<string, Pick<Frame, 'title' | 'sideText'>>
   palettes?: Partial<Record<TemplateId, PaletteState>>
   appName: string
   gradientOverride: { first: string; last: string } | null
