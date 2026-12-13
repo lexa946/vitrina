@@ -104,7 +104,7 @@ async function lock() {
     update({ notice: '' })
     return true
   } catch {
-    update({ notice: 'Для редактирования нужен доступ к Web Locks. Откройте Витрину в поддерживаемом браузере.' })
+    update({ notice: 'Для редактирования нужен доступ к Web Locks. Откройте «СкринПак» в поддерживаемом браузере.' })
     return false
   }
 }
@@ -303,8 +303,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && state.status !== 'error') void save()
 })
 channel?.addEventListener('message', refreshAvailability)
-storageEvents.addEventListener('blocked', () => update({ storageError: 'Обновление хранилища ожидает закрытия других вкладок Витрины.' }))
+storageEvents.addEventListener('blocked', () => update({ storageError: 'Обновление хранилища ожидает закрытия других вкладок приложения «СкринПак».' }))
 storageEvents.addEventListener('versionchange', () => {
   versionBlocked = true
-  update({ status: 'error', storageError: 'Версия хранилища изменилась. Перезагрузите Витрину.' })
+  update({ status: 'error', storageError: 'Версия хранилища изменилась. Перезагрузите страницу.' })
 })

@@ -75,7 +75,7 @@ export function Login({ onSuccess, close, emailHint = '' }: {
       setError(errorText(reason))
     } finally { if (!signal.aborted) setBusy(false) }
   }
-  if (location.origin !== cabinetOrigin) return <Modal title="Вход в Витрину" close={close}>
+  if (location.origin !== cabinetOrigin) return <Modal title="Вход" close={close}>
     <div className="cabinet-form">
       <p role="alert">Тестовый вход доступен по адресу {cabinetOrigin}.</p>
       <div className="actions cabinet-form-actions">
@@ -84,7 +84,7 @@ export function Login({ onSuccess, close, emailHint = '' }: {
       </div>
     </div>
   </Modal>
-  return <Modal title={emailHint ? 'Войдите снова' : 'Вход в Витрину'} close={close}>
+  return <Modal title={emailHint ? 'Войдите снова' : 'Вход'} close={close}>
     <form className="cabinet-form" onSubmit={event => { event.preventDefault(); void submit(!challenge) }}>
       {!challenge ? <>
         <p>Введите email, чтобы открыть сохранённые проекты.</p>

@@ -23,7 +23,7 @@ async function expectRendered(canvases: Locator, count: number) {
 
 async function login(page: Page) {
   await page.getByRole('button', { name: 'Войти', exact: true }).click()
-  const form = page.getByRole('dialog', { name: 'Вход в Витрину' })
+  const form = page.getByRole('dialog', { name: 'Вход', exact: true })
   await form.getByLabel('Email').fill(`anna@demo-${randomUUID().slice(0, 8)}.test`)
   await form.getByRole('button', { name: 'Получить код' }).click()
   const code = form.getByLabel('ТЕСТОВЫЙ код')

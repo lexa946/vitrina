@@ -17,7 +17,7 @@ async function evidence(page: Page, name: string) {
 }
 const signIn = async (page: Page) => {
   await page.getByRole('button', { name: 'Войти', exact: true }).click()
-  const form = page.getByRole('dialog', { name: 'Вход в Витрину' })
+  const form = page.getByRole('dialog', { name: 'Вход', exact: true })
   const email = `qa-${randomUUID()}@vitrina.test`
   await form.getByLabel('Email').fill(email)
   await form.getByRole('button', { name: 'Получить код' }).click()
@@ -151,7 +151,7 @@ test('тестовый вход подсказывает адрес localhost п
   alias.hostname = '127.0.0.1'
   await page.goto(alias.href)
   await page.getByRole('button', { name: 'Войти', exact: true }).click()
-  const modal = page.getByRole('dialog', { name: 'Вход в Витрину' })
+  const modal = page.getByRole('dialog', { name: 'Вход', exact: true })
   await expect(modal.getByRole('alert')).toHaveText(`Тестовый вход доступен по адресу ${origin.origin}.`)
   await modal.getByRole('button', { name: 'Открыть кабинет' }).click()
   await page.waitForURL(origin.href)
@@ -383,7 +383,7 @@ test('запоздалое восстановление после смены а
     await expect(page.locator('html')).toHaveAttribute('data-recovery-waiting', 'true')
     await page.context().addCookies(await device.cookies())
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-    await expect(page.getByRole('dialog', { name: 'Вход в Витрину' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Вход', exact: true })).toBeVisible()
     const [opened, stored] = await page.evaluate(async pending => {
       sessionStorage.setItem('vitrina:pending-creation', JSON.stringify(pending))
       window.dispatchEvent(new Event('acceptance:release-recovery'))
