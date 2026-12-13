@@ -357,8 +357,6 @@ function App() {
             {canTransfer && <button onClick={() => setTransfer(true)}>Перенести локальный черновик</button>}
             <button onClick={() => setLogout(true)} disabled={creating}>Выйти</button>
           </CabinetMenu>}
-          {view !== 'home' && !setupPage && !cabinetPage && <button className={auth ? 'primary' : undefined} disabled={checking || Boolean(capabilityError) || state.busy || creating}
-            onClick={() => start('clean')}>＋ Новый проект</button>}
         </>}
       </div>
       {textsPage && narrowTexts && activeTextTarget && <button className="series-text-back mobile-text-return" type="button"

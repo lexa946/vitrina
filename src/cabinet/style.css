@@ -127,10 +127,14 @@
 }
 .cabinet-create-plus::before { inset: calc(50% - 1.5px) 0 auto; height: 3px; }
 .cabinet-create-plus::after { inset: 0 auto 0 calc(50% - 1.5px); width: 3px; }
-.cabinet-create-card:hover:enabled { border-color: #a4b984; background: var(--cabinet-card); }
+.cabinet-card { transition: border-color 180ms ease; }
+.cabinet-create-card:hover:enabled, .cabinet-card.openable:hover { border-color: #a4b984; background: var(--cabinet-card); }
 @media (prefers-reduced-motion: no-preference) {
-  .cabinet-create-plus { transition: transform 180ms ease-out; }
+  .cabinet-thumb > * { transition: transform 180ms ease-out; }
   .cabinet-create-card:hover:enabled .cabinet-create-plus { transform: scale(1.09); }
+  .cabinet-card.openable:hover .cabinet-thumb > * { transform: scale(1.05); }
+  .cabinet-card .project-menu summary { transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease-out; }
+  .cabinet-card .project-menu summary:hover { transform: scale(1.09); }
 }
 .cabinet-create-card:hover:enabled:not(:focus-visible) .cabinet-thumb { background: #e8f2df; }
 .cabinet-layout .cabinet-create-card:focus-visible { outline-color: #526e2a; outline-offset: 2px; }
@@ -196,7 +200,7 @@
 .project-status.modified::before { background: var(--cabinet-modified-dot); }
 .cabinet-card .project-menu { position: absolute; top: 8px; right: 8px; }
 .cabinet-card .project-menu summary { width: 34px; height: 34px; display: grid; place-items: center; background: #f9fbf6; border: 1px solid #cbd6c8; }
-.cabinet-card .project-menu[open] summary { background: #ecf5de; border-color: #a4b984; }
+.cabinet-card .project-menu summary:hover, .cabinet-card .project-menu[open] summary { background: #ecf5de; border-color: #a4b984; }
 .project-menu > div {
   position: absolute;
   z-index: 8;
