@@ -181,8 +181,10 @@ test('Приватность: только известные ресурсы, э
       JSON.stringify(request.headers()).includes('private-vitrina-token')) unexpected.push(raw)
   })
   await page.goto('/')
-  await expect.poll(() => page.locator('.board-section canvas').last().evaluate((canvas: HTMLCanvasElement) =>
-    canvas.getContext('2d')!.getImageData(0, 0, 1, 1).data[3])).toBe(255)
+  const previews = page.locator('.board-section img.frame-picture')
+  await expect(previews).toHaveCount(5)
+  await previews.evaluateAll(images => Promise.all(images.map(image => (image as HTMLImageElement).decode())))
+  await expect(page.locator('.demo-board canvas')).toHaveCount(0)
   await start(page)
   await fileInput(page).setInputFiles(await Promise.all(screenshotPaths.slice(0, 3).map(async (name, i) => ({
     name: `private-vitrina-token-${i}.png`, mimeType: 'image/png', buffer: await readFile(name),

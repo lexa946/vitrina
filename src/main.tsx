@@ -166,12 +166,14 @@ function App() {
     window.addEventListener('vitrina:export-mark', updated)
     return () => window.removeEventListener('vitrina:export-mark', updated)
   }, [])
+  const needsDemo = view === 'template' || Boolean(prototype)
   useEffect(() => {
+    if (!needsDemo) return
     let active = true
     void loadDemo().then(data => { if (active) { setDemo(data); setDemoError('') } })
       .catch(error => { if (active) setDemoError(session.messageFor(error)) })
     return () => { active = false }
-  }, [demoAttempt])
+  }, [needsDemo, demoAttempt])
   useEffect(() => {
     const abort = new AbortController()
     setChecking(true)
@@ -408,7 +410,7 @@ function App() {
       {demoErrorPanel}
     </NewProject>}
 
-    {view === 'home' && <Home sources={demo} error={demoErrorPanel}
+    {view === 'home' && <Home
       disabled={checking || Boolean(capabilityError) || state.busy} canRestore={state.available && !auth}
       start={() => void start('clean')} catalog={() => navigate('catalog')} restore={() => void restore()} />}
 
