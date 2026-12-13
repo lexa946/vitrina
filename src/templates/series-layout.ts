@@ -6,7 +6,8 @@ import gradient from '../../assets/templates/gradient-collection/layout.json'
 import acid from '../../assets/templates/acid-accent/layout.json'
 import neon from '../../assets/templates/neon-events/layout.json'
 import panorama from '../../assets/templates/panorama/layout.json'
-import { outputCount, type Project, type Rect } from '../model'
+import { outputCount, type PaletteVariant, type Project, type Rect } from '../model'
+import { presets } from './presets'
 import type { SeriesTemplateId } from './template-registry'
 
 export type Point = readonly [number, number]
@@ -20,6 +21,20 @@ type Text = Rect & {
   maxLines?: number; align?: string; tone?: string
 }
 type Tag = { x: number; y: number; text: string; size?: number; fontWeight?: number; right?: boolean }
+
+export function textColorRole(text: Pick<Text, 'kind' | 'tone'>) {
+  if (text.kind === 'subtitle') return 'subtitle'
+  return text.tone === 'dark' ? 'secondaryHeading' : 'heading'
+}
+
+export function seriesTextColors(preset: Record<string, string>, overrides: Record<string, string>) {
+  const heading = overrides.heading ?? preset.heading
+  return {
+    heading, subtitle: overrides.subtitle ?? preset.subtitle,
+    secondaryHeading: overrides.secondaryHeading ?? preset.backgroundStart,
+    appLabel: overrides.appLabel ?? heading,
+  }
+}
 type Tile = Rect & { frame: number; role?: string }
 type Model = {
   exports: Tile[]; omitted: (Rect & { between: number[] })[]; phones: Phone[]; texts: Text[]; tags?: Tag[]
@@ -45,12 +60,34 @@ const paperRoles: Record<string, string> = { backgroundStart: 'paper', backgroun
 export const seriesCatalog = manifests.map(item => ({ id: item.id as SeriesTemplateId, name: item.title }))
 export const seriesLayerOrder = (id: SeriesTemplateId) => layouts[id].layerOrder
 
-export function paletteFor(id: SeriesTemplateId, variant: 'primary' | 'alternative' = 'primary') {
+export const decorLabels: Record<SeriesTemplateId, Record<string, string>> = {
+  'red-ribbon': { accent: 'Лента', secondaryAccent: 'Линия на ленте' },
+  'acid-accent': { accent: 'Волна', secondaryAccent: 'Линия на волне' },
+  'soft-diagonal': { accent: 'Линия и круги', secondaryAccent: 'Свечение' },
+  'gradient-collection': { accent: 'Галочка и звёзды на обложке', secondaryAccent: 'Карточки и круги' },
+  'neon-events': { accent: 'Орбиты и свечение' },
+  panorama: { orange: 'Лента', glow: 'Линия на ленте', line: 'Точки и пунктир' },
+  geometry: { violet: 'Фигуры на заднем плане', orange: 'Боковые фигуры', yellow: 'Полукруги в кадрах 1 и 3',
+    blue: 'Фигуры на переднем плане', line: 'Линия в кадре 3' },
+}
+
+const bakedLineColors: Partial<Record<SeriesTemplateId, Record<string, string>>> = {
+  'red-ribbon': { secondaryAccent: '#A54156' },
+  'acid-accent': { secondaryAccent: '#6B8F3B' },
+  geometry: { line: '#29233E' },
+}
+
+export function paletteFor(id: SeriesTemplateId, variant: PaletteVariant = 'primary'): Record<string, string> {
+  if (variant !== 'primary' && variant !== 'alternative') {
+    const preset: Record<string, string> = presets[variant]
+    return Object.fromEntries(Object.keys(paletteFor(id)).map(role => [role, preset[role]]))
+  }
   const { palettes, palette } = layouts[id]
-  if (palettes) return Object.fromEntries(palettes.roles.map((role, i) => [role, palettes[variant][i]]))
+  const lines = variant === 'primary' ? bakedLineColors[id] : undefined
+  if (palettes) return { ...Object.fromEntries(palettes.roles.map((role, i) => [role, palettes[variant][i]])), ...lines }
   const colors = variant === 'alternative' ? paperAlternatives[id as 'geometry' | 'panorama'] : palette!
-  return Object.fromEntries(Object.entries(colors).map(([role, color]) =>
-    [Object.keys(paperRoles).find(key => paperRoles[key] === role) ?? role, color]))
+  return { ...Object.fromEntries(Object.entries(colors).map(([role, color]) =>
+    [Object.keys(paperRoles).find(key => paperRoles[key] === role) ?? role, color])), ...lines }
 }
 
 function translate<T extends { x: number }>(item: T, dx: number) {

@@ -8,7 +8,7 @@
 .v3-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 0 9px 10px; min-width: 0; }
 .v3-group .series-texts-settings { justify-self: stretch; padding: 9px 12px; border: 1px solid #b6cba8; background: #e7f0dd; color: #294631; font-size: 13px; font-weight: 700; }
 .v3-group .series-texts-settings:hover:enabled { background: #dcebcf; border-color: #91ae7b; }
-.v3-group > label, .v3-assignment, .v3-color { min-width: 0; }
+.v3-group > label, .v3-assignment { min-width: 0; }
 .v3-group select { width: 100%; min-width: 0; min-height: 36px; border: 1px solid #cbd6c8; border-radius: 7px; padding: 7px 8px; background: white; color: inherit; font: inherit; font-weight: 400; }
 .v3-group :is(label, textarea, input, select) { font-size: 13px; }
 .v3-assignment-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-bottom: 4px; }
@@ -40,13 +40,30 @@
 .v3-outside p { color: var(--muted); }
 .v3-outside ul { padding-inline-start: 16px; margin-block: 4px; }
 .v3-mobile-add { display: none; }
-.v3-colors { column-gap: 7px; }
-.v3-color > label { margin-bottom: 4px; }
-.v3-color-sample { display: flex; min-height: 35px; align-items: center; border: 1px solid #cbd6c8; border-radius: 7px; background: white; }
-.settings-panel .v3-color-sample input[type=color] { width: 33px; height: 29px; flex: none; padding: 2px 3px; border: 0; background: transparent; cursor: pointer; }
-.settings-panel .v3-color-sample .hex { min-width: 0; border: 0; padding: 5px 3px; font-size: 11px; }
-.v3-color .v3-badge, .v3-color-reset { margin-top: 3px; display: inline-block; }
-.v3-color-reset { color: #426342; font-size: 11px; text-decoration: underline; padding: 3px; }
+.series-palette .swatches { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 3px; }
+.series-palette .swatches button { width: 100%; height: 36px; }
+.palette-row { background: white; border: 1px solid #cbd6c8; border-radius: 8px; }
+.palette-row + .palette-row { margin-top: 6px; }
+.series-palette .palette-toggle {
+  display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 6px;
+  min-height: 42px; padding: 6px 10px; text-align: left; font-size: 13px; font-weight: 650;
+  color: #172820; background: transparent; border: none;
+}
+.series-palette .palette-toggle:hover { background: #e7f0dd; }
+.palette-toggle span { flex: 0 0 46px; height: 26px; border: 1px solid #0002; border-radius: 6px; }
+.color-heading { position: relative; display: flex; align-items: center; min-height: 34px; font-weight: 650; }
+.color-choice .palette-toggle { position: relative; margin: 0; border-radius: 8px; }
+.settings-panel :is(.color-choice, .gradient-stop) input[type=color] {
+  position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0;
+}
+.color-choice:has(input:focus-visible) { outline: 2px solid #477349; outline-offset: 1px; }
+.series-palette .swatches .custom-palette { color: #426342; font-size: 22px; line-height: 1; }
+.gradient-row { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; font-weight: 650; }
+.gradient-stop { display: flex; align-items: center; gap: 4px; }
+.gradient-stop:first-child { margin-left: auto; }
+.gradient-stop:last-child { flex-direction: row-reverse; }
+.gradient-stop label { position: relative; width: 46px; height: 26px; border: 1px solid #0002; border-radius: 6px; margin: 0; }
+.gradient-stop label:focus-within { outline: 2px solid #477349; outline-offset: 2px; }
 .switch-assignment-summary { display: grid; gap: 5px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .replace-source-dialog p { margin-block: 10px; }
 .missing-assignments { margin-top: 12px; padding: 10px; border: 1px solid #efbcb0; border-radius: 9px; background: #fff6f1; }
@@ -154,7 +171,6 @@
 .v3-group .editor-text-field { min-width: 0; }
 .v3-group .swatches { margin-bottom: 5px; }
 .fixed-frame-count .caption { margin-top: 3px; }
-.v3-color-sample:has([aria-invalid="true"]) { border-color: #aa513d; }
 
 .source-row { position: relative; }
 @media (min-width: 761px) {

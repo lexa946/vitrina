@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import * as session from './editor-session'
-import type { Frame } from '../model'
-import { maxAppNameLength, validHexColor } from '../project-invariants'
-import { templateKey, type TemplateId } from '../templates/template-registry'
+import type { Frame, Project, PaletteVariant } from '../model'
+import { paletteState, presetColors, projectColors } from '../templates/templates'
+import { presetNames } from '../templates/presets'
+import { maxAppNameLength } from '../project-invariants'
+import { isSeriesComposition, templateKey, type TemplateId } from '../templates/template-registry'
 
 export const hasFitForTemplate = (frame: Frame, id: TemplateId) =>
   Boolean(frame.fit?.rect || frame.fit?.placements?.[templateKey(id)])
@@ -30,31 +32,88 @@ export function AppNameInput({ value, disabled, readOnly }: { value: string; dis
     onChange={event => void session.command({ type: 'appName', value: event.currentTarget.value }, 'appName')} /></label>
 }
 
-export function ColorField({ id, pickerId, label, pickerLabel, value, modified, disabled, resetLabel, apply, reset, children }: {
-  id: string; pickerId?: string; label: string; pickerLabel?: string; value: string; modified: boolean; disabled: boolean
-  resetLabel?: string; apply: (hex: string) => void; reset: () => void; children?: ReactNode
+function paletteSample(colors: Record<string, string>) {
+  const { backgroundStart, backgroundEnd, heading, accent = colors.violet ?? colors.orange ?? heading } = colors
+  return `linear-gradient(135deg, ${backgroundStart}, ${backgroundEnd} 55%, ${accent} 55%, ${accent} 74%, ${heading} 74%)`
+}
+
+function customSample(colors: Record<string, string>) {
+  const values = [...new Set(Object.values(colors))]
+  return `linear-gradient(135deg, ${values.map((color, index) =>
+    `${color} ${100 * index / values.length}% ${100 * (index + 1) / values.length}%`).join(', ')})`
+}
+
+type PaletteField = { id: string; value: string; apply: (color: string) => void }
+
+export function SeriesPalette({ project, disabled, labels }: {
+  project: Project; disabled: boolean; labels: Record<string, string>
 }) {
-  const [hex, setHex] = useState(value.toUpperCase())
-  useEffect(() => setHex(value.toUpperCase()), [value])
-  const valid = validHexColor(hex)
-  const setColor = (input: string) => {
-    const next = input.toUpperCase()
-    setHex(next)
-    if (validHexColor(next)) apply(next)
-  }
-  const finish = () => { setHex(value.toUpperCase()); void session.save() }
-  return <div className="v3-color">
-    <label htmlFor={id}>{label}</label>
-    {children}
-    <div className="v3-color-sample">
-      <input id={pickerId} type="color" aria-label={pickerLabel ?? `Палитра · ${label}`} value={value} disabled={disabled}
-        onInput={event => setColor(event.currentTarget.value)} onBlur={finish} />
-      <input id={id} className="hex" value={hex} maxLength={7} spellCheck={false} disabled={disabled}
-        aria-invalid={!valid || undefined} aria-describedby={valid ? undefined : `${id}-error`}
-        onChange={event => setColor(event.currentTarget.value)} onBlur={finish} />
+  const { id } = project.template
+  const state = paletteState(id, project.series)
+  const colors = projectColors(id, project.series)
+  const variants = (Object.keys(presetNames) as PaletteVariant[])
+    .filter(variant => variant !== 'alternative' || isSeriesComposition(id))
+  const field = (role: string): PaletteField => ({
+    id: role === 'heading' ? 'text-color' : 'palette-' + role,
+    value: colors[role],
+    apply: value => {
+      if (value === colors[role].toUpperCase()) return
+      const custom = { ...colors, [role]: value }
+      void session.command({ type: 'palette', value: { selected: 'custom', custom } }, 'palette:' + role)
+    },
+  })
+  const extras = Object.keys(labels).filter(role => colors[role])
+  return <div className="series-palette">
+    <strong>Цветовая палитра</strong>
+    <div className="swatches" role="group" aria-label="Цветовая палитра">
+      {variants.map(selected => <button key={selected} type="button" disabled={disabled}
+        title={presetNames[selected]} aria-label={presetNames[selected]} aria-pressed={state.selected === selected}
+        style={{ background: paletteSample(presetColors(id, selected)) }}
+        onClick={() => void session.command({ type: 'palette', value: { ...state, selected } })} />)}
+      <button type="button" className="custom-palette" title="Моя палитра" aria-label="Моя палитра"
+        aria-pressed={state.selected === 'custom'} disabled={disabled}
+        style={{ background: state.custom ? customSample(state.custom) : 'white' }}
+        onClick={() => void session.command({ type: 'palette', value: { selected: 'custom', custom: state.custom ?? colors } })}>
+        {!state.custom && '+'}
+      </button>
     </div>
-    {!valid && <small id={`${id}-error`} className="series-text-field-warning">Введите HEX в формате #RRGGBB</small>}
-    {modified && <button type="button" className="plain v3-color-reset" aria-label={resetLabel ?? `Сбросить цвет · ${label}`}
-      disabled={disabled} onClick={reset}>{resetLabel ?? 'Сбросить цвет'}</button>}
+    <div className="palette-row gradient-row" role="group" aria-label="Фон">
+      Фон
+      <GradientStop field={field('backgroundStart')} label="Начало фона" disabled={disabled} />
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <path d="M2 12h19m-7-7 7 7-7 7" />
+      </svg>
+      <GradientStop field={field('backgroundEnd')} label="Конец фона" disabled={disabled} />
+    </div>
+    <ColorRow label="Текст" field={field('heading')} disabled={disabled} />
+    {extras.length > 0 && <>
+      <strong>Дополнительные цвета</strong>
+      <div>{extras.map(role => <ColorRow key={role} label={labels[role]} field={field(role)} disabled={disabled} />)}</div>
+    </>}
+  </div>
+}
+
+type ColorProps = { field: PaletteField; label: string; disabled: boolean }
+
+function ColorRow({ field, label, disabled }: ColorProps) {
+  const name = label === 'Текст' ? 'Цвет текста' : label
+  return <div className="palette-row color-choice color-heading">
+    <label className="palette-toggle">
+      {label}<span style={{ background: field.value }} />
+      <ColorInput field={field} label={name} disabled={disabled} />
+    </label>
+  </div>
+}
+
+function ColorInput({ field, label, disabled }: ColorProps) {
+  return <input id={field.id} type="color" aria-label={label} value={field.value} disabled={disabled}
+    onInput={event => field.apply(event.currentTarget.value.toUpperCase())} onBlur={() => void session.save()} />
+}
+
+function GradientStop({ field, label, disabled }: ColorProps) {
+  return <div className="gradient-stop">
+    <label title={label} style={{ background: field.value }}>
+      <ColorInput field={field} label={label} disabled={disabled} />
+    </label>
   </div>
 }

@@ -1,7 +1,7 @@
 import { clearRenderBases, renderBase } from './render-base'
 import { decodeSource, exportSize } from './images'
 import { compose, demoId, fonts, fontUrl, typography } from '../templates/templates'
-import { inkBounds, readableInk } from './text-contrast'
+import { inkBounds } from './ink-bounds'
 import type { Frame, Project, Source } from '../model'
 import type { RenderWarning, TextField } from './render-warning'
 import { isSeriesComposition } from '../templates/template-registry'
@@ -226,7 +226,7 @@ function drawTextBlock(
     x: number; y: number; width: number; bottom: number; text: string; color: string
     fontSize: number; fontWeight: number; lineHeight: number; letterSpacingEm?: number; align?: string
     minFontSize?: number; maxLines?: number; verticalAlign?: string
-  }, field: TextField, warnings: RenderWarning[], adapt: boolean, preferred?: string,
+  }, field: TextField, warnings: RenderWarning[], preferred?: string,
 ) {
   const { text, bottom, fontWeight, color } = block
   const width = scaled(block.width)
@@ -272,11 +272,9 @@ function drawTextBlock(
   ctx.beginPath()
   ctx.rect(clip.x, clip.y, clip.width, clip.height)
   ctx.clip()
-  const foreground = readableInk(ctx, color, adapt, visible.map(line => line.ink), clip, scaled(2), preferred)
-  ctx.fillStyle = foreground
+  ctx.fillStyle = preferred ?? color
   for (const line of visible) ctx.fillText(line.text, anchor, line.baseline)
   ctx.restore()
-  return foreground
 }
 
 export async function rasterize(target: RenderTarget, reuseBase = false) {
@@ -297,8 +295,8 @@ function createFrameCompositionScene(ctx: Canvas, { project, frame, source, inde
   if (!source) throw Error('MissingExportSource')
   const scene = compose(project.template, frame, source, project.series, index, project.frames.length, project.id === demoId)
   const warnings: RenderWarning[] = []
-  const adapt = project.series.gradientOverride !== null
-  const preferred = project.series.textColor
+  const { colors } = scene
+  const preferred = colors.heading
   const { gradient, title, header, sideText, callout } = scene
   const drawBackground = async () => {
     const angle = gradient.angle * Math.PI / 180
@@ -344,10 +342,7 @@ function createFrameCompositionScene(ctx: Canvas, { project, frame, source, inde
     const metrics = typography.header
     const indexMetrics = ctx.measureText(header.index)
     const nameRight = indexX - indexMetrics.width - scaled(metrics.indexGap)
-    ctx.fillStyle = readableInk(ctx, header.indexColor, adapt, [inkBounds(indexMetrics, indexX, headerY)], {
-      x: nameRight + scaled(2), y: 0, width: canvas.width - nameRight - scaled(2),
-      height: headerY + scaled(metrics.height),
-    }, scaled(2), preferred)
+    ctx.fillStyle = colors.index
     ctx.fillText(header.index, indexX, headerY)
 
     if (header.appName) {
@@ -369,9 +364,7 @@ function createFrameCompositionScene(ctx: Canvas, { project, frame, source, inde
       ctx.beginPath()
       ctx.rect(clip.x, clip.y, clip.width, clip.height)
       ctx.clip()
-      ctx.strokeStyle = ctx.fillStyle = readableInk(ctx, header.labelColor, adapt, [
-        nameInk, { x, y: lineY - scaled(4), width: scaled(9), height: scaled(8) },
-      ], clip, scaled(2), preferred)
+      ctx.strokeStyle = ctx.fillStyle = colors.appLabel
       ctx.lineWidth = scaled(metrics.tickStroke)
       ctx.beginPath()
       const [[firstX, firstY], ...rest] = metrics.tickPoints
@@ -382,12 +375,12 @@ function createFrameCompositionScene(ctx: Canvas, { project, frame, source, inde
       ctx.restore()
     }
 
-    if (title.text) drawTextBlock(ctx, title, 'title', warnings, adapt, preferred)
+    if (title.text) drawTextBlock(ctx, title, 'title', warnings, preferred)
     if (sideText?.text) {
-      const color = drawTextBlock(ctx, { ...sideText, y: sideText.y + sideText.verticalPaddingTop },
-        'sideText', warnings, adapt, preferred)
+      drawTextBlock(ctx, { ...sideText, y: sideText.y + sideText.verticalPaddingTop },
+        'sideText', warnings, colors.sideText)
       ctx.save()
-      ctx.strokeStyle = adapt ? color : sideText.lineAboveColor
+      ctx.strokeStyle = colors.line ?? sideText.lineAboveColor
       ctx.lineWidth = scaled(1)
       ctx.beginPath()
       ctx.moveTo(scaled(sideText.x), scaled(sideText.y))

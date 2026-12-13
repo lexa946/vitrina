@@ -12,10 +12,13 @@ export type Frame = {
   detail?: { sourceId: string; rect: Rect }
   fit?: MainFit
 }
+export type PaletteState = { selected: PaletteVariant | 'custom'; custom?: Record<string, string> }
 export type Series = {
+  palettes?: Partial<Record<TemplateId, PaletteState>>
   appName: string
   gradientOverride: { first: string; last: string } | null
   textColor?: string
+  frameColors?: Partial<Record<'appLabel' | 'index' | 'sideText' | 'line', string>>
   exportFormat: Format
   v3?: SeriesCompositionSettings
   v3ByTemplate?: Partial<Record<SeriesTemplateId, SeriesCompositionSettings>>
@@ -28,7 +31,7 @@ export type SeriesCompositionSettings = {
   slots?: Record<string, string>
   texts?: Record<string, string>
 }
-export type PaletteVariant = 'primary' | 'alternative'
+export type PaletteVariant = keyof typeof import('./templates/presets').presetNames
 export type Project = {
   schemaVersion: 1 | 2
   id: string

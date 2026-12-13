@@ -1,19 +1,16 @@
 import { useState } from 'react'
-import { overrideGradient } from '../templates/color'
 import { CropDialog } from './crop-dialog'
 import * as session from './editor-session'
 import { type Project } from '../model'
 import type { RenderTarget } from '../rendering/render'
-import { gradientStops, templateFor, two } from '../templates/templates'
+import { two } from '../templates/templates'
 import { templateDefinitions } from '../templates/template-registry'
 import { FrameTextInput, frameTextFields, overflowFor } from './frame-text-fields'
 import { OrderButtons, type FrameControls } from './frame-controls'
-import { AppNameInput, ColorField, SettingsSection } from './settings-fields'
+import { AppNameInput, SeriesPalette, SettingsSection } from './settings-fields'
 import type { RenderWarning } from '../rendering/render-warning'
 
-const swatches = [
-  ['Синий', '#2547ED'], ['Зелёный', '#215E50'], ['Персиковый', '#F79478'], ['Лиловый', '#8A63B7'], ['Тёмный', '#172820'],
-]
+const frameLabels = { appLabel: 'Название приложения', index: 'Номер кадра', sideText: 'Подпись', line: 'Линия подписи' }
 
 export function FrameSeriesSettings({ project, target, importing, prototype, choose, move, warnings, onTexts }: FrameControls & {
   project: Project; target?: RenderTarget; importing: boolean; prototype: boolean; warnings: RenderWarning[]; onTexts: () => void
@@ -22,13 +19,8 @@ export function FrameSeriesSettings({ project, target, importing, prototype, cho
   const { frame, index, source } = target ?? {}
   const count = project.frames.length
   const { id } = project.template
-  const { appName, gradientOverride, textColor } = project.series
-  const template = templateFor(id)
-  const first = gradientOverride?.first ?? gradientStops(id).first
+  const { appName } = project.series
   const hasCrop = Boolean(frame?.detail && frame.detail.sourceId === source?.id)
-  const applyColor = (color: string, grouped = true) => void session.command({
-    type: 'gradient', value: overrideGradient(id, color),
-  }, grouped ? 'color' : undefined)
   return <>
     {target && <SettingsSection title="Кадр" note={two(target.index + 1)}>
       {frameTextFields(target).map(field => <FrameTextInput key={field.key} target={target} field={field}
@@ -52,18 +44,7 @@ export function FrameSeriesSettings({ project, target, importing, prototype, cho
     <SettingsSection title="Вся серия">
       <AppNameInput value={appName} disabled={importing} readOnly={prototype} />
       <button type="button" className="series-texts-settings" disabled={importing || !count} onClick={onTexts}>Тексты серии</button>
-      <ColorField id="hex" label="Цвет серии" pickerLabel="Палитра цвета серии" value={first}
-        modified={Boolean(gradientOverride)} disabled={prototype || importing} apply={applyColor}
-        reset={() => void session.command({ type: 'gradient', value: null })}>
-        <div className="swatches">
-          {swatches.map(([label, color]) => <button key={color} type="button" className={first === color ? 'chosen' : ''}
-            aria-label={label} style={{ backgroundColor: color }} disabled={prototype || importing} onClick={() => applyColor(color, false)} />)}
-        </div>
-      </ColorField>
-      <ColorField id="text-color-hex" pickerId="text-color" pickerLabel="Палитра цвета текста" label="Цвет текста"
-        value={textColor ?? template.title.color} modified={Boolean(textColor)} disabled={prototype || importing} resetLabel="Авто"
-        apply={value => void session.command({ type: 'textColor', value }, 'textColor')}
-        reset={() => void session.command({ type: 'textColor', value: null })} />
+      <SeriesPalette project={project} disabled={prototype || importing} labels={frameLabels} />
     </SettingsSection>
   </>
 }

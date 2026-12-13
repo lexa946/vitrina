@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { colorRoles, presetNames } from '../../src/templates/presets'
 import { hexColorPattern, maxAppNameLength, maxFrames, maxFrameTextLength, minFrames, rectWithinUnit, uniqueFrameIds, validAssignments, validPlacementKeys } from '../../src/project-invariants'
 import { supportsSchemaV1, isSeriesComposition, templateIds, seriesTemplateIds } from '../../src/templates/template-registry'
 
@@ -28,12 +29,21 @@ const frame = z.strictObject({
   id: uuid, sourceId: uuid, title: sized(maxFrameTextLength), sideText: sized(maxFrameTextLength).optional(),
   detail: z.strictObject({ sourceId: uuid, rect }).optional(),
 })
+const paletteVariant = z.enum(Object.keys(presetNames) as (keyof typeof presetNames)[])
+const paletteState = z.strictObject({
+  selected: z.union([paletteVariant, z.literal('custom')]),
+  custom: z.partialRecord(z.enum(colorRoles), hex).refine(colors =>
+    Boolean(colors.backgroundStart && colors.backgroundEnd && colors.heading)).optional(),
+}).refine(state => state.selected !== 'custom' || Boolean(state.custom))
 const snapshotFields = {
   projectName, template,
   series: z.strictObject({
+    palettes: z.partialRecord(z.enum(templateIds), paletteState).refine(items =>
+      Object.entries(items).every(([id, state]) => state.selected !== 'alternative' || isSeriesComposition(id))).optional(),
     appName: sized(maxAppNameLength),
     gradientOverride: z.strictObject({ first: hex, last: hex }).nullable(),
     textColor: hex.optional(),
+    frameColors: z.partialRecord(z.enum(['appLabel', 'index', 'sideText', 'line']), hex).optional(),
     exportFormat: z.enum(['png', 'jpg']),
   }),
   thumbnailAssetId: uuid.nullable(),
@@ -42,8 +52,7 @@ const placement = z.strictObject({ zoom: z.number().min(1).max(3),
   offsetX: z.number().min(-1).max(1), offsetY: z.number().min(-1).max(1) })
 const fit = z.strictObject({ sourceId: uuid, rect: rect.optional(),
   placements: z.record(z.string(), placement).optional() })
-const paletteVariant = z.enum(['primary', 'alternative'])
-const v3Colors = z.partialRecord(z.enum(['backgroundStart', 'backgroundEnd', 'heading', 'subtitle',
+const v3Colors = z.partialRecord(z.enum(['backgroundStart', 'backgroundEnd', 'heading', 'secondaryHeading', 'appLabel', 'subtitle',
   'accent', 'secondaryAccent', 'violet', 'orange', 'yellow', 'blue', 'line', 'glow']), hex)
 const v3Settings = z.strictObject({
   count: z.number().int().min(minFrames).max(maxFrames),

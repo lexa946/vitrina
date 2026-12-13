@@ -2,9 +2,12 @@ import layout from '../../assets/templates/manifests/templates.v1.json'
 import additional from '../../assets/templates/manifests/templates.v2.json'
 import type { Frame, Project, Rect, Series, Source } from '../model'
 import { containsRect, defaultPlacement, fullRect } from '../project-geometry'
-import { supportsSchemaV1, templateKey } from './template-registry'
+import { supportsSchemaV1, templateKey, isSeriesComposition, type TemplateId } from './template-registry'
 import { validCrop } from '../editor/crop'
-import { paletteFor, seriesCatalog } from './series-layout'
+import { paletteFor, seriesCatalog, seriesTextColors } from './series-layout'
+import { presets } from './presets'
+import { paletteOverrides } from '../series-composition'
+import type { PaletteState, PaletteVariant } from '../project-types'
 
 const artwork = import.meta.glob<string>(['../../assets/templates/{clean,offset,detail,frameless,title-bottom}/*.png',
   '../../assets/templates/*/layers/*/*.png', '../../assets/templates/*/catalog.png', '../../assets/templates/*/catalog.svg'], {
@@ -67,6 +70,64 @@ export function templateFor(id: string) {
   return template
 }
 
+function frameColorDefaults(id: string, textColor?: string): Record<string, string> {
+  const template = frameTemplatesById.get(id)
+  if (!template) throw Error('TemplateUnavailable')
+  return {
+    appLabel: textColor ?? template.header.labelColor,
+    index: textColor ?? template.header.indexColor,
+    ...(template.sideText && { sideText: textColor ?? template.sideText.color, line: textColor ?? template.sideText.lineAboveColor }),
+  }
+}
+
+export function presetColors(id: TemplateId, variant: PaletteVariant): Record<string, string> {
+  if (isSeriesComposition(id)) {
+    const palette = paletteFor(id, variant)
+    const { appLabel, secondaryHeading } = seriesTextColors(palette, {})
+    return { ...palette, appLabel, ...(id === 'acid-accent' && { secondaryHeading }) }
+  }
+  const template = templateFor(id)
+  const preset = variant === 'primary' || variant === 'alternative' ? undefined : presets[variant]
+  return {
+    backgroundStart: preset?.backgroundStart ?? template.gradient.first,
+    backgroundEnd: preset?.backgroundEnd ?? template.gradient.last,
+    heading: preset?.heading ?? template.title.color,
+    ...frameColorDefaults(id, preset?.heading),
+  }
+}
+
+export function paletteState(id: TemplateId, series: Series): PaletteState {
+  const saved = series.palettes?.[id]
+  if (saved) return saved
+  if (isSeriesComposition(id)) {
+    const selected = series.v3?.palette ?? 'primary'
+    const overrides = paletteOverrides(series.v3)
+    const active = Object.keys(overrides).length > 0
+    const previous = Object.entries(series.v3?.colorsByPalette ?? {}).find(([, values]) => Object.keys(values).length)
+    if (!active && !previous) return { selected }
+    const base = presetColors(id, active ? selected : previous![0] as PaletteVariant)
+    const changes = active ? overrides : previous![1]
+    return { selected: active ? 'custom' : selected,
+      custom: { ...base, ...changes, appLabel: changes.appLabel ?? changes.heading ?? base.heading } }
+  }
+  const { gradientOverride, textColor, frameColors } = series
+  if (!gradientOverride && !textColor && !frameColors) return { selected: 'primary' }
+  const base = presetColors(id, 'primary')
+  const custom = { ...base, ...frameColorDefaults(id, textColor), ...frameColors,
+    backgroundStart: gradientOverride?.first ?? base.backgroundStart,
+    backgroundEnd: gradientOverride?.last ?? base.backgroundEnd, heading: textColor ?? base.heading }
+  for (const variant of Object.keys(presets) as (keyof typeof presets)[]) {
+    const colors = presetColors(id, variant)
+    if (Object.entries(custom).every(([role, value]) => value === colors[role])) return { selected: variant }
+  }
+  return { selected: 'custom', custom }
+}
+
+export function projectColors(id: TemplateId, series: Series): Record<string, string> {
+  const { selected, custom } = paletteState(id, series)
+  return selected === 'custom' ? { ...presetColors(id, 'primary'), ...custom } : presetColors(id, selected)
+}
+
 export function gradientStops(id: string) {
   return templateFor(id).gradient
 }
@@ -104,9 +165,12 @@ export function compose(
     y: screen.y + (screen.height - height + placement.offsetY * Math.abs(screen.height - height)) / 2, width, height,
   }
   const decor = art.decorations[index % art.decorations.length]
+  const colors = projectColors(ref.id, series)
+  const first = colors.backgroundStart, last = colors.backgroundEnd
   return {
-    gradient: { ...gradientStops(ref.id), ...series.gradientOverride },
-    background: series.gradientOverride ? undefined : template.background,
+    colors,
+    gradient: { ...template.gradient, first, last },
+    background: first === template.gradient.first && last === template.gradient.last ? template.background : undefined,
     decoration: decor ? artwork[decor] ?? artUrl(decor) : undefined,
     phoneFrame: art.phoneFrame ? artUrl(art.phoneFrame) : undefined,
     box: screen, image, rotation, shadow, sourceRect: fit?.rect ? sourceRect : undefined,

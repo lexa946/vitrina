@@ -82,11 +82,11 @@ async function expectEditorMatches(page: Page, png: Uint8Array) {
   expect(same).toBe(true)
 }
 
-async function contrastSamples(page: Page, template: Template, factory: Uint8Array, png: Uint8Array, jpg: Uint8Array) {
+async function textColorSamples(page: Page, template: Template, factory: Uint8Array, png: Uint8Array, jpg: Uint8Array, expected: string) {
   const marks = [regions.name, regions.number, {
     x: template.x, y: template.y - 8, width: template.width, height: template.line * 2 + 8,
   }, ...(template.id === 'offset' ? [regions.side] : [])]
-  return page.locator('.phone-slide canvas').first().evaluate(async (mobile: HTMLCanvasElement, { images, marks, inks }) => {
+  return page.locator('.phone-slide canvas').first().evaluate(async (mobile: HTMLCanvasElement, { images, marks, inks, expectedInk }) => {
     const width = 270
     const height = 480
     const raster = new OffscreenCanvas(width, height)
@@ -102,33 +102,21 @@ async function contrastSamples(page: Page, template: Template, factory: Uint8Arr
       bitmap.close()
       return data
     }))
-    const linear = (c: number) => c < 10.31475 ? c / 3294.6 : ((c / 255 + .055) / 1.055) ** 2.4
-    const brightness = (image: Uint8ClampedArray, i: number) =>
-      .2126 * linear(image[i]) + .7152 * linear(image[i + 1]) + .0722 * linear(image[i + 2])
     const delta = (image: Uint8ClampedArray, i: number, ink: number[]) =>
       Math.max(...ink.map((c, channel) => Math.abs(c - image[i + channel])))
     const variants = [pixels(mobile), png, jpg]
     return marks.map((box, field) => {
-      const pairs: [number, number[]][] = []
+      const samples: number[] = []
       for (let y = Math.ceil(box.y); y < box.y + box.height; y++) {
         for (let x = box.x; x < box.x + box.width; x++) {
           const index = (y * width + x) * 4
-          if (delta(factory, index, inks[field]) > 7) continue
-          const out = [-4, -2, 2, 4, -width * 2, width * 2]
-            .map(offset => index + offset * 4).filter(i => delta(factory, i, inks[field]) > 70)
-          if (out.length) pairs.push([index, out])
+          if (delta(factory, index, inks[field]) <= 7) samples.push(index)
         }
       }
-      const ratios = variants.map(image => pairs.filter(([ink, out]) => {
-        const fg = brightness(image, ink)
-        return out.some(index => {
-          const bg = brightness(image, index)
-          return (Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05) >= 3.8
-        })
-      }).length / pairs.length)
-      return { samples: pairs.length, ratios }
+      const ratios = variants.map(image => samples.filter(index => delta(image, index, expectedInk) <= 35).length / samples.length)
+      return { samples: samples.length, ratios }
     })
-  }, { images: [factory, png, jpg].map(base64), marks, inks: template.ink.map(text) })
+  }, { images: [factory, png, jpg].map(base64), marks, expectedInk: text(expected), inks: template.ink.map(text) })
 }
 
 async function accentMarks(page: Page, template: Template, control: Uint8Array, png: Uint8Array, jpg: Uint8Array) {
@@ -197,11 +185,16 @@ for (const template of templates) {
     const colors = ['Синий', 'Зелёный', 'Персиковый', 'Лиловый', 'Тёмный', '#050505', '#FAFAFA']
     for (const color of colors) {
       await page.getByRole('button', { name: 'Вернуться к редактированию' }).click()
-      if (color.startsWith('#')) await page.getByRole('textbox', { name: 'Цвет серии', exact: true }).fill(color)
+      if (color.startsWith('#')) {
+        const start = page.getByLabel('Начало фона', { exact: true })
+        await start.fill(color)
+      }
       else await page.getByRole('button', { name: color, exact: true }).click()
       await preview(page)
       const files = await exportFiles(page, ['png', 'jpg'])
-      const result = await contrastSamples(page, template, factory, files.png!.frame, files.jpg!.frame)
+      const expected = color === 'Персиковый' ? '#411D25' : color === 'Зелёный' ? '#F6FFF7'
+        : color === 'Синий' || color === 'Лиловый' ? '#FFFFFF' : '#F5FAFF'
+      const result = await textColorSamples(page, template, factory, files.png!.frame, files.jpg!.frame, expected)
       for (const field of result) {
         expect(field.samples, color).toBeGreaterThan(8)
         expect(Math.min(...field.ratios), `${color}, ${JSON.stringify(result)}`).toBeGreaterThan(.48)

@@ -2,7 +2,7 @@ import { validCrop } from './editor/crop'
 import { sameProjectValue } from './project-equality'
 import { maxFrames } from './project-invariants'
 import { defaultPlacement, fullRect, validFitRect, validPlacement } from './project-geometry'
-import { paletteOverrides, withoutSlotReference } from './series-composition'
+import { withoutSlotReference } from './series-composition'
 import { supportsSchemaV1, isSeriesComposition, templateKey, type TemplateId } from './templates/template-registry'
 import type { MainFit, Project } from './project-types'
 import type { Command } from './project-command'
@@ -24,22 +24,11 @@ export function newProject(id: TemplateId): Project {
 }
 
 export function apply(project: Project, command: Command): Project {
-  if (command.type === 'v3Palette' || command.type === 'v3Color') {
-    if (!isSeriesComposition(project.template.id)) return project
-    const { colors: _legacy, ...settings } = project.series.v3 ?? { count: 4 }
-    const current = settings.palette ?? 'primary'
-    const colors = paletteOverrides(project.series.v3)
-    if (command.type === 'v3Color') {
-      if ((colors[command.role] ?? null) === command.value) return project
-      if (command.value === null) delete colors[command.role]
-      else colors[command.role] = command.value
-    } else if (command.value === current) return project
-    const colorsByPalette = { ...settings.colorsByPalette }
-    if (Object.keys(colors).length) colorsByPalette[current] = colors
-    else delete colorsByPalette[current]
-    return apply(project, { type: 'v3', value: {
-      ...settings, palette: command.type === 'v3Palette' ? command.value : current, colorsByPalette,
-    } })
+  if (command.type === 'palette') {
+    const { id } = project.template
+    const { palettes } = project.series
+    if (sameProjectValue(palettes?.[id], command.value)) return project
+    return { ...project, series: { ...project.series, palettes: { ...palettes, [id]: command.value } } }
   }
   if (command.type === 'v3Text') {
     if (!isSeriesComposition(project.template.id)) return project
@@ -64,13 +53,6 @@ export function apply(project: Project, command: Command): Project {
     if (!isSeriesComposition(project.template.id) || sameProjectValue(project.series.v3, command.value)) return project
     return { ...project, series: { ...project.series, v3: command.value } }
   }
-  if (command.type === 'textColor') {
-    if ((project.series.textColor ?? null) === command.value) return project
-    const series = { ...project.series }
-    if (command.value === null) delete series.textColor
-    else series.textColor = command.value
-    return { ...project, series }
-  }
   if (command.type === 'add') {
     if (!command.sources.length) return project
     if (project.frames.length + command.sources.length > maxFrames) throw Error('SeriesFull')
@@ -83,9 +65,8 @@ export function apply(project: Project, command: Command): Project {
       }))],
     }
   }
-  if (command.type === 'appName' || command.type === 'format' || command.type === 'gradient') {
-    const key = command.type === 'appName' ? 'appName'
-      : command.type === 'format' ? 'exportFormat' : 'gradientOverride'
+  if (command.type === 'appName' || command.type === 'format') {
+    const key = command.type === 'appName' ? 'appName' : 'exportFormat'
     if (sameProjectValue(project.series[key], command.value)) return project
     return { ...project, series: { ...project.series, [key]: command.value } }
   }

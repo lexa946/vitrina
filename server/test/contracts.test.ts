@@ -14,6 +14,12 @@ test('snapshot rejects unknown contracts, repeated frame IDs and mismatched crop
     frames: [], thumbnailAssetId: null,
   }
   assert.equal(snapshot.parse(project).projectName, 'Первый релиз')
+  const custom = { backgroundStart: '#123456', backgroundEnd: '#345678', heading: '#abcdef', index: '#112233' }
+  const palettes = { clean: { selected: 'custom', custom }, offset: { selected: 'ocean', custom } }
+  const stored = { ...project, series: { ...project.series, palettes } }
+  assert.deepEqual(snapshot.parse(stored).series.palettes, palettes)
+  assert.equal(snapshot.safeParse({ ...project, series: { ...project.series,
+    palettes: { clean: { selected: 'custom' } } } }).success, false)
   assert.equal(createProjectBody.safeParse({ ...project, ownerId: randomUUID() }).success, false)
   const frame = { id: randomUUID(), sourceId: randomUUID(), title: '', sideText: '' }
   assert.equal(snapshot.safeParse({ ...project, frames: [frame, frame], thumbnailAssetId: randomUUID() }).success, false)
@@ -53,6 +59,9 @@ test('V3 retains inactive template settings and checks their frame references', 
     frames: [frame], thumbnailAssetId: randomUUID(),
   }
   assert.deepEqual(parseSnapshot(project).series, project.series)
+  const series = { ...project.series, frameColors: { appLabel: '#123456', index: '#abcdef', sideText: '#112233', line: '#334455' },
+    v3: { count: 4, palette: 'forest', colorsByPalette: { forest: { secondaryHeading: '#fa02e9', appLabel: '#773344' } } } }
+  assert.deepEqual(parseSnapshot({ ...project, template: { id: 'acid-accent', version: 1 }, series }).series, series)
   const geometry = { count: 5, palette: 'alternative', slots: { '0': frame.id }, texts: { '0': 'День' } }
   const withSettings = (v3ByTemplate: object) => ({ ...project, series: { ...project.series, v3ByTemplate } })
   assert.deepEqual(parseSnapshot(withSettings({ geometry })).series, { ...project.series, v3ByTemplate: { geometry } })

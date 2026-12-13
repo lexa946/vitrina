@@ -21,10 +21,11 @@ export function frameComposition(frame: Frame, id: TemplateId) {
 export function thumbnailComposition(project: Pick<Project, 'template' | 'series' | 'frames'>) {
   const { appName, gradientOverride, textColor } = project.series
   const frame = project.frames[0]
+  const palette = project.series.palettes?.[project.template.id]
   if (frame && isSeriesComposition(project.template.id)) {
-    return { template: project.template, appName, gradientOverride, textColor, v3: activeSeriesComposition(project.series.v3),
+    return { template: project.template, appName, gradientOverride, textColor, palette, v3: activeSeriesComposition(project.series.v3),
       frames: project.frames.map(item => ({ id: item.id, ...frameComposition(item, project.template.id) })) }
   }
-  return frame && { template: project.template, appName, gradientOverride, textColor, total: project.frames.length,
+  return frame && { template: project.template, appName, gradientOverride, textColor, palette, frameColors: project.series.frameColors, total: project.frames.length,
     frame: frameComposition(frame, project.template.id) }
 }

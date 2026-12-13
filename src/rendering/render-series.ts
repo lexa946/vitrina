@@ -1,12 +1,13 @@
 import type { FrameScene } from './frame-scene'
 import type { MainFit, Project, Source } from '../model'
 import { defaultPlacement, fullRect } from '../project-geometry'
-import { paletteOverrides } from '../series-composition'
 import type { RenderWarning } from './render-warning'
-import { readableInk, inkBounds } from './text-contrast'
-import { contain, demoId, typography, seriesArtUrl } from '../templates/templates'
+import { inkBounds } from './ink-bounds'
+import { contain, demoId, projectColors, typography, seriesArtUrl } from '../templates/templates'
 import { templateKey, type SeriesTemplateId } from '../templates/template-registry'
-import { displayQuad, paletteFor, phoneTouches, resolveSeries, seriesLayerOrder, seriesModel, type Phone, type Point } from '../templates/series-layout'
+import { recolorBackground, recolorDecor } from './series-colors'
+import { decorLabels, displayQuad, paletteFor, phoneTouches, resolveSeries, seriesLayerOrder, seriesModel,
+  textColorRole, type Phone, type Point } from '../templates/series-layout'
 import loraUrl from '../../assets/templates/licenses/Lora-Variable.ttf?url'
 
 type Canvas = OffscreenCanvasRenderingContext2D
@@ -113,42 +114,7 @@ function roundedQuad(ctx: Canvas, quad: Point[], spread: number) {
   ctx.closePath()
 }
 
-const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
-let recolorCache: { key: string; table: Float32Array } | undefined
-
-function recolor(ctx: Canvas, original: Record<string, string>, palette: Record<string, string>) {
-  const key = JSON.stringify([original, palette])
-  if (recolorCache?.key !== key) {
-    const roles = Object.keys(original).filter(role => role !== 'heading' && role !== 'subtitle')
-    const swatches = roles.map(role => {
-      const base = rgb(original[role]), color = rgb(palette[role])
-      return { base, delta: color.map((value, i) => value - base[i]) }
-    })
-    const table = new Float32Array(32 ** 3 * 3)
-    for (let r = 0; r < 32; r++) for (let g = 0; g < 32; g++) for (let b = 0; b < 32; b++) {
-      const i = ((r * 32 + g) * 32 + b) * 3
-      let total = 0
-      for (const { base, delta } of swatches) {
-        const distance = (base[0] - (r * 8 + 4)) ** 2 + (base[1] - (g * 8 + 4)) ** 2 + (base[2] - (b * 8 + 4)) ** 2
-        const weight = 1 / (distance + 300) ** 2
-        for (let c = 0; c < 3; c++) table[i + c] += delta[c] * weight
-        total += weight
-      }
-      for (let c = 0; c < 3; c++) table[i + c] /= total
-    }
-    recolorCache = { key, table }
-  }
-  const image = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height)
-  const { data } = image
-  const { table } = recolorCache
-  for (let p = 0; p < data.length; p += 4) {
-    const i = (((data[p] >> 3) * 32 + (data[p + 1] >> 3)) * 32 + (data[p + 2] >> 3)) * 3
-    data[p] += table[i]
-    data[p + 1] += table[i + 1]
-    data[p + 2] += table[i + 2]
-  }
-  ctx.putImageData(image, 0, 0)
-}
+let decorSurface: OffscreenCanvas | undefined
 
 export function createSeriesScene(ctx: Canvas, id: SeriesTemplateId, project: Project, sources: ReadonlyMap<string, Source>,
   index: number, loadArt: ArtLoader, loadSource: BitmapLoader, wrap: Wrap): FrameScene {
@@ -157,9 +123,11 @@ export function createSeriesScene(ctx: Canvas, id: SeriesTemplateId, project: Pr
   const base = seriesModel(id)
   const artIndex = index < 4 ? index + 1 : id === 'geometry' ? 4 : id === 'panorama' ? 2 : 3
   const original = paletteFor(id)
-  const overrides = paletteOverrides(project.series.v3)
-  const palette = { ...paletteFor(id, project.series.v3?.palette), ...overrides }
-  const colorChanges = Object.keys(original).some(role => role !== 'heading' && role !== 'subtitle' && original[role] !== palette[role])
+  const palette = projectColors(id, project.series)
+  const decorRoles = Object.keys(decorLabels[id])
+  const colors = ['backgroundStart', 'backgroundEnd', ...decorRoles].map(role => [role, palette[role]])
+  const backgroundChanged = original.backgroundStart !== palette.backgroundStart || original.backgroundEnd !== palette.backgroundEnd
+  const decorChanged = decorRoles.some(role => original[role] !== palette[role])
   const localQuad = (phone: Phone) => displayQuad(phone).map(([x, y]): Point => [x - tile.x, y - tile.y])
   const shape = (devices: Phone[], x: number) => devices.map(phone =>
     displayQuad(phone).map(([px, py]) => [Math.round(px - x), Math.round(py)]))
@@ -171,8 +139,27 @@ export function createSeriesScene(ctx: Canvas, id: SeriesTemplateId, project: Pr
   const drawLayer = async (layer: typeof order[number]) => {
     if (layer === 'background' || layer === 'decor' || ((layer === 'shadow' || layer === 'frame') && body)) {
       const url = seriesArtUrl(id, layer, body && (layer === 'shadow' || layer === 'frame') ? body.frame : artIndex)
-      if (url) ctx.drawImage(await loadArt(url), 0, 0)
-      if (layer === 'decor' && colorChanges) recolor(ctx, original, palette)
+      if (!url) return
+      const art = await loadArt(url)
+      if (layer === 'decor' && decorChanged) {
+        if (!decorSurface || decorSurface.width !== art.width || decorSurface.height !== art.height) {
+          decorSurface = new OffscreenCanvas(art.width, art.height)
+        }
+        const decor = decorSurface.getContext('2d', { willReadFrequently: true })!
+        decor.clearRect(0, 0, art.width, art.height)
+        decor.drawImage(art, 0, 0)
+        const image = decor.getImageData(0, 0, art.width, art.height)
+        recolorDecor(image.data, original, palette, decorRoles)
+        decor.putImageData(image, 0, 0)
+        ctx.drawImage(decorSurface, 0, 0)
+      } else {
+        ctx.drawImage(art, 0, 0)
+        if (layer === 'background' && backgroundChanged) {
+          const image = ctx.getImageData(0, 0, art.width, art.height)
+          recolorBackground(image.data, original, palette)
+          ctx.putImageData(image, 0, 0)
+        }
+      }
       return
     }
     if (layer === 'shadow') {
@@ -207,8 +194,7 @@ export function createSeriesScene(ctx: Canvas, id: SeriesTemplateId, project: Pr
       if (!value) continue
       if (text.font === 'Lora') await loadLora()
       const field = text.kind === 'subtitle' ? 'sideText' : 'title'
-      const role = text.kind === 'subtitle' ? 'subtitle' : 'heading'
-      const color = palette[role]
+      const color = palette[textColorRole(text)]
       const centered = text.align === 'center'
       const x = text.x - tile.x + (centered ? text.width / 2 : 0)
       ctx.save()
@@ -228,8 +214,7 @@ export function createSeriesScene(ctx: Canvas, id: SeriesTemplateId, project: Pr
       ctx.beginPath()
       ctx.rect(clip.x, clip.y, clip.width, clip.height)
       ctx.clip()
-      ctx.fillStyle = readableInk(ctx, text.tone === 'dark' ? palette.backgroundStart : color,
-        colorChanges, ink, clip, 6, overrides[role])
+      ctx.fillStyle = color
       visible.forEach((line, i) => ctx.fillText(line, x, y + i * stride))
       ctx.restore()
     }
@@ -243,13 +228,12 @@ export function createSeriesScene(ctx: Canvas, id: SeriesTemplateId, project: Pr
       ctx.font = `${tag.fontWeight ?? 750} ${tag.size ?? 36}px ${fonts['Noto Sans']}`
       ctx.textBaseline = 'top'
       ctx.textAlign = tag.right ? 'right' : 'left'
-      ctx.fillStyle = palette.heading
+      ctx.fillStyle = palette.appLabel
       ctx.fillText(label, tag.x - tile.x, tag.y, 900)
       ctx.restore()
     }
   }
   const textAt = order.indexOf('text')
-  const colors = Object.entries(palette).filter(([role]) => role !== 'heading' && role !== 'subtitle')
   return {
     layers: order.map(layer => layer === 'text' ? drawTexts : () => drawLayer(layer)),
     warnings,

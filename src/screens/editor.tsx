@@ -58,8 +58,8 @@ export function Editor({ project, sources, frame, selected, select, importing, p
   const sort = useSorting(move)
   const frameWarnings = warnings && activeOutput && frameRenderKey(warnings.target) === frameRenderKey(activeOutput) ? warnings.warnings : []
   const textColor = project.series.textColor
-  const colors = JSON.stringify([project.id, id, project.series.gradientOverride, textColor,
-    project.series.v3?.palette, paletteOverrides(project.series.v3)])
+  const colors = JSON.stringify([project.id, id, project.series.gradientOverride, textColor, project.series.frameColors,
+    project.series.palettes?.[id], project.series.v3?.palette, paletteOverrides(project.series.v3)])
   const batch = useMemo(() => frameBatch(strip), [colors])
   useEffect(() => {
     strip.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })

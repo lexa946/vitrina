@@ -11,7 +11,7 @@ test('общий цвет публикуется для видимых кадр�
     type RenderRequest = {
       id: number
       task?: string
-      input?: { target: { index: number; project: { series: { textColor?: string } } } }
+      input?: { target: { index: number; project: { series: { palettes?: { offset?: { custom?: { index?: string } } } } } } }
     }
     window.Worker = class extends Worker {
       private failId?: number
@@ -26,7 +26,7 @@ test('общий цвет публикуется для видимых кадр�
 
       postMessage(request: RenderRequest, ...args: unknown[]) {
         if (!this.injected && request.task === 'render' && request.input?.target.index === 1 &&
-            request.input.target.project.series.textColor === '#258544') {
+            request.input.target.project.series.palettes?.offset?.custom?.index === '#258544') {
           this.injected = true
           this.failId = request.id
         }
@@ -52,7 +52,7 @@ test('общий цвет публикуется для видимых кадр�
     (element as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, 1, 1).data[3] === 255))).toBe(true)
   const before = await canvases.evaluateAll(elements => elements.map(element =>
     (element as HTMLCanvasElement).toDataURL()))
-  const color = page.locator('#text-color')
+  const color = page.getByLabel('Номер кадра', { exact: true })
   await color.evaluate((element: HTMLInputElement) => {
     const probe = (window as unknown as { colorPaintProbe: { enabled: boolean } }).colorPaintProbe
     probe.enabled = true

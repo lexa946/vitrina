@@ -1,11 +1,40 @@
 import { describe, expect, it } from 'vitest'
-import { apply, newProject, paletteOverrides } from '../src/model'
+import { apply, newProject } from '../src/model'
+import { paletteState, presetColors, projectColors } from '../src/templates/templates'
 import { seriesTemplateIds } from '../src/templates/template-registry'
-import { assignSlot, resolveSeries, sourceSlots, seriesModel } from '../src/templates/series-layout'
+import { assignSlot, decorLabels, paletteFor, resolveSeries, sourceSlots, seriesModel } from '../src/templates/series-layout'
+import { recolorBackground, recolorDecor } from '../src/rendering/series-colors'
 import { canExport, outputFrames } from '../src/templates/output-frames'
 import { frameRenderKey } from '../src/rendering/frame-render-key'
 
 describe('композиции серии', () => {
+  it.each(seriesTemplateIds)('%s: цвета декора независимы от фона и друг от друга', id => {
+    const original = paletteFor(id)
+    const roles = Object.keys(decorLabels[id])
+    expect(roles.sort()).toEqual(Object.keys(original).filter(role =>
+      !['backgroundStart', 'backgroundEnd', 'heading', 'subtitle'].includes(role)).sort())
+    const pixel = (hex: string) => [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16))
+    for (const role of roles) {
+      const palette = { ...original, [role]: '#12AB34' }
+      const background = new Uint8ClampedArray([38, 51, 25, 255, 195, 33, 70, 255])
+      const before = background.slice()
+      recolorBackground(background, original, palette)
+      expect(background).toEqual(before)
+      const decor = new Uint8ClampedArray(roles.flatMap(key => [...pixel(original[key]), 180]))
+      recolorDecor(decor, original, palette, roles)
+      expect([...decor]).toEqual(roles.flatMap(key => [...pixel(palette[key]), 180]))
+    }
+  })
+
+  it.each([['red-ribbon', '#A54156'], ['acid-accent', '#6B8F3B']] as const)(
+    '%s: перекрашивает запечённую линию, не затрагивая основу и прозрачность', (id, line) => {
+      const original = paletteFor(id)
+      const pixel = (hex: string) => [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16))
+      const base = pixel(original.accent)
+      const data = new Uint8ClampedArray([...pixel(line), 255, ...base, 255, 0, 0, 0, 0])
+      recolorDecor(data, original, { ...original, secondaryAccent: '#00FF00' }, Object.keys(decorLabels[id]))
+      expect([...data]).toEqual([0, 255, 0, 255, ...base, 255, 0, 0, 0, 0])
+    })
   it('переиспользует статическую геометрию шаблона', () => {
     expect(seriesModel('geometry', 8)).toBe(seriesModel('geometry', 8))
   })
@@ -27,18 +56,15 @@ describe('композиции серии', () => {
     project.frames.pop()
     expect(canExport(project)).toBe(false)
   })
-  it('относит старые ручные цвета к активной палитре и очищает только выбранный цвет', () => {
+  it('переносит прежние ручные цвета в Мою палитру без изменений встроенного пресета', () => {
     const project = newProject('red-ribbon')
     project.series.v3 = { count: 4, palette: 'alternative', colors: { backgroundStart: '#17D43B' } }
-    const primary = apply(project, { type: 'v3Palette', value: 'primary' })
-    expect(paletteOverrides(primary.series.v3)).toEqual({})
-    const primaryEdited = apply(primary, { type: 'v3Color', role: 'backgroundStart', value: '#12AB34' })
-    const alternative = apply(primaryEdited, { type: 'v3Palette', value: 'alternative' })
-    expect(paletteOverrides(alternative.series.v3)).toEqual({ backgroundStart: '#17D43B' })
-    const reset = apply(alternative, { type: 'v3Color', role: 'backgroundStart', value: null })
-    expect(paletteOverrides(reset.series.v3)).toEqual({})
-    expect(paletteOverrides(apply(reset, { type: 'v3Palette', value: 'primary' }).series.v3))
-      .toEqual({ backgroundStart: '#12AB34' })
+    const saved = paletteState('red-ribbon', project.series)
+    expect(saved.selected).toBe('custom')
+    expect(saved.custom).toEqual({ ...presetColors('red-ribbon', 'alternative'), backgroundStart: '#17D43B' })
+    const clean = apply(project, { type: 'palette', value: { ...saved, selected: 'alternative' } })
+    expect(projectColors('red-ribbon', clean.series)).toEqual(presetColors('red-ribbon', 'alternative'))
+    expect(paletteState('red-ribbon', clean.series).custom).toEqual(saved.custom)
   })
   for (const id of seriesTemplateIds) it(`${id} покрывает длины 3–10 и согласует полосы экспорта`, () => {
     for (let count = 3; count <= 10; count++) {
