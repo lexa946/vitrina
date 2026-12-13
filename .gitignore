@@ -4,10 +4,10 @@ dist/
 playwright-report/
 test-results/
 /0[1-7]-*.png
-/Vitrina-handoff.zip
-/vitrina-prototype-dist.zip
-/vitrina-dist.zip
-/vitrina-0.1.1-dist.zip
+/Skrinpak-handoff.zip
+/skrinpak-prototype-dist.zip
+/skrinpak-dist.zip
+/skrinpak-0.1.1-dist.zip
 .idea
 .env
 .env.local

@@ -145,7 +145,7 @@
         "operationId": "logout",
         "parameters": [
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -154,7 +154,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -201,7 +201,7 @@
         "operationId": "listProjects",
         "parameters": [
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -210,7 +210,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -278,7 +278,7 @@
         "operationId": "createProject",
         "parameters": [
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -287,7 +287,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -369,7 +369,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -378,7 +378,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -423,7 +423,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -432,7 +432,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -521,7 +521,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -530,7 +530,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -639,7 +639,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -648,7 +648,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -702,7 +702,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -711,7 +711,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -802,7 +802,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -811,7 +811,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -858,7 +858,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -867,7 +867,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -958,7 +958,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -967,7 +967,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -1040,7 +1040,7 @@
         "operationId": "beginUpload",
         "parameters": [
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -1049,7 +1049,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -1122,7 +1122,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -1131,7 +1131,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -1178,7 +1178,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -1187,7 +1187,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -1252,7 +1252,7 @@
         "operationId": "beginImport",
         "parameters": [
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -1261,7 +1261,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -1343,7 +1343,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -1352,7 +1352,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -1399,7 +1399,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -1408,7 +1408,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -1491,7 +1491,7 @@
         "operationId": "beginFork",
         "parameters": [
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -1500,7 +1500,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -1582,7 +1582,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -1591,7 +1591,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -1674,7 +1674,7 @@
         "operationId": "beginCreation",
         "parameters": [
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -1683,7 +1683,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -1765,7 +1765,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -1774,7 +1774,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -1821,7 +1821,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Account",
+            "name": "X-Skrinpak-Account",
             "in": "header",
             "required": true,
             "schema": {
@@ -1830,7 +1830,7 @@
             }
           },
           {
-            "name": "X-Vitrina-Snapshot-Schema",
+            "name": "X-Skrinpak-Snapshot-Schema",
             "in": "header",
             "required": false,
             "schema": {
@@ -1955,6 +1955,83 @@
               "series": {
                 "type": "object",
                 "properties": {
+                  "palettes": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "enum": [
+                        "clean",
+                        "offset",
+                        "detail",
+                        "frameless",
+                        "title-bottom",
+                        "red-ribbon",
+                        "soft-diagonal",
+                        "geometry",
+                        "gradient-collection",
+                        "acid-accent",
+                        "panorama",
+                        "neon-events"
+                      ]
+                    },
+                    "additionalProperties": {
+                      "type": "object",
+                      "properties": {
+                        "selected": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "primary",
+                                "alternative",
+                                "ocean",
+                                "forest",
+                                "peach",
+                                "lilac",
+                                "night"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "const": "custom"
+                            }
+                          ]
+                        },
+                        "custom": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "enum": [
+                              "backgroundStart",
+                              "backgroundEnd",
+                              "heading",
+                              "secondaryHeading",
+                              "appLabel",
+                              "subtitle",
+                              "accent",
+                              "secondaryAccent",
+                              "violet",
+                              "orange",
+                              "yellow",
+                              "blue",
+                              "line",
+                              "glow",
+                              "index",
+                              "sideText"
+                            ]
+                          },
+                          "additionalProperties": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-f]{6}$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "selected"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
                   "appName": {
                     "type": "string",
                     "maxLength": 1280
@@ -1987,6 +2064,22 @@
                   "textColor": {
                     "type": "string",
                     "pattern": "^#[0-9a-f]{6}$"
+                  },
+                  "frameColors": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "enum": [
+                        "appLabel",
+                        "index",
+                        "sideText",
+                        "line"
+                      ]
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-f]{6}$"
+                    }
                   },
                   "exportFormat": {
                     "type": "string",
@@ -2151,6 +2244,83 @@
               "series": {
                 "type": "object",
                 "properties": {
+                  "palettes": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "enum": [
+                        "clean",
+                        "offset",
+                        "detail",
+                        "frameless",
+                        "title-bottom",
+                        "red-ribbon",
+                        "soft-diagonal",
+                        "geometry",
+                        "gradient-collection",
+                        "acid-accent",
+                        "panorama",
+                        "neon-events"
+                      ]
+                    },
+                    "additionalProperties": {
+                      "type": "object",
+                      "properties": {
+                        "selected": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "primary",
+                                "alternative",
+                                "ocean",
+                                "forest",
+                                "peach",
+                                "lilac",
+                                "night"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "const": "custom"
+                            }
+                          ]
+                        },
+                        "custom": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "enum": [
+                              "backgroundStart",
+                              "backgroundEnd",
+                              "heading",
+                              "secondaryHeading",
+                              "appLabel",
+                              "subtitle",
+                              "accent",
+                              "secondaryAccent",
+                              "violet",
+                              "orange",
+                              "yellow",
+                              "blue",
+                              "line",
+                              "glow",
+                              "index",
+                              "sideText"
+                            ]
+                          },
+                          "additionalProperties": {
+                            "type": "string",
+                            "pattern": "^#[0-9a-f]{6}$"
+                          }
+                        }
+                      },
+                      "required": [
+                        "selected"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
                   "appName": {
                     "type": "string",
                     "maxLength": 1280
@@ -2184,6 +2354,22 @@
                     "type": "string",
                     "pattern": "^#[0-9a-f]{6}$"
                   },
+                  "frameColors": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "enum": [
+                        "appLabel",
+                        "index",
+                        "sideText",
+                        "line"
+                      ]
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-f]{6}$"
+                    }
+                  },
                   "exportFormat": {
                     "type": "string",
                     "enum": [
@@ -2203,7 +2389,12 @@
                         "type": "string",
                         "enum": [
                           "primary",
-                          "alternative"
+                          "alternative",
+                          "ocean",
+                          "forest",
+                          "peach",
+                          "lilac",
+                          "night"
                         ]
                       },
                       "colors": {
@@ -2214,6 +2405,8 @@
                             "backgroundStart",
                             "backgroundEnd",
                             "heading",
+                            "secondaryHeading",
+                            "appLabel",
                             "subtitle",
                             "accent",
                             "secondaryAccent",
@@ -2236,7 +2429,12 @@
                           "type": "string",
                           "enum": [
                             "primary",
-                            "alternative"
+                            "alternative",
+                            "ocean",
+                            "forest",
+                            "peach",
+                            "lilac",
+                            "night"
                           ]
                         },
                         "additionalProperties": {
@@ -2247,6 +2445,8 @@
                               "backgroundStart",
                               "backgroundEnd",
                               "heading",
+                              "secondaryHeading",
+                              "appLabel",
                               "subtitle",
                               "accent",
                               "secondaryAccent",
@@ -2319,7 +2519,12 @@
                           "type": "string",
                           "enum": [
                             "primary",
-                            "alternative"
+                            "alternative",
+                            "ocean",
+                            "forest",
+                            "peach",
+                            "lilac",
+                            "night"
                           ]
                         },
                         "colors": {
@@ -2330,6 +2535,8 @@
                               "backgroundStart",
                               "backgroundEnd",
                               "heading",
+                              "secondaryHeading",
+                              "appLabel",
                               "subtitle",
                               "accent",
                               "secondaryAccent",
@@ -2352,7 +2559,12 @@
                             "type": "string",
                             "enum": [
                               "primary",
-                              "alternative"
+                              "alternative",
+                              "ocean",
+                              "forest",
+                              "peach",
+                              "lilac",
+                              "night"
                             ]
                           },
                           "additionalProperties": {
@@ -2363,6 +2575,8 @@
                                 "backgroundStart",
                                 "backgroundEnd",
                                 "heading",
+                                "secondaryHeading",
+                                "appLabel",
                                 "subtitle",
                                 "accent",
                                 "secondaryAccent",
@@ -3291,7 +3505,7 @@
       "SessionCookie": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "__Host-vitrina-session"
+        "name": "__Host-skrinpak-session"
       }
     }
   }

@@ -17,7 +17,7 @@ export type CabinetOptions = {
   testLoginSecret?: string; journalBucket?: string; editorV2Write?: boolean
   afterCommit?: (request: FastifyRequest, reply: FastifyReply) => void
 }
-const accountHeader = 'x-vitrina-account'
+const accountHeader = 'x-skrinpak-account'
 
 export function createCabinet(options: CabinetOptions) {
   const { pool, client, bucket, origin } = options
@@ -85,7 +85,7 @@ export function createCabinet(options: CabinetOptions) {
       const key = (request: FastifyRequest) => parse(uuid, request.headers['idempotency-key'], 'InvalidOperationKey')
       const ensureSchema = (request: FastifyRequest, version: number, write = false) => {
         if (version < 2) return
-        if (request.headers['x-vitrina-snapshot-schema'] !== '2') conflict('ClientUpgradeRequired')
+        if (request.headers['x-skrinpak-snapshot-schema'] !== '2') conflict('ClientUpgradeRequired')
         if (write && options.editorV2Write === false) conflict('EditorWriteDisabled')
       }
       scoped.addHook('onRequest', async request => {

@@ -10,7 +10,7 @@ import { delayImport } from '../delayed-import'
 const fixtures = ['01-today', '02-calendar', '03-projects'].map(name =>
   path.resolve(`assets/punkt-screens/${name}.png`))
 async function evidence(page: Page, name: string) {
-  const folder = process.env.VITRINA_CABINET_EVIDENCE
+  const folder = process.env.SKRINPAK_CABINET_EVIDENCE
   if (!folder) return
   await mkdir(folder, { recursive: true })
   await page.screenshot({ path: path.join(folder, name + '.png') })
@@ -18,7 +18,7 @@ async function evidence(page: Page, name: string) {
 const signIn = async (page: Page) => {
   await page.getByRole('button', { name: 'Войти', exact: true }).click()
   const form = page.getByRole('dialog', { name: 'Вход', exact: true })
-  const email = `qa-${randomUUID()}@vitrina.test`
+  const email = `qa-${randomUUID()}@skrinpak.test`
   await form.getByLabel('Email').fill(email)
   await form.getByRole('button', { name: 'Получить код' }).click()
   const shown = form.getByLabel('ТЕСТОВЫЙ код')
@@ -144,7 +144,7 @@ test('выход из облачного проекта отбрасывает �
 })
 
 test('тестовый вход подсказывает адрес localhost при открытии с 127.0.0.1', async ({ page, baseURL }) => {
-  test.skip(!process.env.VITRINA_CABINET_BASE_URL || !baseURL || new URL(baseURL).hostname !== 'localhost',
+  test.skip(!process.env.SKRINPAK_CABINET_BASE_URL || !baseURL || new URL(baseURL).hostname !== 'localhost',
     'Для обоих адресов нужен запущенный Docker Compose.')
   const origin = new URL(baseURL!)
   const alias = new URL(origin)
@@ -319,14 +319,14 @@ test('перезагрузка восстанавливает опубликов
   const { account, csrf } = await (await page.request.get('/api/v1/session')).json()
   const intent = await page.request.post('/api/v1/project-creations', {
     headers: {
-      'X-Vitrina-Account': account.id, 'X-CSRF-Token': csrf, 'X-Vitrina-Snapshot-Schema': '2',
+      'X-Skrinpak-Account': account.id, 'X-CSRF-Token': csrf, 'X-Skrinpak-Snapshot-Schema': '2',
       'Idempotency-Key': randomUUID(), Origin: new URL(baseURL!).origin,
     },
     data: { projectName: 'Незавершённая серия', template: { id: 'clean', version: 1 } },
   })
   expect(intent.status()).toBe(201)
   const { creationId } = await intent.json()
-  await page.evaluate(({ account, id }) => sessionStorage.setItem('vitrina:pending-creation', JSON.stringify({ account, id })),
+  await page.evaluate(({ account, id }) => sessionStorage.setItem('skrinpak:pending-creation', JSON.stringify({ account, id })),
     { account: account.id, id: creationId })
   await page.reload()
   await expect(page.getByText('Незавершённый проект не опубликован.', { exact: false })).toBeVisible()
@@ -348,7 +348,7 @@ test('перезагрузка восстанавливает опубликов
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Восстановленная серия' })).toBeVisible()
   await expect(page.getByRole('option')).toHaveCount(3)
-  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('vitrina:pending-creation'))).toBeNull()
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('skrinpak:pending-creation'))).toBeNull()
 })
 
 test('запоздалое восстановление после смены аккаунта не открывает старый проект и не очищает новую попытку', async ({ browser, page, baseURL }) => {
@@ -378,17 +378,17 @@ test('запоздалое восстановление после смены а
         })
       }
     }, old)
-    await page.evaluate(({ account, id }) => sessionStorage.setItem('vitrina:pending-creation', JSON.stringify({ account, id })), old)
+    await page.evaluate(({ account, id }) => sessionStorage.setItem('skrinpak:pending-creation', JSON.stringify({ account, id })), old)
     await page.reload()
     await expect(page.locator('html')).toHaveAttribute('data-recovery-waiting', 'true')
     await page.context().addCookies(await device.cookies())
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     await expect(page.getByRole('dialog', { name: 'Вход', exact: true })).toBeVisible()
     const [opened, stored] = await page.evaluate(async pending => {
-      sessionStorage.setItem('vitrina:pending-creation', JSON.stringify(pending))
+      sessionStorage.setItem('skrinpak:pending-creation', JSON.stringify(pending))
       window.dispatchEvent(new Event('acceptance:release-recovery'))
       await new Promise(resolve => setTimeout(resolve, 0))
-      return [document.documentElement.hasAttribute('data-old-project-requested'), sessionStorage.getItem('vitrina:pending-creation')]
+      return [document.documentElement.hasAttribute('data-old-project-requested'), sessionStorage.getItem('skrinpak:pending-creation')]
     }, pending)
     expect(opened).toBe(false)
     expect(stored).toBe(JSON.stringify(pending))
@@ -406,8 +406,8 @@ test('атомарное создание из примерки, подгонк�
   await expect(page.getByRole('radio', { name: 'Заголовок снизу' })).toBeChecked()
   await page.getByLabel('Название проекта').fill('Из примерки')
   const identity = await (await page.request.get('/api/v1/session')).json()
-  const headers = { 'X-Vitrina-Account': identity.account.id, 'X-CSRF-Token': identity.csrf,
-    Origin: new URL(baseURL!).origin, 'X-Vitrina-Snapshot-Schema': '2' }
+  const headers = { 'X-Skrinpak-Account': identity.account.id, 'X-CSRF-Token': identity.csrf,
+    Origin: new URL(baseURL!).origin, 'X-Skrinpak-Snapshot-Schema': '2' }
   const keys: string[] = []
   await page.route('**/api/v1/project-creations/*/commit', async route => {
     keys.push(route.request().headers()['idempotency-key'])
@@ -431,7 +431,7 @@ test('атомарное создание из примерки, подгонк�
   expect(listing.projects).toHaveLength(1)
   const id = listing.projects[0].projectId
   const route = `/api/v1/projects/${id}`
-  const legacyRead = await page.request.get(route, { headers: { 'X-Vitrina-Account': headers['X-Vitrina-Account'] } })
+  const legacyRead = await page.request.get(route, { headers: { 'X-Skrinpak-Account': headers['X-Skrinpak-Account'] } })
   expect(legacyRead.status()).toBe(409)
   expect((await legacyRead.json()).code).toBe('ClientUpgradeRequired')
   const current = await (await page.request.get(route, { headers })).json()
@@ -491,7 +491,7 @@ test('конфликт двух открытых редакторов, прав�
 })
 
 test('редактор скрывается при отзыве сессии и повторяет подтверждённую запись после входа', async ({ page }) => {
-  test.skip(Boolean(process.env.VITRINA_CABINET_BASE_URL), 'Управление временем кода требует отдельного тестового PostgreSQL.')
+  test.skip(Boolean(process.env.SKRINPAK_CABINET_BASE_URL), 'Управление временем кода требует отдельного тестового PostgreSQL.')
   await page.goto('/')
   const email = await signIn(page)
   await createProject(page)
@@ -507,7 +507,7 @@ test('редактор скрывается при отзыве сессии и 
     const saved = await route.fetch()
     expect(saved.status()).toBe(200)
     const logout = await page.request.post('/api/v1/auth/logout', { headers: {
-      Origin: 'http://localhost:5180', 'X-CSRF-Token': identity.csrf, 'X-Vitrina-Account': identity.account.id,
+      Origin: 'http://localhost:5180', 'X-CSRF-Token': identity.csrf, 'X-Skrinpak-Account': identity.account.id,
     } })
     expect(logout.status()).toBe(204)
     await route.fulfill({ status: 401, json: { code: 'SignInRequired' } })
@@ -519,7 +519,7 @@ test('редактор скрывается при отзыве сессии и 
   await evidence(page, 'relogin')
   const require = createRequire(new URL('../../server/package.json', import.meta.url))
   const { Pool } = require('pg')
-  const pool = new Pool({ connectionString: 'postgresql://vitrina_probe:local-vitrina-probe-db@127.0.0.1:55443/vitrina_probe' })
+  const pool = new Pool({ connectionString: 'postgresql://skrinpak_probe:local-skrinpak-probe-db@127.0.0.1:55443/skrinpak_probe' })
   try {
     await pool.query("UPDATE cabinet_login_challenges SET created_at=now()-interval '61 seconds' WHERE email=$1", [email])
   } finally { await pool.end() }
@@ -622,7 +622,7 @@ test('UI-аудит: кабинет сохраняет Мою палитру о�
   await expect(color).toHaveValue('#b93457')
 })
 
-const profileRuns = Number(process.env.VITRINA_CABINET_MEASURE ?? 0)
+const profileRuns = Number(process.env.SKRINPAK_CABINET_MEASURE ?? 0)
 if (profileRuns > 0) {
   for (const profile of [
     { name: 'Основной', down: 50, up: 20, rtt: 50 },

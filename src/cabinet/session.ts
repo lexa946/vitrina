@@ -295,7 +295,7 @@ async function deliverExport() {
       try {
         await api(`/projects/${id}/exports`, { method: 'POST', key: item.key,
           body: { revision: item.revision, renderRevision: item.renderRevision }, signal }, auth)
-        if (!signal.aborted) window.dispatchEvent(new Event('vitrina:export-mark'))
+        if (!signal.aborted) window.dispatchEvent(new Event('skrinpak:export-mark'))
       } catch (error) {
         if (signal.aborted) return
         if (error instanceof ApiError && (error.status === 401 || error.code === 'AccountChanged')) {

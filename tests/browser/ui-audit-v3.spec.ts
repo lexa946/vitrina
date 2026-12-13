@@ -5,7 +5,7 @@ import { unzipSync } from 'fflate'
 
 const files = ['01-today', '02-calendar', '03-projects', '04-focus', '05-progress']
   .map(name => path.resolve(`assets/punkt-screens/${name}.png`))
-const evidence = process.env.VITRINA_UI_AUDIT_EVIDENCE
+const evidence = process.env.SKRINPAK_UI_AUDIT_EVIDENCE
 const mobile = { width: 390, height: 844 }
 const noPageOverflow = async (page: Page) => expect.poll(() => page.evaluate(() =>
   document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width)

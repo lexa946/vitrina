@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { api, ApiError, cabinetEnabled, cabinetOrigin, type Credentials, type Identity } from './api'
 import * as cloud from './session'
 
-export const accountChannel = cabinetEnabled ? new BroadcastChannel('vitrina:account') : undefined
+export const accountChannel = cabinetEnabled ? new BroadcastChannel('skrinpak:account') : undefined
 
 export function useCabinetIdentity(getCredentials: () => Credentials | null,
   accept: (credentials: Credentials, initial: boolean) => Promise<void>, onError: (reason: unknown) => void) {

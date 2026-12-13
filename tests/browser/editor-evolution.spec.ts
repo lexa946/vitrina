@@ -6,7 +6,7 @@ import { delayImport } from '../delayed-import'
 
 const fixtures = ['01-today', '02-calendar', '03-projects', '04-focus', '05-progress']
   .map(name => path.resolve(`assets/punkt-screens/${name}.png`))
-const evidence = process.env.VITRINA_EDITOR_EVIDENCE
+const evidence = process.env.SKRINPAK_EDITOR_EVIDENCE
 
 async function drawCrop(page: Page, source: ReturnType<Page['locator']>, width: number, height: number, left = 0, top = 0) {
   await source.scrollIntoViewIfNeeded()

@@ -97,10 +97,10 @@ export async function storeUpload(pool: Pool, store: Store, session: Session, id
     const signal = AbortSignal.timeout(45_000)
     await store.client.send(new PutObjectCommand({
       ...target, Body: bytes, ContentLength: bytes.length, ContentType: info.mime,
-      Metadata: { 'vitrina-sha256': hash(bytes) },
+      Metadata: { 'skrinpak-sha256': hash(bytes) },
     }), { abortSignal: signal })
     const object = await store.client.send(new HeadObjectCommand(target), { abortSignal: signal })
-    if (object.ContentLength !== bytes.length || object.Metadata?.['vitrina-sha256'] !== hash(bytes)) {
+    if (object.ContentLength !== bytes.length || object.Metadata?.['skrinpak-sha256'] !== hash(bytes)) {
       throw new CabinetError(503, 'ObjectUnavailable')
     }
     return await accountTransaction(pool, session, async db => {

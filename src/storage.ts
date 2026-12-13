@@ -17,16 +17,41 @@ export type ImportPin = { accountId: string; head: Head; project: Project; begin
 let connection: ReturnType<typeof openDB<Schema>> | undefined
 export const storageEvents = new EventTarget()
 
+async function previousDraft() {
+  if (!indexedDB.databases) return
+  const databases = await indexedDB.databases()
+  const previous = databases.find(db => db.name === 'vitrina')
+  if (!previous?.name || databases.some(db => db.name === 'skrinpak')) return
+  const db = await openDB<Schema>(previous.name)
+  try {
+    const tx = db.transaction(db.objectStoreNames)
+    const [draft, sources, imports] = await Promise.all([
+      tx.objectStore('drafts').get('active'),
+      tx.objectStore('sources').getAll(),
+      db.objectStoreNames.contains('imports') ? tx.objectStore('imports').getAll() : [],
+    ])
+    await tx.done
+    return { draft, sources, imports, version: db.version }
+  } finally {
+    db.close()
+  }
+}
+
 function database() {
   if (!connection) {
     const importVersion = import.meta.env.DEV && import.meta.env.VITE_CABINET_TEST === '1' ? 2 : undefined
-    const opened = openDB<Schema>('vitrina', importVersion, {
-      upgrade(db, oldVersion, newVersion) {
+    const opened = previousDraft().then(previous => openDB<Schema>('skrinpak', importVersion ?? previous?.version, {
+      upgrade(db, oldVersion, newVersion, tx) {
         if (oldVersion < 1) {
           db.createObjectStore('drafts')
           db.createObjectStore('sources', { keyPath: 'id' }).createIndex('draftId', 'draftId')
         }
         if (newVersion === 2) db.createObjectStore('imports')
+        if (oldVersion === 0 && previous) {
+          if (previous.draft) void tx.objectStore('drafts').put(previous.draft, 'active')
+          for (const source of previous.sources) void tx.objectStore('sources').put(source)
+          for (const pin of previous.imports) void tx.objectStore('imports').put(pin, pin.accountId)
+        }
       },
       blocked() {
         storageEvents.dispatchEvent(new Event('blocked'))
@@ -38,7 +63,7 @@ function database() {
       terminated() {
         connection = undefined
       },
-    })
+    }))
     connection = opened
     void opened.catch(() => { if (connection === opened) connection = undefined })
   }
@@ -186,7 +211,7 @@ export async function releaseImport(account: string) {
 export async function acquireDraftLock(): Promise<(() => void) | null> {
   if (!navigator.locks) throw Error('LocksUnavailable')
   return new Promise((resolve, reject) => {
-    void navigator.locks.request('vitrina:active-draft', { ifAvailable: true }, lock => {
+    void navigator.locks.request('skrinpak:active-draft', { ifAvailable: true }, lock => {
       if (!lock) return resolve(null)
       return new Promise<void>(release => resolve(release))
     }).catch(reject)

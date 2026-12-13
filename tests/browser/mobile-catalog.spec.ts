@@ -14,7 +14,7 @@ async function fitsWidth(page: Page, elements: Locator, width: number) {
 }
 
 async function capture(page: Page, width: number, name: string) {
-  const folder = process.env.VITRINA_MOBILE_CATALOG_EVIDENCE
+  const folder = process.env.SKRINPAK_MOBILE_CATALOG_EVIDENCE
   if (!folder || width !== 390) return
   if (name === 'catalog-before-upload') {
     await page.locator('.catalog img').evaluateAll(images => Promise.all(images.map(image => (image as HTMLImageElement).decode())))
@@ -26,7 +26,7 @@ async function capture(page: Page, width: number, name: string) {
     }).length), { timeout: 25_000 }).toBe(fixtures.length)
   }
   await mkdir(folder, { recursive: true })
-  await page.screenshot({ path: path.join(folder, `${process.env.VITRINA_BROWSER ?? 'chromium'}-${name}.png`) })
+  await page.screenshot({ path: path.join(folder, `${process.env.SKRINPAK_BROWSER ?? 'chromium'}-${name}.png`) })
 }
 
 for (const { width, height, columns } of [

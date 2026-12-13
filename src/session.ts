@@ -53,7 +53,7 @@ function unlock() {
   release = null
 }
 const changesPending = () => revision !== savedRevision
-const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('vitrina:draft') : null
+const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('skrinpak:draft') : null
 const updateUnload = pendingUnload(changesPending)
 
 function install(draft: Draft | null) {
@@ -195,8 +195,8 @@ export function save(retry = false): Promise<void> {
     if (!persistAsked) {
       persistAsked = true
       try {
-        if (!localStorage.getItem('vitrina:persist-requested')) {
-          localStorage.setItem('vitrina:persist-requested', '1')
+        if (!localStorage.getItem('skrinpak:persist-requested')) {
+          localStorage.setItem('skrinpak:persist-requested', '1')
           void navigator.storage?.persist?.().catch(() => {})
         }
       } catch { /* Persistence is optional when storage settings disallow it. */ }

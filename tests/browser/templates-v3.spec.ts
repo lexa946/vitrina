@@ -7,7 +7,7 @@ import { inspectImage } from '../../src/rendering/images'
 const templates = ['red-ribbon', 'soft-diagonal', 'geometry', 'gradient-collection', 'acid-accent', 'panorama', 'neon-events']
 const fixtures = ['01-today', '02-calendar', '03-projects', '04-focus', '05-progress']
   .map(name => path.resolve(`assets/punkt-screens/${name}.png`))
-const evidence = process.env.VITRINA_V3_EVIDENCE
+const evidence = process.env.SKRINPAK_V3_EVIDENCE
 
 async function openTrial(page: Page, id: string, files = fixtures) {
   await page.goto('/')

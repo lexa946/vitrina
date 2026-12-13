@@ -6,12 +6,12 @@ const { setTimeout: delay } = require('node:timers/promises')
 const build = readFileSync('dist/index.html', 'utf8').match(/assets\/index-[^"]+\.js/)?.[0]
 const fixtures = ['01-today', '02-calendar', '03-projects', '04-focus', '05-progress']
   .map(name => `assets/punkt-screens/${name}.png`)
-const baseURL = process.env.VITRINA_PERF_URL ?? 'http://localhost:4173'
-const repeats = Number(process.env.VITRINA_PERF_REPEATS ?? 20)
-const burst = Number(process.env.VITRINA_PERF_BURST ?? 1)
-const counts = (process.env.VITRINA_PERF_COUNTS ?? '10,3').split(',').map(Number)
-const mode = process.env.VITRINA_PERF_MODE ?? 'text'
-const templates = (process.env.VITRINA_PERF_TEMPLATES ?? 'red-ribbon,panorama,offset').split(',')
+const baseURL = process.env.SKRINPAK_PERF_URL ?? 'http://localhost:4173'
+const repeats = Number(process.env.SKRINPAK_PERF_REPEATS ?? 20)
+const burst = Number(process.env.SKRINPAK_PERF_BURST ?? 1)
+const counts = (process.env.SKRINPAK_PERF_COUNTS ?? '10,3').split(',').map(Number)
+const mode = process.env.SKRINPAK_PERF_MODE ?? 'text'
+const templates = (process.env.SKRINPAK_PERF_TEMPLATES ?? 'red-ribbon,panorama,offset').split(',')
 
 function instrument() {
   const bitmaps = new WeakMap()

@@ -6,7 +6,7 @@ import { inspectImage } from '../../src/rendering/images'
 
 const fixtures = ['01-today', '02-calendar', '03-projects', '04-focus'].map(file =>
   path.resolve(`assets/punkt-screens/${file}.png`))
-const archiveDir = process.env.VITRINA_ACCEPTANCE_DIR
+const archiveDir = process.env.SKRINPAK_ACCEPTANCE_DIR
 
 async function screenshot(page: Page, name: string) {
   if (!archiveDir) return

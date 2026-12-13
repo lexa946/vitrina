@@ -5,7 +5,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { Card } from '../../src/cabinet/api'
 
 const demo = path.resolve('tests/fixtures/cabinet')
-const evidence = process.env.VITRINA_CABINET_VISUAL
+const evidence = process.env.SKRINPAK_CABINET_VISUAL
 
 async function screenshot(page: Page, name: string) {
   if (!evidence) return

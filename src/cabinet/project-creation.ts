@@ -14,7 +14,7 @@ type Attempt = {
   staged?: CloudSnapshot
 }
 type CreationResult = { head: CloudHead } | { projectId: string }
-const storageKey = 'vitrina:pending-creation'
+const storageKey = 'skrinpak:pending-creation'
 
 function storedCreation(): Pending | null {
   try {

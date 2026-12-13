@@ -4,7 +4,7 @@ import { unzipSync } from 'fflate'
 import path from 'node:path'
 
 test('A: образец в редакторе, ленте и PNG', async ({ page, browser }) => {
-  const demo = process.env.VITRINA_ACCEPTANCE_DIR
+  const demo = process.env.SKRINPAK_ACCEPTANCE_DIR
   await page.goto('/#prototype')
   const first = page.locator('.editor-frame.selected canvas')
   await expect(first).toHaveAttribute('width', '1080')
@@ -128,7 +128,7 @@ test('A: дополнительные строки, замена глифа и �
     return pixels.some((channel, i) => i % 4 === 0 && channel > 240 &&
       pixels[i + 1] > 240 && pixels[i + 2] > 240 && pixels[i + 3] === 255)
   }))).toEqual(titles.map(() => true))
-  const demo = process.env.VITRINA_ACCEPTANCE_DIR
+  const demo = process.env.SKRINPAK_ACCEPTANCE_DIR
   if (demo) {
     await mkdir(demo, { recursive: true })
     await page.screenshot({ path: `${demo}/typography-cases.png` })

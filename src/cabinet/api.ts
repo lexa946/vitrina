@@ -39,8 +39,8 @@ async function request(path: string, options: Options, credentials?: Credentials
       method, signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       credentials: 'same-origin', cache: 'no-store', redirect: 'error',
       headers: {
-        'X-Vitrina-Snapshot-Schema': '2',
-        ...(credentials ? { 'x-vitrina-account': credentials.account.id } : {}),
+        'X-Skrinpak-Snapshot-Schema': '2',
+        ...(credentials ? { 'x-skrinpak-account': credentials.account.id } : {}),
         ...(credentials && method !== 'GET' ? { 'x-csrf-token': credentials.csrf } : {}),
         ...(key ? { 'Idempotency-Key': key } : {}),
         ...(revision !== undefined ? { 'If-Match': `"${revision}"` } : {}),

@@ -163,8 +163,8 @@ function App() {
   useEffect(() => {
     if (!cabinetEnabled) return
     const updated = () => setRevision(value => value + 1)
-    window.addEventListener('vitrina:export-mark', updated)
-    return () => window.removeEventListener('vitrina:export-mark', updated)
+    window.addEventListener('skrinpak:export-mark', updated)
+    return () => window.removeEventListener('skrinpak:export-mark', updated)
   }, [])
   const needsDemo = Boolean(prototype)
   useEffect(() => {

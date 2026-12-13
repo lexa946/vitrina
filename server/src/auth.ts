@@ -3,7 +3,7 @@ import type { FastifyRequest } from 'fastify'
 import type { Pool, PoolClient } from 'pg'
 import { CabinetError } from './contracts'
 
-export const cookieName = '__Host-vitrina-session'
+export const cookieName = '__Host-skrinpak-session'
 export const hash = (data: string | Buffer) => createHash('sha256').update(data).digest('hex')
 
 export type Session = { tokenHash: string; accountId: string; csrf: string; email: string }

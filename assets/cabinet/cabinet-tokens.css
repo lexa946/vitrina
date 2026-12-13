@@ -1,6 +1,6 @@
 
 @font-face {
-  font-family: "Vitrina Cabinet Sans";
+  font-family: "Skrinpak Cabinet Sans";
   src: url("./fonts/noto-sans-cyrillic-wght-normal.woff2") format("woff2");
   font-style: normal;
   font-weight: 100 900;
@@ -9,7 +9,7 @@
 }
 
 @font-face {
-  font-family: "Vitrina Cabinet Sans";
+  font-family: "Skrinpak Cabinet Sans";
   src: url("./fonts/noto-sans-latin-wght-normal.woff2") format("woff2");
   font-style: normal;
   font-weight: 100 900;
@@ -18,7 +18,7 @@
 }
 
 @font-face {
-  font-family: "Vitrina Cabinet Mono";
+  font-family: "Skrinpak Cabinet Mono";
   src: url("./fonts/noto-sans-mono-latin-wght-normal.woff2") format("woff2");
   font-style: normal;
   font-weight: 100 900;
@@ -26,8 +26,8 @@
 }
 
 :root {
-  --cabinet-font: "Segoe UI", "Vitrina Cabinet Sans", sans-serif;
-  --cabinet-font-technical: Consolas, "Vitrina Cabinet Mono", monospace;
+  --cabinet-font: "Segoe UI", "Skrinpak Cabinet Sans", sans-serif;
+  --cabinet-font-technical: Consolas, "Skrinpak Cabinet Mono", monospace;
   --cabinet-ink: #17231f;
   --cabinet-muted: #58665d;
   --cabinet-page: #f6f7f1;
