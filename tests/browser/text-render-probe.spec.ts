@@ -19,9 +19,10 @@ test('проба: повторная отрисовка после измене�
   })
   await page.goto('/')
   await page.getByRole('button', { name: 'Выбрать шаблон', exact: true }).click()
-  await page.getByLabel('Скриншоты для примерки').setInputFiles(fixtures)
-  await page.locator('.template-card:has(.template-art.offset)')
-    .getByRole('button', { name: 'Открыть в редакторе' }).click()
+  await page.locator('.template-card:has(.template-art.offset)').getByRole('button', { name: 'Смотреть шаблон' }).click()
+  await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+  await page.getByLabel('Исходные скриншоты').setInputFiles(fixtures)
+  await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
   await expect(page.locator('.editor-frame.selected canvas')).toHaveAttribute('width', '1080')
   const field = page.getByLabel('Заголовок кадра')
   const times: number[] = []

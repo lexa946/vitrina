@@ -8,13 +8,14 @@ for (const template of ['offset', 'panorama']) {
     const name = `Очень-длинное-имя-скриншота-для-проверки-обрезки-${template}.png`
     await page.goto('/')
     await page.getByRole('button', { name: 'Выбрать шаблон', exact: true }).click()
-    await page.getByLabel('Скриншоты для примерки').setInputFiles([
+    await page.locator(`.template-card:has(.template-art.${template})`).getByRole('button', { name: 'Смотреть шаблон' }).click()
+    await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+    await page.getByLabel('Исходные скриншоты').setInputFiles([
       { name: '01.png', mimeType: 'image/png', buffer: await readFile(file) },
       { name: '02.png', mimeType: 'image/png', buffer: await readFile(path.resolve('assets/punkt-screens/02-calendar.png')) },
       { name, mimeType: 'image/png', buffer: await readFile(file) },
     ])
-    await page.locator(`.template-card:has(.template-art.${template})`)
-      .getByRole('button', { name: 'Открыть в редакторе' }).click()
+    await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
     const rows = page.locator('.source-list .source-row')
     const hint = page.locator('.source-name-tooltip')
     await expect.poll(() => rows.locator('canvas').evaluateAll(canvases =>

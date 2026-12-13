@@ -1668,245 +1668,6 @@
           }
         }
       }
-    },
-    "/project-creations": {
-      "post": {
-        "operationId": "beginCreation",
-        "parameters": [
-          {
-            "name": "X-Skrinpak-Account",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "X-Skrinpak-Snapshot-Schema",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "const": "2"
-            }
-          },
-          {
-            "name": "Origin",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateProject"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Успех",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Creation"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Код ошибки и ID запроса",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/project-creations/{id}": {
-      "get": {
-        "operationId": "getCreation",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "X-Skrinpak-Account",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "X-Skrinpak-Snapshot-Schema",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "const": "2"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Успех",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Creation"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Код ошибки и ID запроса",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/project-creations/{id}/commit": {
-      "post": {
-        "operationId": "commitCreation",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "X-Skrinpak-Account",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "X-Skrinpak-Snapshot-Schema",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "const": "2"
-            }
-          },
-          {
-            "name": "Origin",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Snapshot"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Успех",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Creation"
-                }
-              }
-            }
-          },
-          "201": {
-            "description": "Успех",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Creation"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Код ошибки и ID запроса",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
@@ -2031,6 +1792,35 @@
                       ],
                       "additionalProperties": false
                     }
+                  },
+                  "emptyFrames": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[0-9]$"
+                    },
+                    "additionalProperties": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string",
+                          "maxLength": 8000
+                        },
+                        "sideText": {
+                          "type": "string",
+                          "maxLength": 8000
+                        }
+                      },
+                      "required": [
+                        "title"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "frameCount": {
+                    "type": "integer",
+                    "minimum": 3,
+                    "maximum": 10
                   },
                   "appName": {
                     "type": "string",
@@ -2320,6 +2110,35 @@
                       ],
                       "additionalProperties": false
                     }
+                  },
+                  "emptyFrames": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "pattern": "^[0-9]$"
+                    },
+                    "additionalProperties": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string",
+                          "maxLength": 8000
+                        },
+                        "sideText": {
+                          "type": "string",
+                          "maxLength": 8000
+                        }
+                      },
+                      "required": [
+                        "title"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "frameCount": {
+                    "type": "integer",
+                    "minimum": 3,
+                    "maximum": 10
                   },
                   "appName": {
                     "type": "string",
@@ -2888,8 +2707,7 @@
             "enum": [
               "project",
               "draft-import",
-              "project-fork",
-              "project-creation"
+              "project-fork"
             ]
           },
           "scopeId": {
@@ -3452,30 +3270,6 @@
           }
         },
         "required": [
-          "projectId"
-        ]
-      },
-      "Creation": {
-        "type": "object",
-        "properties": {
-          "creationId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "projectId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "creationId",
           "projectId"
         ]
       },

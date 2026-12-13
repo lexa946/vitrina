@@ -20,7 +20,7 @@ type File = {
   id: string; kind: Kind; mime: 'image/png' | 'image/jpeg'; bytes: number; raw_width: number; raw_height: number;
   width: number; height: number; object_key: string; sha256: string
 }
-type Scope = { kind: 'project' | 'draft-import' | 'project-fork' | 'project-creation'; id: string }
+type Scope = { kind: 'project' | 'draft-import' | 'project-fork'; id: string }
 
 const fileUrl = (id: string, revision: number, asset: string) =>
   `/api/v1/projects/${id}/revisions/${revision}/files/${asset}`

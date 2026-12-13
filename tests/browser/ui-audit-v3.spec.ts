@@ -21,11 +21,13 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: path.join(evidence, name + '.png') })
 }
 
-async function openTrial(page: Page, template: string, inputs: Parameters<ReturnType<Page['getByLabel']>['setInputFiles']>[0] = files) {
+async function openEditorWithFiles(page: Page, template: string, inputs: Parameters<ReturnType<Page['getByLabel']>['setInputFiles']>[0] = files) {
   await page.goto('/')
   await page.getByRole('button', { name: 'Выбрать шаблон', exact: true }).click()
-  await page.getByLabel('Скриншоты для примерки').setInputFiles(inputs)
-  await page.locator(`.template-card:has(.template-art.${template})`).getByRole('button', { name: 'Открыть в редакторе' }).click()
+  await page.locator(`.template-card:has(.template-art.${template})`).getByRole('button', { name: 'Смотреть шаблон' }).click()
+  await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+  await page.getByLabel('Исходные скриншоты').setInputFiles(inputs)
+  await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Тексты серии', exact: true })).toBeVisible()
 }
 
@@ -37,7 +39,7 @@ async function switchTo(page: Page, id: string) {
 }
 
 test('UI-аудит: мобильные вкладки, тексты, подгонка и ZIP', async ({ page }) => {
-  await openTrial(page, 'panorama', files.slice(0, 3))
+  await openEditorWithFiles(page, 'panorama', files.slice(0, 3))
   await page.setViewportSize(mobile)
   const frames = page.getByRole('button', { name: 'Кадры', exact: true })
   const settings = page.getByRole('button', { name: 'Настройки', exact: true })
@@ -68,7 +70,7 @@ test('UI-аудит: мобильные вкладки, тексты, подго
   await noPageOverflow(page)
 })
 test('UI-аудит: Моя палитра переживает смену шаблона, перезагрузку и отмену', async ({ page }) => {
-  await openTrial(page, 'red-ribbon')
+  await openEditorWithFiles(page, 'red-ribbon')
   await palette(page).getByRole('button', { name: 'Альтернативная' }).click()
   await expect(color(page)).toBeVisible()
   const end = page.getByLabel('Конец фона', { exact: true })
@@ -118,7 +120,7 @@ test('UI-аудит: панели шаблонов, назначения и дл
   const names = ['punkt-android-ui-2026-12-05-release-v01.png', 'punkt-android-ui-2026-12-05-release-v02.png']
   const inputs = names.map(name => ({ name, buffer: png, mimeType: 'image/png' }))
   const other = await Promise.all(files.slice(2).map(async file => ({ name: path.basename(file), buffer: await readFile(file), mimeType: 'image/png' })))
-  await openTrial(page, 'red-ribbon', [...inputs, ...other])
+  await openEditorWithFiles(page, 'red-ribbon', [...inputs, ...other])
   for (const id of ['red-ribbon', 'soft-diagonal', 'geometry', 'gradient-collection', 'acid-accent', 'panorama', 'neon-events']) {
     if (id !== 'red-ribbon') {
       const dialog = await switchTo(page, id)

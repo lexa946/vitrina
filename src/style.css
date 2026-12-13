@@ -76,8 +76,6 @@ img, canvas { display: block; max-width: 100%; }
 .five, .three, .four { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(6px, .75vw, 16px); }
 .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.trial-assignments { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px; }
-.trial-assignments label { display: grid; gap: 4px; max-width: 240px; }
 .frame-picture, .frame-placeholder { width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 6px; background: #d7dfd1; object-fit: fill; }
 .originals .five { justify-items: center; }
 .originals .five img { width: 84%; aspect-ratio: 9 / 16; border-radius: 6px; }
@@ -110,17 +108,7 @@ img, canvas { display: block; max-width: 100%; }
 .catalog { grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 14px; }
 .catalog .template-copy { padding: 14px; }
 .catalog .template-copy > div > button { width: 100%; }
-.template-title-link { font: inherit; letter-spacing: inherit; text-align: left; }
-.trial-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; margin-top: 20px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; background: #edf3e6; }
-.trial-controls .actions { margin-left: auto; }
-.trial-sources { display: flex; gap: 7px; flex-wrap: wrap; }
-.trial-sources > div { position: relative; width: 45px; text-align: center; }
-.trial-sources canvas { width: 100%; height: 55px; object-fit: contain; }
-.trial-order { display: flex; justify-content: center; }
-.trial-order button { padding: 0 5px; }
-.trial-cover { width: 44%; }
 .v3-catalog-cover { display: block; width: 100%; border-radius: 6px; }
-.trial-preview { margin-top: 24px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #edf3e6; }
 .comparison-strip { display: flex; gap: 7px; overflow-x: auto; padding: 7px; }
 .comparison-strip figure { flex: 0 0 clamp(80px, 9.5vw, 130px); }
 .comparison-strip figcaption { color: var(--muted); margin-top: 4px; }
@@ -143,14 +131,6 @@ img, canvas { display: block; max-width: 100%; }
   .guest-template-layout .catalog { grid-template-columns: minmax(0, 1fr); margin-top: 22px; }
   .guest-template-layout .template-copy { grid-template-columns: minmax(0, 1fr); }
   .guest-template-layout .template-art { grid-template-columns: minmax(0, 1fr); }
-  .guest-template-layout .trial-controls { padding: 12px; }
-  .guest-template-layout .trial-controls .actions { flex-basis: 100%; margin-left: 0; }
-  .guest-template-layout .trial-controls .actions button { max-width: 100%; white-space: normal; }
-  .guest-template-layout .trial-sources { min-width: 0; }
-  .guest-template-layout .trial-preview,
-  .guest-template-layout .trial-assignments label { min-width: 0; }
-  .guest-template-layout .trial-preview .board-heading { flex-wrap: wrap; }
-  .guest-template-layout .trial-preview select { max-width: 100%; min-width: 0; }
   .guest-template-layout .page-heading { flex-direction: column; align-items: flex-start; }
   .guest-template-layout .template-board { padding: 12px; }
 }
@@ -330,7 +310,7 @@ figcaption { margin-top: 10px; text-align: center; font-size: .83rem; color: #d9
 .editor-dialog > .caption { margin-top: 4px; }
 .editor-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-block: 14px; }
 .editor-comparison section { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #edf3e6; }
-.editor-comparison select, .trial-preview select { font: inherit; color: inherit; background: white; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+.editor-comparison select { font: inherit; color: inherit; background: white; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
 .editor-dialog-actions { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .editor-dialog-actions > p { max-width: 64ch; }
 .fit-source, .fit-result { position: relative; margin: 10px auto; touch-action: none; user-select: none; }

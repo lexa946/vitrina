@@ -125,7 +125,7 @@ export async function retry<T>(action: () => Promise<T>, signal: AbortSignal): P
   }
 }
 
-export type UploadScope = { scopeKind: 'project' | 'draft-import' | 'project-fork' | 'project-creation'; scopeId: string }
+export type UploadScope = { scopeKind: 'project' | 'draft-import' | 'project-fork'; scopeId: string }
 type UploadIntent = { uploadId: string; state: string; assetId?: string }
 async function upload(blob: Blob, kind: FileRef['kind'], scope: UploadScope, credentials: Credentials, signal: AbortSignal) {
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))

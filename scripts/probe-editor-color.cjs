@@ -84,9 +84,11 @@ async function measure(page, template, count) {
   await page.addInitScript(instrument)
   await page.goto(baseURL)
   await page.getByRole('button', { name: 'Выбрать шаблон', exact: true }).click()
-  await page.getByLabel('Скриншоты для примерки').setInputFiles([...fixtures, ...fixtures].slice(0, count))
   await page.locator(`.template-card:has(.template-art.${template})`)
-    .getByRole('button', { name: 'Открыть в редакторе' }).click()
+    .getByRole('button', { name: 'Смотреть шаблон' }).click()
+  await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+  await page.getByLabel('Исходные скриншоты').setInputFiles([...fixtures, ...fixtures].slice(0, count))
+  await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
   if (v3) await page.getByLabel('Кадров в серии').selectOption(String(count))
   if (action === 'palette') await palette.evaluate(element => { element.id = 'perf-palette' })
   await page.waitForFunction(expected => {

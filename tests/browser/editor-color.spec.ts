@@ -43,9 +43,10 @@ test('общий цвет публикуется для видимых кадр�
   })
   await page.goto('/')
   await page.getByRole('button', { name: 'Выбрать шаблон', exact: true }).click()
-  await page.getByLabel('Скриншоты для примерки').setInputFiles(fixtures)
-  await page.locator('.template-card:has(.template-art.offset)')
-    .getByRole('button', { name: 'Открыть в редакторе' }).click()
+  await page.locator('.template-card:has(.template-art.offset)').getByRole('button', { name: 'Смотреть шаблон' }).click()
+  await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+  await page.getByLabel('Исходные скриншоты').setInputFiles(fixtures)
+  await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
   const canvases = page.locator('.editor-frame canvas')
   await expect(canvases).toHaveCount(3)
   await expect.poll(() => canvases.evaluateAll(elements => elements.every(element =>

@@ -1,6 +1,6 @@
 import { messageFor } from './error-message'
 import { addTarget, prepareProjectImport, type ImportTarget, type Rejected } from './editor/import-batch'
-import { apply, maxFrames, newProject, type Command, type Snapshot, type Source, type TemplateId, type SeriesCompositionSettings } from './model'
+import { maxFrames, newProject, type Command, type Snapshot, type Source, type TemplateId } from './model'
 import { compactSnapshot } from './project-history'
 import { editController, stepSnapshot } from './editor/workspace-edit'
 import { subscriptions } from './editor/subscriptions'
@@ -109,7 +109,7 @@ async function lock() {
   }
 }
 
-export async function start(template: TemplateId, accepted: readonly Source[] = [], v3?: SeriesCompositionSettings) {
+export async function start(template: TemplateId) {
   if (state.busy || state.importing || exiting) return false
   const hadLock = Boolean(release)
   update({ busy: true })
@@ -120,19 +120,16 @@ export async function start(template: TemplateId, accepted: readonly Source[] = 
     const head = await readHead()
     if ((head || changesPending()) &&
       !window.confirm('Начать новый проект? Сохранённый черновик будет заменён после записи первого файла.')) return false
-    const blank = newProject(template)
-    const files = accepted.map(source => ({ ...source, draftId: blank.id }))
-    const project = apply(blank, { type: 'add', sources: files })
-    const snapshot = { project: v3 ? apply(project, { type: 'v3', value: v3 }) : project, past: [], future: [] }
-    const sources = new Map(files.map(source => [source.id, source]))
-    expected = files.length ? await commitDraft(head, snapshot, sources) : head
+    const snapshot = { project: newProject(template), past: [], future: [] }
+    const sources = new Map<string, Source>()
+    expected = head
     revision = savedRevision = 0
     edits.reset()
     writeConflict = false
     updateUnload()
     update({
       snapshot, sources,
-      status: files.length ? 'saved' : 'idle', storageError: '', rejected: [], notice: '', available: Boolean(expected),
+      status: 'idle', storageError: '', rejected: [], notice: '', available: Boolean(expected),
     })
     started = true
     return true

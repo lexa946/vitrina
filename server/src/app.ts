@@ -96,7 +96,7 @@ export function createCabinet(options: CabinetOptions) {
         sessions.set(request, session)
       })
       registerProjectRoutes(scoped, { pool, store, access, id, key, ensureSchema, journalBucket: options.journalBucket, afterCommit: options.afterCommit })
-      registerUploadRoutes(scoped, { pool, store, access, id, ensureSchema })
+      registerUploadRoutes(scoped, { pool, store, access, id })
       registerWorkflowRoutes(scoped, { pool, access, id, key, ensureSchema })
     })
   }, { prefix: '/api/v1' })

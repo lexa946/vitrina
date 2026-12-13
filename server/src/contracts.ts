@@ -94,7 +94,7 @@ export const snapshot = z.discriminatedUnion('schemaVersion', [snapshotV1, snaps
 })
 export const createProjectBody = z.strictObject({ projectName, template })
 export const renameBody = z.strictObject({ projectName })
-export const scopeKind = z.enum(['project', 'draft-import', 'project-fork', 'project-creation'])
+export const scopeKind = z.enum(['project', 'draft-import', 'project-fork'])
 export const kind = z.enum(['source', 'thumbnail'])
 export const uploadBody = z.strictObject({
   scopeKind, scopeId: uuid, kind,

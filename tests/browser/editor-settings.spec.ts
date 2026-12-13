@@ -10,9 +10,10 @@ const files = ['01-today', '02-calendar', '03-projects', '04-focus', '05-progres
 async function openOffset(page: Page) {
   await page.goto('/')
   await page.getByRole('button', { name: 'Выбрать шаблон', exact: true }).click()
-  await page.getByLabel('Скриншоты для примерки').setInputFiles(files)
-  await page.locator('.template-card:has(.template-art.offset)')
-    .getByRole('button', { name: 'Открыть в редакторе' }).click()
+  await page.locator('.template-card:has(.template-art.offset)').getByRole('button', { name: 'Смотреть шаблон' }).click()
+  await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+  await page.getByLabel('Исходные скриншоты').setInputFiles(files)
+  await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
 }
 
 async function switchTo(page: Page, id: string) {

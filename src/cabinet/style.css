@@ -325,7 +325,6 @@ body:has(.cabinet-setup-layout) { min-width: 0; }
 .new-project .alert { margin-top: 16px; }
 .new-project-next { flex: none; margin-top: 16px; justify-content: flex-end; gap: 15px; }
 .new-project-next button { min-height: 46px; padding-inline: 16px; }
-.new-project-next .new-project-try { margin-right: auto; padding-inline: 0; }
 
 @media (max-width: 900px) {
   .new-project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
@@ -344,7 +343,6 @@ body:has(.cabinet-setup-layout) { min-width: 0; }
   .new-project .template-art { padding: 12px; }
   .new-project-next { flex-wrap: nowrap; gap: 10px; margin-top: 10px; }
   .new-project-next p { display: none; }
-  .new-project-next .new-project-try { white-space: normal; text-align: left; }
 }
 @media (max-height: 700px) {
   .cabinet-setup-layout > .new-project { padding-block: 12px; }

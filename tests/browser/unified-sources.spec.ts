@@ -8,9 +8,10 @@ const pictures = ['01-today', '02-calendar', '03-projects']
 test('замена и подгонка исходника применяются вместе и отменяются одним действием', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Выбрать шаблон', exact: true }).click()
-  await page.getByLabel('Скриншоты для примерки').setInputFiles(pictures)
-  await page.locator('.template-card:has(.template-art.offset)')
-    .getByRole('button', { name: 'Открыть в редакторе' }).click()
+  await page.locator('.template-card:has(.template-art.offset)').getByRole('button', { name: 'Смотреть шаблон' }).click()
+  await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+  await page.getByLabel('Исходные скриншоты').setInputFiles(pictures)
+  await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
 
   const rows = page.locator('.source-list .source-row')
   await expect(rows).toHaveCount(3)
@@ -40,9 +41,10 @@ test('замена и подгонка исходника применяются
 test('предупреждение о пустом назначении ведёт к выбору файла', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Выбрать шаблон', exact: true }).click()
-  await page.getByLabel('Скриншоты для примерки').setInputFiles(pictures)
-  await page.locator('.template-card:has(.template-art.panorama)')
-    .getByRole('button', { name: 'Открыть в редакторе' }).click()
+  await page.locator('.template-card:has(.template-art.panorama)').getByRole('button', { name: 'Смотреть шаблон' }).click()
+  await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+  await page.getByLabel('Исходные скриншоты').setInputFiles(pictures)
+  await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
   await setSeriesCount(page, 5)
   await page.getByRole('tab', { name: 'Назначения' }).click()
   const assignments = page.locator('.sources-panel .source-assignments select')

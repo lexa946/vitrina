@@ -10,16 +10,17 @@ const fixtures = ['01-today', '02-calendar', '03-projects', '04-focus', '05-prog
   .map(name => path.resolve(`assets/punkt-screens/${name}.png`))
 const evidence = process.env.SKRINPAK_V3_EVIDENCE
 
-async function openTrial(page: Page, id: string, files = fixtures) {
+async function openEditorWithFiles(page: Page, id: string, files = fixtures) {
   await page.goto('/')
   await page.getByRole('button', { name: 'Выбрать шаблон', exact: true }).click()
-  await page.getByLabel('Скриншоты для примерки').setInputFiles(files)
-  await expect(page.getByText(`Загружено · ${files.length} из 10`)).toBeVisible()
-  await page.locator(`.template-card:has(.template-art.${id})`).getByRole('button', { name: 'Открыть в редакторе' }).click()
+  await page.locator(`.template-card:has(.template-art.${id})`).getByRole('button', { name: 'Смотреть шаблон' }).click()
+  await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+  await page.getByLabel('Исходные скриншоты').setInputFiles(files)
+  await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
 }
 
 test('Колесо прокручивает карточки на холсте без изменения масштаба', async ({ page }) => {
-  await openTrial(page, 'red-ribbon')
+  await openEditorWithFiles(page, 'red-ribbon')
   const strip = page.locator('.editor-strip')
   const scale = page.locator('.stage-footer code')
   await page.getByRole('button', { name: 'Увеличить масштаб' }).click()
@@ -36,7 +37,7 @@ test('Колесо прокручивает карточки на холсте �
 })
 
 test('Удаление исходника из редактора и отмена', async ({ page }) => {
-  await openTrial(page, 'red-ribbon')
+  await openEditorWithFiles(page, 'red-ribbon')
   const rows = page.locator('.source-row')
   const remove = page.getByRole('button', { name: 'Удалить исходник 02-calendar.png' })
   await remove.click()
@@ -48,7 +49,7 @@ test('Удаление исходника из редактора и отмен�
 })
 
 test('Смена шаблона сразу показывает следующий шаблон', async ({ page }) => {
-  await openTrial(page, 'red-ribbon')
+  await openEditorWithFiles(page, 'red-ribbon')
   const dialog = page.getByRole('dialog', { name: 'Сменить шаблон' })
   const previews = dialog.locator('.comparison-strip canvas')
   for (const id of ['neon-events', 'geometry']) {
@@ -84,7 +85,7 @@ async function download(page: Page, count: number, format: 'png' | 'jpg') {
 
 for (const id of templates) test(`V3 ${id}: каталог, палитры и архивы на 3, 4, 5, 7 и 10 кадров`, async ({ page }) => {
   test.setTimeout(240_000)
-  await openTrial(page, id, [...fixtures, ...fixtures])
+  await openEditorWithFiles(page, id, [...fixtures, ...fixtures])
   const palette = page.getByLabel('Цветовая палитра')
   await page.getByLabel('Заголовок кадра').fill('День под\nконтролем')
   await expect(page.getByLabel('Заголовок кадра')).toHaveValue('День под\nконтролем')
@@ -128,7 +129,7 @@ async function expectPhoneGaps(rail: ReturnType<Page['locator']>) {
 }
 
 test('Геометрия восстанавливает настройки после смены шаблона и показывает зазоры между всеми пятью кадрами', async ({ page }) => {
-  await openTrial(page, 'geometry')
+  await openEditorWithFiles(page, 'geometry')
   const count = page.getByLabel('Кадров в серии')
   const heading = page.getByLabel('Заголовок кадра')
   const palette = page.getByLabel('Цветовая палитра')
@@ -246,7 +247,7 @@ test('V3: базовые раскладки сверяются с PNG дизай
 
 for (const [id, first] of [['soft-diagonal', 1], ['geometry', 2], ['panorama', 3]] as const) {
   test(`V3 ${id}: обе части телефона обновляются при замене и подгонке`, async ({ page }) => {
-    await openTrial(page, id)
+    await openEditorWithFiles(page, id)
     const cards = page.getByRole('listbox', { name: 'Кадры серии' }).getByRole('option')
     await cards.nth(first - 1).click()
     const pixels = () => Promise.all([first - 1, first].map(index => cards.nth(index).locator('canvas').evaluate(canvas => {
@@ -292,36 +293,8 @@ for (const [id, first] of [['soft-diagonal', 1], ['geometry', 2], ['panorama', 3
   })
 }
 
-test('V3 сохраняет назначения примерки и лишний исходник в гостевом черновике', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Выбрать шаблон', exact: true }).click()
-  await page.getByLabel('Скриншоты для примерки').setInputFiles(fixtures)
-  await expect(page.getByText('Загружено · 5 из 10')).toBeVisible()
-  await page.getByLabel('Шаблон примерки').selectOption('panorama')
-  await page.getByLabel('Кадров в примерке').selectOption('5')
-  await page.getByRole('combobox', { name: 'Исходник · 03–04', exact: true }).selectOption({ label: '05-progress.png' })
-  await page.locator('.template-card:has(.template-art.panorama)').getByRole('button', { name: 'Открыть в редакторе' }).click()
-  const slot = page.getByRole('combobox', { name: 'Кадры 03–04', exact: true })
-  await page.getByRole('listbox', { name: 'Кадры серии' }).getByRole('option').nth(2).click()
-  await page.getByRole('tab', { name: 'Назначения' }).click()
-  await expect(slot.locator('option:checked')).toHaveText('05-progress.png')
-  await page.getByRole('tab', { name: 'Исходники' }).click()
-  await expect(page.locator('.source-row').filter({ hasText: '03-projects' })).toContainText('Вне серии')
-  await page.getByLabel('Цветовая палитра').getByRole('button', { name: 'Альтернативная' }).click()
-  await expect(page.getByText('Черновик сохранён')).toBeVisible()
-  await page.reload()
-  await page.getByRole('button', { name: 'Продолжить черновик' }).click()
-  await expect(page.getByLabel('Кадров в серии')).toHaveText('5')
-  await expect(page.getByLabel('Цветовая палитра').getByRole('button', { name: 'Альтернативная' })).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('listbox', { name: 'Кадры серии' }).getByRole('option').nth(2).click()
-  await page.getByRole('tab', { name: 'Назначения' }).click()
-  await expect(slot.locator('option:checked')).toHaveText('05-progress.png')
-  await page.getByRole('tab', { name: 'Исходники' }).click()
-  await expect(page.locator('.source-row')).toHaveCount(5)
-})
-
 test('Панель серии содержит смену шаблона и ограничивает счётчик кадров', async ({ page }) => {
-  await openTrial(page, 'geometry')
+  await openEditorWithFiles(page, 'geometry')
   const series = page.locator('.settings-panel details').filter({ hasText: 'Вся серия' })
   await expect(series.getByRole('button', { name: 'Сменить шаблон' })).toBeVisible()
   await expect(page.locator('.editor-toolbar')).not.toContainText('Сменить шаблон')

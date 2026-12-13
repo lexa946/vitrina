@@ -9,12 +9,13 @@ const fixtures = ['01-today', '02-calendar', '03-projects', '04-focus', '05-prog
 const row = (page: Page, number: string) => page.getByRole('article', { name: `Кадр ${number}`, exact: true })
 const openTexts = (page: Page) => page.getByRole('button', { name: 'Тексты серии', exact: true }).click()
 
-async function openTrial(page: Page, template: string, files = fixtures) {
+async function openEditorWithFiles(page: Page, template: string, files = fixtures) {
   await page.goto('/')
   await page.getByRole('button', { name: 'Выбрать шаблон', exact: true }).click()
-  await page.getByLabel('Скриншоты для примерки').setInputFiles(files)
-  await expect(page.getByText(`Загружено · ${files.length} из 10`)).toBeVisible()
-  await page.locator(`.template-card:has(.template-art.${template})`).getByRole('button', { name: 'Открыть в редакторе' }).click()
+  await page.locator(`.template-card:has(.template-art.${template})`).getByRole('button', { name: 'Смотреть шаблон' }).click()
+  await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+  await page.getByLabel('Исходные скриншоты').setInputFiles(files)
+  await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
 }
 
 async function download(page: Page) {
@@ -33,7 +34,7 @@ async function download(page: Page) {
 
 test('тексты восьми кадров сохраняются, обновляют рендер и попадают в ZIP', async ({ page }) => {
   test.setTimeout(90_000)
-  await openTrial(page, 'offset', [...fixtures, ...fixtures.slice(0, 3)])
+  await openEditorWithFiles(page, 'offset', [...fixtures, ...fixtures.slice(0, 3)])
   const original = await download(page)
   await page.getByLabel('Кадры серии').getByRole('option').nth(2).click()
   await openTexts(page)
@@ -68,7 +69,7 @@ test('тексты восьми кадров сохраняются, обнов�
 })
 
 test('сводка переполнений переводит фокус к двум полям, включая свёрнутый кадр при 390 px', async ({ page }) => {
-  await openTrial(page, 'offset')
+  await openEditorWithFiles(page, 'offset')
   await openTexts(page)
   const long = Array.from({ length: 12 }, () => 'Длинная строка').join('\n')
   const title = row(page, '02').getByRole('textbox', { name: 'Заголовок кадра', exact: true })
@@ -105,7 +106,7 @@ test('сводка переполнений переводит фокус к д�
 })
 
 test('Панорама: текст относится к выходному кадру, а кадр без зон остаётся в серии', async ({ page }) => {
-  await openTrial(page, 'panorama')
+  await openEditorWithFiles(page, 'panorama')
   await page.getByLabel('Кадры серии').getByRole('option').nth(2).click()
   await page.getByRole('tab', { name: 'Назначения' }).click()
   await expect(page.getByRole('combobox', { name: 'Кадры 03–04', exact: true })).toBeVisible()
@@ -133,7 +134,7 @@ test('заголовок V3 запрашивает только свою мин�
     }
     window.Worker = CountingWorker
   })
-  await openTrial(page, 'geometry')
+  await openEditorWithFiles(page, 'geometry')
   await setSeriesCount(page, 8)
   await page.getByRole('listbox', { name: 'Кадры серии' }).getByRole('option').nth(2).click()
   await openTexts(page)

@@ -177,7 +177,7 @@ test('real PostgreSQL and S3 keep one full revision across lost response, race, 
     method: 'POST', expected: 201, key: randomUUID(),
     body: { projectName: 'Проба сохранения', template: { id: 'clean', version: 1 } },
   })
-  for (const path of ['/projects', '/project-creations']) {
+  for (const path of ['/projects']) {
     await json(path, second, {
       method: 'POST', expected: 409, key: randomUUID(),
       body: { projectName: '  ПРОБА сохранения ', template: { id: 'frameless', version: 1 } },

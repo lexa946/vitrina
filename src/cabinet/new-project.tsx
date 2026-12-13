@@ -5,9 +5,9 @@ import { templateDefinitions } from '../templates/template-registry'
 import { errorText } from './api'
 import { CabinetIcon } from './visual'
 
-export function NewProject({ initialTemplate, initialName = '', preview, submit, tryTemplates, children }: {
+export function NewProject({ initialTemplate, initialName = '', preview, submit, children }: {
   initialTemplate: TemplateId; initialName?: string; preview: (id: TemplateId) => ReactNode
-  submit: (name: string, template: TemplateId) => Promise<void>; tryTemplates?: () => void; children?: ReactNode
+  submit: (name: string, template: TemplateId) => Promise<void>; children?: ReactNode
 }) {
   const [name, setName] = useState(initialName)
   const [template, setTemplate] = useState(initialTemplate)
@@ -58,8 +58,6 @@ export function NewProject({ initialTemplate, initialName = '', preview, submit,
       {children}
       {problem && <p className="alert" role="alert">{problem}</p>}
       <div className="actions new-project-next">
-        {tryTemplates && <button className="plain new-project-try" type="button" disabled={busy}
-          onClick={tryTemplates}>Примерить на своих скриншотах</button>}
         <p>Далее — загрузка скриншотов.</p>
         <button className="primary" type="submit" disabled={busy || !name.trim()}>
           {busy ? 'Создаём…' : 'Создать проект'}<CabinetIcon name="arrow-right" />

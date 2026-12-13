@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import logo from '../assets/brand/skrinpak-logo.svg'
 import { demoProject, demoProjects, loadDemo } from './templates/demo'
@@ -16,8 +16,8 @@ import { accountChannel, useCabinetIdentity, useCabinetOpening } from './cabinet
 import { Login, Logout, NewProject, Projects, RenameProject, Transfer } from './cabinet/ui'
 import { CabinetIcon, CabinetMenu } from './cabinet/visual'
 import { readHead, readImport } from './storage'
-import { editorV2Write, selectableTemplates, two, seriesCatalogUrl } from './templates/templates'
-import { TrialFrames, trialProject, useTemplateTry } from './templates/template-try'
+import { two, seriesCatalogUrl } from './templates/templates'
+import { newProject } from './model'
 import { work } from './rendering/worker-client'
 import { Editor } from './screens/editor'
 import { RejectedFiles } from './editor/frame-controls'
@@ -73,9 +73,6 @@ function App() {
   useEffect(() => {
     if (view === 'projects') focusCreateCard(createCard.current)
   }, [view, checking, focusCreateCard])
-  const trial = useTemplateTry()
-  const trialProjects = useMemo(() => new Map(trial.files.length ? selectableTemplates.map(({ id }) =>
-    [id as TemplateId, trialProject(id as TemplateId, trial.files, trial.settings[id as TemplateId])] as const) : []), [trial.files, trial.settings])
   const creation = useProjectCreation()
   const { creating } = creation
   const emailHint = useRef('')
@@ -110,8 +107,7 @@ function App() {
     authWork.current.abort()
     authWork.current = new AbortController()
     abortOpening()
-    const { hasFiles, discardedFiles } = creation.accountChanged(value?.account.id)
-    if (discardedFiles || (!value && !hasFiles)) trial.reset()
+    creation.accountChanged(value?.account.id)
     authRef.current = value
     setAuth(value)
     cloud.updateExportAccount(value)
@@ -135,7 +131,6 @@ function App() {
     const signal = authWork.current.signal
     if (initial && !initialPrototype) {
       navigation.show('projects')
-      await creation.recover(current, signal, openProject)
     }
     if (signal.aborted) return
     if (cloud.owner()) void cloud.resume(current)
@@ -186,7 +181,6 @@ function App() {
 
   function navigate(next: View, correction?: ExportCorrection) {
     if (next === 'editor' || next === 'upload' || next === 'home') restoreCreateFocus.current = false
-    if (next !== 'catalog' && next !== 'template' && next !== 'new-project') trial.reset()
     navigation.show(next, correction)
   }
   function backFromTexts() {
@@ -199,9 +193,8 @@ function App() {
     if (!current) return
     const signal = authWork.current.signal
     try {
-      await creation.create(name, trialProjects.get(id) ?? trialProject(id, trial.files), trial.files, current, signal, async (result, signal) => {
-        if ('projectId' in result) return openProject(result.projectId, signal)
-        cloud.install(result.head, new Map(), current)
+      await creation.create(name, newProject(id).template, current, signal, head => {
+        cloud.install(head, new Map(), current)
         session.activate('cloud')
         setSelected('')
         navigate('upload')
@@ -214,12 +207,10 @@ function App() {
 
   const start = async (id: TemplateId) => {
     if (authRef.current) { setSetupTemplate(id); navigate('new-project'); return }
-    const accepted = trial.files
-    if (await session.start(id, accepted, trial.settings[id])) { setSelected(''); navigate(canEditProject(session.getState().snapshot?.project) ? 'editor' : 'upload') }
+    if (await session.start(id)) { setSelected(''); navigate('upload') }
   }
   const showTemplate = (id: TemplateId) => {
     setTemplateId(id)
-    trial.setSelected(id)
     navigate('template')
   }
   const restore = async () => {
@@ -253,15 +244,8 @@ function App() {
     if (cloud.owner()) cloud.discard()
     session.activate('guest')
     setPrototype(null)
-    const pending = creation.pending(current.account.id)
-    if (pending?.hasFiles) {
-      setSetupTemplate(pending.template)
-      navigate('new-project')
-      return
-    }
     navigate('projects')
     const signal = authWork.current.signal
-    await creation.recover(current, signal, openProject)
     if (session.isCloud() || signal.aborted) return
     try {
       const found = (await readImport(current.account.id)) || (await readHead())
@@ -294,8 +278,7 @@ function App() {
     fileInput.current.click()
   }
   const move = (id: string, to: number) => void session.command({ type: 'move', id, to })
-  const cover = (id: TemplateId) => trialProjects.has(id) ?
-    <TrialFrames project={trialProjects.get(id)!} files={trial.files} count={1} /> :
+  const cover = (id: TemplateId) =>
     <img className="v3-catalog-cover" src={seriesCatalogUrl(id)} alt="" />
   const demoErrorPanel = demoError && <p className="alert">{demoError} <button onClick={() => setDemoAttempt(x => x + 1)}>Повторить</button></p>
   const loginDialog = login && <Login key={loginAttempt} emailHint={cabinet.locked ? emailHint.current : ''}
@@ -399,12 +382,7 @@ function App() {
       order={projectOrder} changeOrder={() => setProjectOrder(order => order === 'desc' ? 'asc' : 'desc')} onAuthError={onAuthError} />}
     {view === 'projects' && !auth && <main className="shell public-page"><h1>Мои проекты</h1>
       <button className="primary" onClick={() => setLogin(true)}>Войти</button></main>}
-    {creation.notice && cabinetPage && <div className="notice shell">
-      <span role="status">{creation.notice}</span>
-      <button onClick={() => { creation.dismissNotice(); navigate('catalog') }}>Вернуться к примерке</button>
-    </div>}
     {setupPage && auth && <NewProject initialTemplate={setupTemplate} initialName={creation.pending(auth.account.id)?.name} submit={createProject}
-      tryTemplates={editorV2Write ? () => navigate('catalog') : undefined}
       preview={cover}>
       {demoErrorPanel}
     </NewProject>}
@@ -413,12 +391,11 @@ function App() {
       disabled={checking || Boolean(capabilityError) || state.busy} canRestore={state.available && !auth}
       start={() => void start('clean')} catalog={() => navigate('catalog')} restore={() => void restore()} />}
 
-    {view === 'catalog' && <TemplateCatalog trial={trial} projects={trialProjects} examples={demoProjects}
-      cover={cover} error={demoErrorPanel} select={showTemplate}
-      start={id => void start(id)} />}
+    {view === 'catalog' && <TemplateCatalog examples={demoProjects}
+      cover={cover} error={demoErrorPanel} select={showTemplate} />}
 
     {view === 'template' && <TemplateDetail id={templateId}
-      trialProject={trialProjects.get(templateId)} trial={trial} demoProject={demoProjects[templateId]}
+      demoProject={demoProjects[templateId]}
       disabled={checking || Boolean(capabilityError) || state.busy || creating}
       start={() => void start(templateId)} back={() => navigate('catalog')} />}
 
