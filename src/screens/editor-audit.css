@@ -84,7 +84,6 @@
 @media (max-width: 760px) {
   body:has(.work-topbar, .preview-topbar) { min-width: 0; }
   header.topbar:is(.work-topbar,.preview-topbar) { display: flex; justify-content: space-between; gap: 5px; height: 60px; padding-inline: 12px; }
-  header.topbar:is(.work-topbar,.preview-topbar) .steps { display: none; }
   header.topbar:is(.work-topbar,.preview-topbar) .header-end { display: flex; gap: 5px; margin-left: auto; }
   header.topbar.work-topbar .header-end button { height: auto; min-height: 34px; padding: 4px 7px; font-size: 12px; }
   header.topbar.work-topbar .header-end .cabinet-icon { display: none; }

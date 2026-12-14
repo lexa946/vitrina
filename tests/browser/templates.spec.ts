@@ -24,7 +24,7 @@ async function waitForPictures(locator: Locator, count: number) {
 
 async function useTemplate(page: Page, title: string) {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Выбрать шаблон' }).click()
+  await page.getByRole('button', { name: 'Создать серию' }).click()
   const covers = page.locator('.template-art img')
   await expect(covers).toHaveCount(12)
   await covers.evaluateAll(images => Promise.all(images.map(image => (image as HTMLImageElement).decode())))

@@ -11,7 +11,7 @@ const openTexts = (page: Page) => page.getByRole('button', { name: 'Тексты
 
 async function openEditorWithFiles(page: Page, template: string, files = fixtures) {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Выбрать шаблон', exact: true }).click()
+  await page.getByRole('button', { name: 'Создать серию', exact: true }).click()
   await page.locator(`.template-card:has(.template-art.${template})`).getByRole('button', { name: 'Смотреть шаблон' }).click()
   await page.getByRole('button', { name: 'Использовать шаблон' }).click()
   await page.getByLabel('Исходные скриншоты').setInputFiles(files)

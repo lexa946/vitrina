@@ -157,6 +157,22 @@ export async function commitDraft(
   }
 }
 
+export async function deleteDraft(expected: Head) {
+  const db = await database()
+  const withImports = db.objectStoreNames.contains('imports')
+  const stores = withImports ? ['drafts', 'sources', 'imports'] as const : ['drafts', 'sources'] as const
+  const tx = db.transaction(stores, 'readwrite', { durability: 'strict' })
+  void tx.done.catch(() => {})
+  const drafts = tx.objectStore('drafts')
+  const sources = tx.objectStore('sources')
+  if (!sameHead(headOf(await drafts.get('active')), expected)) throw Error('HeadConflict')
+  const pins = withImports ? await tx.objectStore('imports').getAll() : []
+  const pinned = references(pins.filter(pin => pin.expiresAt > Date.now()).map(pin => pin.project))
+  const keys = await sources.index('draftId').getAllKeys(expected.draftId)
+  await Promise.all([drafts.delete('active'), ...keys.filter(id => !pinned.has(id)).map(id => sources.delete(id))])
+  await tx.done
+}
+
 export async function readImport(account: string) {
   const item = await (await database()).get('imports', account)
   return item && item.expiresAt > Date.now() ? item : undefined

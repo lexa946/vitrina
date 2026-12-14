@@ -23,7 +23,7 @@ const base64 = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64')
 
 async function openProject(page: Page, name: string) {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Выбрать шаблон' }).click()
+  await page.getByRole('button', { name: 'Создать серию' }).click()
   await page.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true }) }).getByRole('button').click()
   await page.getByRole('button', { name: 'Использовать шаблон' }).click()
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()

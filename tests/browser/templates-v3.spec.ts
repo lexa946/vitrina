@@ -12,7 +12,7 @@ const evidence = process.env.SKRINPAK_V3_EVIDENCE
 
 async function openEditorWithFiles(page: Page, id: string, files = fixtures) {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Выбрать шаблон', exact: true }).click()
+  await page.getByRole('button', { name: 'Создать серию', exact: true }).click()
   await page.locator(`.template-card:has(.template-art.${id})`).getByRole('button', { name: 'Смотреть шаблон' }).click()
   await page.getByRole('button', { name: 'Использовать шаблон' }).click()
   await page.getByLabel('Исходные скриншоты').setInputFiles(files)

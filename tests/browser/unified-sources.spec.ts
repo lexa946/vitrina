@@ -7,7 +7,7 @@ const pictures = ['01-today', '02-calendar', '03-projects']
 
 test('замена и подгонка исходника применяются вместе и отменяются одним действием', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Выбрать шаблон', exact: true }).click()
+  await page.getByRole('button', { name: 'Создать серию', exact: true }).click()
   await page.locator('.template-card:has(.template-art.offset)').getByRole('button', { name: 'Смотреть шаблон' }).click()
   await page.getByRole('button', { name: 'Использовать шаблон' }).click()
   await page.getByLabel('Исходные скриншоты').setInputFiles(pictures)
@@ -40,7 +40,7 @@ test('замена и подгонка исходника применяются
 
 test('предупреждение о пустом назначении ведёт к выбору файла', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Выбрать шаблон', exact: true }).click()
+  await page.getByRole('button', { name: 'Создать серию', exact: true }).click()
   await page.locator('.template-card:has(.template-art.panorama)').getByRole('button', { name: 'Смотреть шаблон' }).click()
   await page.getByRole('button', { name: 'Использовать шаблон' }).click()
   await page.getByLabel('Исходные скриншоты').setInputFiles(pictures)

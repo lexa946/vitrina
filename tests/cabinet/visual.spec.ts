@@ -1,3 +1,4 @@
+import { startGuestSeries } from '../guest-series'
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
@@ -289,7 +290,7 @@ test('эталонная сетка, меню и диалоги при 1440 и 1
 
 test('перенос, загрузка и три состояния сохранения на реальном кабинете', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Загрузить скриншоты' }).click()
+  await startGuestSeries(page)
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   const folder = path.join(demo, 'punkt-screens')
   await page.locator('input[type=file]').setInputFiles((await readdir(folder)).sort().map(name => path.join(folder, name)))

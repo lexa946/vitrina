@@ -87,11 +87,22 @@ export function Editor({ project, sources, frame, selected, select, importing, p
     project.series.palettes?.[id], project.series.v3?.palette, paletteOverrides(project.series.v3)])
   const batch = useMemo(() => frameBatch(strip), [colors])
   useEffect(() => {
-    strip.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [activeOutput?.frame.id, selectedOutput])
+    const rail = strip.current
+    const item = rail?.querySelector('[aria-selected="true"]')
+    if (!rail || !item) return
+    if (!mobile) {
+      item.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      return
+    }
+    // Keep the mobile page in place while bringing the thumbnail into view.
+    const bounds = rail.getBoundingClientRect()
+    const frame = item.getBoundingClientRect()
+    if (frame.left < bounds.left) rail.scrollLeft += frame.left - bounds.left
+    else if (frame.right > bounds.right) rail.scrollLeft += frame.right - bounds.right
+  }, [activeOutput?.frame.id, selectedOutput, mobile])
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (prototype || document.querySelector('dialog[open]') || comparison || (!event.ctrlKey && !event.metaKey) ||
+      if (document.querySelector('dialog[open]') || comparison || (!event.ctrlKey && !event.metaKey) ||
         (event.target instanceof HTMLElement && event.target.matches('input, textarea, [contenteditable]'))) return
       if (event.key.toLowerCase() === 'z' || event.key.toLowerCase() === 'y') {
         event.preventDefault()
@@ -100,7 +111,7 @@ export function Editor({ project, sources, frame, selected, select, importing, p
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [prototype, comparison])
+  }, [comparison])
   const templateAction = editorV2Write && <button className="series-template" type="button" disabled={importing}
     onClick={() => setComparison(project)}>
     <img src={seriesCatalogUrl(id)} alt="" width={58} height={42} />
@@ -153,10 +164,10 @@ export function Editor({ project, sources, frame, selected, select, importing, p
           aria-label="Переименовать проект" title="Переименовать проект"><CabinetIcon name="rename" /></button>}
       </div>
         <small>{templateFor(project.template.id).name} · {total} кадров</small>{mobile && status}</div>
-        {!prototype && <div className="actions">
+        <div className="actions">
           <button className="icon-btn" aria-label="Отменить действие" disabled={importing || !undo} onClick={() => void session.stepHistory('past')}>↶</button>
           <button className="icon-btn" aria-label="Повторить действие" disabled={importing || !redo} onClick={() => void session.stepHistory('future')}>↷</button>
-        </div>}
+        </div>
       </div>
       {mobile && <>
         {activeOutput && <div className="mobile-current-frame">
@@ -185,7 +196,7 @@ export function Editor({ project, sources, frame, selected, select, importing, p
             return <div className={`editor-frame ${primary ? 'selected' : ''}`} key={item.id} role="option"
               aria-selected={primary} tabIndex={0} onClick={() => select(item.id)}
               onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(item.id) } }}
-              {...(!v3 ? sort.target(position) : {})} {...(!v3 && target.source && !prototype && !importing ? sort.handle(item.id) : {})}>
+              {...(!v3 ? sort.target(position) : {})} {...(!v3 && target.source && !importing ? sort.handle(item.id) : {})}>
               <FramePicture target={target} primary={primary} retain batch={batch}
                 onRendered={primary ? (warnings, rendered) => setWarnings({ target: rendered, warnings }) : undefined} />
               <code>{two(position + 1)}</code>
@@ -211,7 +222,7 @@ export function Editor({ project, sources, frame, selected, select, importing, p
         {v3 && activeOutput ? <CompositionSettingsPanel key={v3} id={v3} target={activeOutput} importing={importing} templateAction={templateAction} onTexts={onTexts}
           warnings={frameWarnings} /> :
           <FrameSeriesSettings key={id} project={project} target={activeOutput} importing={importing}
-            prototype={prototype} warnings={frameWarnings} templateAction={templateAction} onTexts={onTexts} />}
+            warnings={frameWarnings} templateAction={templateAction} onTexts={onTexts} />}
       </div>
       {frameWarnings.filter(warning => !activeOutput || !frameTextFields(activeOutput).some(field => overflowFor([warning], field)))
         .map(warning => <p role="status" className="alert" key={renderWarningMessage(warning)}>{renderWarningMessage(warning)}</p>)}

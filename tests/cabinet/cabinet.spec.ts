@@ -1,3 +1,4 @@
+import { startGuestSeries } from '../guest-series'
 import { setSeriesCount } from '../series-count'
 import { randomUUID } from 'node:crypto'
 import { crc32 } from 'node:zlib'
@@ -307,7 +308,7 @@ test('тестовый вход, нулевая серия, ZIP, второе у
 
 test('явный перенос гостевого черновика возобновляется после сбоя и перезагрузки', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Загрузить скриншоты' }).click()
+  await startGuestSeries(page)
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await page.locator('input[type=file]').setInputFiles(fixtures[0])
   await expect(page.getByText('Черновик сохранён')).toBeVisible()
@@ -381,7 +382,7 @@ test('логотип, название проекта, шаблон и пали�
     return false
   }, [...images['01-frame.png']])
   expect(hasTextColor).toBe(true)
-  await page.locator('.steps').getByRole('button', { name: /Редактор/ }).click()
+  await page.getByRole('button', { name: 'Вернуться к редактированию' }).click()
   await page.getByRole('button', { name: 'Переименовать проект' }).click()
   const rename = page.getByRole('dialog', { name: 'Переименовать проект' })
   await rename.getByLabel('Название проекта').fill('Второй релиз')

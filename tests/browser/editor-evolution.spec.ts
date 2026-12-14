@@ -1,3 +1,4 @@
+import { startGuestSeries } from '../guest-series'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
@@ -65,14 +66,14 @@ async function packageSeries(page: Page, format: string, total: number) {
 
 test('отмена смены, подгонка, история и предупреждения в гостевом редакторе', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Выбрать шаблон' }).click()
+  await page.getByRole('button', { name: 'Создать серию' }).click()
   await expect(page.locator('.catalog img')).toHaveCount(12)
   await capture(page, '15-template-catalog')
   for (const [id, name] of [['frameless', '19-template-frameless'], ['title-bottom', '20-template-title-bottom']]) {
     await page.locator(`.template-card:has(.template-art.${id})`).getByRole('button').click()
     await expect(page.locator('.template-board img.frame-picture')).toHaveCount(5)
     await capture(page, name)
-    await page.getByRole('button', { name: /Все шаблоны/ }).click()
+    await page.getByRole('button', { name: 'Назад', exact: true }).click()
   }
   await page.locator('.template-card:has(.template-art.offset)').getByRole('button', { name: 'Смотреть шаблон' }).click()
   await page.getByRole('button', { name: 'Использовать шаблон' }).click()
@@ -145,7 +146,7 @@ test('кадры редактора остаются видимыми при б�
     window.Worker = SelectionWorker
   })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Загрузить скриншоты' }).click()
+  await startGuestSeries(page)
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await page.getByLabel('Исходные скриншоты').setInputFiles(fixtures.slice(0, 3))
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
@@ -169,7 +170,7 @@ for (const { axis, width, height, left, top } of [
 ]) {
   test(`Alt-перетаскивание сохраняет размеры рамки на всю ${axis}`, async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('button', { name: 'Загрузить скриншоты', exact: true }).click()
+    await startGuestSeries(page)
     await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
     await page.getByLabel('Исходные скриншоты').setInputFiles(fixtures.slice(0, 3))
     await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
@@ -231,7 +232,7 @@ test('живое превью подгонки остаётся видимым �
     window.Worker = FitWorker
   })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Загрузить скриншоты' }).click()
+  await startGuestSeries(page)
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await page.getByLabel('Исходные скриншоты').setInputFiles(fixtures.slice(0, 3))
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
@@ -258,7 +259,7 @@ test('пять шаблонов кодируют серии из 3, 5 и 10 ка
   test.setTimeout(180_000)
   if (evidence) await mkdir(evidence, { recursive: true })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Загрузить скриншоты' }).click()
+  await startGuestSeries(page)
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   const input = page.getByLabel('Исходные скриншоты')
   await input.setInputFiles(fixtures.slice(0, 3))

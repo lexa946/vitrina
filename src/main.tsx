@@ -3,11 +3,10 @@ import { createRoot } from 'react-dom/client'
 import logo from '../assets/brand/skrinpak-logo.svg'
 import { demoProject, demoProjects, loadDemo } from './templates/demo'
 import { ExportDialog, saveFile } from './export/export'
-import { canEditProject, type Project, type Source, type TemplateId } from './model'
+import { canEditProject, type TemplateId } from './model'
 import { outputFrames } from './templates/output-frames'
 import { useWorkspaceNavigation, type View, type ExportCorrection } from './workspace-navigation'
 import { addTarget, type ImportTarget } from './editor/import-batch'
-import { emptySources } from './rendering/pictures'
 import * as session from './editor/editor-session'
 import * as cloud from './cabinet/session'
 import { api, ApiError, cabinetEnabled, cabinetOrigin, type Credentials } from './cabinet/api'
@@ -38,12 +37,12 @@ const statusNames = {
 const initialPrototype = location.hash === '#prototype'
 function App() {
   const state = useSyncExternalStore(session.subscribe, session.getState)
+  const hasGuestDraft = useSyncExternalStore(session.subscribe, session.hasGuestDraft)
   const cabinet = useSyncExternalStore(cloud.subscribe, cloud.getState)
   const navigation = useWorkspaceNavigation(initialPrototype ? 'editor' : 'home')
   const { view, selected, setSelected, exporting, correction: exportCorrection, returnToExport } = navigation
-  const [prototype, setPrototype] = useState<Project | null>(initialPrototype ? demoProject : null)
+  const [prototype, setPrototype] = useState(initialPrototype)
   const [templateId, setTemplateId] = useState<TemplateId>('clean')
-  const [demo, setDemo] = useState<ReadonlyMap<string, Source>>(emptySources)
   const [demoError, setDemoError] = useState('')
   const [demoAttempt, setDemoAttempt] = useState(0)
   const [capabilityError, setCapabilityError] = useState('')
@@ -78,20 +77,21 @@ function App() {
   const emailHint = useRef('')
   const fileInput = useRef<HTMLInputElement>(null)
   const fileContext = useRef<{ target: ImportTarget; retryId?: string; projectId?: string } | null>(null)
-  const project = prototype ?? state.snapshot?.project
-  const sources = prototype ? demo : state.sources
+  const project = state.snapshot?.project
+  const sources = state.sources
   const currentFrame = project?.frames.find(frame => frame.id === selected) ?? project?.frames[0]
   const textsPage = view === 'series-texts'
   const narrowTexts = useNarrowSeriesTexts()
   const editorStep = view === 'editor' || textsPage
-  const step = view === 'upload' ? 1 : editorStep ? 2 : view === 'preview' ? 3 : 0
+  const choosingTemplate = view === 'catalog' || view === 'template'
+  const projectPage = view === 'upload' || editorStep || view === 'preview' || (choosingTemplate && Boolean(project))
   const hosted = session.isCloud()
   const projectLabel = hosted ? cabinet.projectName :
     project?.series.appName ? `Проект «${project.series.appName}»` : 'Проект без названия'
   const saveLabel = hosted ? { ...statusNames, saved: 'Все изменения сохранены', error: 'Не удалось сохранить' }[state.status] : statusNames[state.status]
   const cabinetPage = view === 'projects' && Boolean(auth)
   const setupPage = view === 'new-project' && Boolean(auth)
-  const cloudStep = hosted && step > 0
+  const cloudStep = hosted && projectPage
   const cloudEditor = cloudStep && editorStep
   const textTargets = textsPage && project ? outputFrames(project, sources) : []
   const activeTextTarget = textTargets.find(target => target.frame.id === selected) ?? textTargets[0]
@@ -129,12 +129,12 @@ function App() {
   useCabinetIdentity(() => authRef.current, async (current, initial) => {
     setCredentials(current)
     const signal = authWork.current.signal
-    if (initial && !initialPrototype) {
+    if (initial && location.hash !== '#prototype') {
       navigation.show('projects')
     }
     if (signal.aborted) return
     if (cloud.owner()) void cloud.resume(current)
-    if (initial && !session.isCloud() && await readImport(current.account.id) && !signal.aborted) setTransfer(true)
+    if (initial && location.hash !== '#prototype' && !session.isCloud() && await readImport(current.account.id) && !signal.aborted) setTransfer(true)
   }, onAuthError)
 
   useEffect(() => {
@@ -160,14 +160,13 @@ function App() {
     window.addEventListener('skrinpak:export-mark', updated)
     return () => window.removeEventListener('skrinpak:export-mark', updated)
   }, [])
-  const needsDemo = Boolean(prototype)
   useEffect(() => {
-    if (!needsDemo) return
+    if (!prototype) return
     let active = true
-    void loadDemo().then(data => { if (active) { setDemo(data); setDemoError('') } })
+    void loadDemo().then(data => { if (active) { session.openDemo(demoProject, data); setDemoError('') } })
       .catch(error => { if (active) setDemoError(session.messageFor(error)) })
     return () => { active = false }
-  }, [needsDemo, demoAttempt])
+  }, [prototype, demoAttempt])
   useEffect(() => {
     const abort = new AbortController()
     setChecking(true)
@@ -213,17 +212,30 @@ function App() {
     setTemplateId(id)
     navigate('template')
   }
+  const useSelectedTemplate = async () => {
+    if (!project) return start(templateId)
+    if (templateId !== project.template.id) {
+      const changed = await session.command({ type: 'template', id: templateId, base: project })
+      if (!changed) return
+    }
+    navigate('upload')
+  }
   const restore = async () => {
     if (await session.restore()) {
       setSelected('')
       navigate(canEditProject(session.getState().snapshot?.project) ? 'editor' : 'upload')
     }
   }
+  function exitDemo() {
+    session.closeDemo()
+    setPrototype(false)
+    setDemoError('')
+    history.replaceState(null, '', location.pathname + location.search)
+    setSelected('')
+  }
   const home = async () => {
-    if (prototype) {
-      setPrototype(null)
-      history.replaceState(null, '', location.pathname)
-    } else if (step && !(await session.leave())) return
+    if (prototype) exitDemo()
+    else if (projectPage && !(await session.leave())) return
     if (hosted) session.activate('guest')
     navigate(authRef.current ? 'projects' : 'home')
   }
@@ -243,7 +255,7 @@ function App() {
     }
     if (cloud.owner()) cloud.discard()
     session.activate('guest')
-    setPrototype(null)
+    if (prototype) exitDemo()
     navigate('projects')
     const signal = authWork.current.signal
     if (session.isCloud() || signal.aborted) return
@@ -294,7 +306,7 @@ function App() {
   </main>
 
   const cabinetLayout = cabinetPage || setupPage || cloudStep
-  const guestTemplates = !auth && (view === 'catalog' || view === 'template')
+  const guestTemplates = !auth && (view === 'home' || choosingTemplate)
   const saveStatus = <div className={`cabinet-save ${state.status}`}>
     <small className={`save-status ${state.status}`} role={state.status === 'error' && hosted ? 'alert' : 'status'}
       title={cloudEditor && state.storageError ? state.storageError : undefined}>
@@ -305,29 +317,32 @@ function App() {
       <button onClick={() => void session.save(true)}>Повторить</button>}
   </div>
   return <div className={setupPage ? 'cabinet-layout cabinet-setup-layout' : cabinetLayout ? 'cabinet-layout' : guestTemplates ? 'guest-template-layout' : undefined}>
-    <header className={`topbar ${cabinetPage ? 'cabinet-list-header' : cloudEditor ? 'cabinet-editor-header' : setupPage ? 'cabinet-new-header' : ''}${textsPage ? ' series-text-topbar' : ''}${editorStep ? ' work-topbar' : step === 3 ? ' preview-topbar' : ''}`}>
+    <header className={`topbar ${projectPage && !prototype ? 'project-header ' : ''}${cabinetPage ? 'cabinet-list-header' : cloudEditor ? 'cabinet-editor-header' : setupPage ? 'cabinet-new-header' : ''}${textsPage ? ' series-text-topbar' : ''}${editorStep ? ' work-topbar' : view === 'preview' ? ' preview-topbar' : ''}`}>
       <div className="brand-group"><button className="brand plain" aria-label="СкринПак, главная" onClick={home} disabled={creating}><img src={logo} alt="СкринПак" /></button>
-        {(cloudStep || setupPage) && <button className="plain cabinet-back" onClick={home} disabled={creating}><CabinetIcon name="arrow-left" />Мои проекты</button>}</div>
-      {cloudEditor || setupPage ? null : step ? <nav className="steps" aria-label="Этапы проекта">
-        {(['Загрузка', 'Редактор', 'Предпросмотр'] as const).map((label, index) =>
-          <button key={label} aria-current={step === index + 1 ? 'step' : undefined}
-            className={step === index + 1 ? 'active' : ''} disabled={!project || (index === 0 && Boolean(prototype)) ||
-              (index > 0 && !canEditProject(project))} onClick={() => {
-              void session.save()
-              navigate((['upload', 'editor', 'preview'] as const)[index])
-            }}><span>{step > index + 1 ? '✓' : index + 1}</span>{label}</button>,
-        )}
-      </nav> : <nav className="nav" aria-label="Навигация">
-        {!cabinetPage && <>
-          <button className={view === 'home' ? 'active' : ''} onClick={() => navigate('home')}>Главная</button>
-          <button className={view === 'catalog' || view === 'template' ? 'active' : ''} onClick={() => navigate('catalog')}>Шаблоны</button>
-        </>}
-        {auth && <button className={view === 'projects' ? 'active' : ''} aria-current={cabinetPage ? 'page' : undefined}
-          onClick={() => navigate('projects')}>Мои проекты</button>}
+        {(cloudStep || setupPage) && <button className="plain cabinet-back" onClick={home} disabled={creating}><CabinetIcon name="arrow-left" />Мои проекты</button>}
+        {(view === 'upload' || choosingTemplate) && <button className="plain wizard-back" disabled={state.importing || state.busy}
+          onClick={view === 'catalog' ? home : () => navigate('catalog')}>
+          <CabinetIcon name="arrow-left" />Назад
+        </button>}
+      </div>
+      {prototype ? <div className="demo-banner">
+        <span>{!project && !demoError ? 'Загружаем пример «Пункт»…' : 'Пример «Пункт» · Изменения не сохраняются'}</span>
+        <button disabled={checking || Boolean(capabilityError)} onClick={() => {
+          const id = project?.template.id ?? 'clean'
+          exitDemo()
+          if (authRef.current) void start(id)
+          else if (hasGuestDraft) {
+            navigate('home')
+            void restore()
+          } else navigate('catalog')
+        }}>{hasGuestDraft && !auth ? 'Продолжить черновик' : 'Создать свой проект'}</button>
+      </div> : !projectPage && !setupPage && auth && <nav className="nav" aria-label="Навигация">
+        <button className={view === 'projects' ? 'active' : ''} aria-current={cabinetPage ? 'page' : undefined}
+          onClick={() => navigate('projects')}>Мои проекты</button>
       </nav>}
       <div className="header-end">
-        {step ? editorStep ? <>
-          {prototype ? <small>Демо «Пункт»</small> : !narrowTexts && saveStatus}
+        {projectPage ? editorStep ? <>
+          {!prototype && !narrowTexts && saveStatus}
           {exportCorrection && <button className="primary desktop-export-return" onClick={returnToExport}>Назад к экспорту</button>}
           <button className="dark" disabled={!canEditProject(project)} onClick={() => { void session.save(); navigate('preview') }}>
             Предпросмотр{cloudEditor && <CabinetIcon name="arrow-right" />}</button>
@@ -349,6 +364,7 @@ function App() {
       </button>}
     </header>
 
+    {prototype && demoErrorPanel}
     {editorStep && exportCorrection && <div className="mobile-export-return">
       <button className="primary" onClick={returnToExport}>Назад к экспорту</button>
     </div>}
@@ -358,9 +374,9 @@ function App() {
       <span role="status">{state.notice}</span>
       {state.notice.includes('другой вкладке') && <>
         <button onClick={() => void session.takeEditing().then(success => {
-          if (success && step) navigate(canEditProject(session.getState().snapshot?.project) ? 'editor' : 'upload')
+          if (success && projectPage) navigate(canEditProject(session.getState().snapshot?.project) ? 'editor' : 'upload')
         })}>Взять редактирование</button>
-        {state.available && !step && <button onClick={restore}>Открыть сохранённую серию</button>}
+        {state.available && !projectPage && <button onClick={restore}>Открыть сохранённую серию</button>}
       </>}
     </div>}
     {state.storageError && <div className={`alert shell ${cloudEditor && !cabinet.conflict ? 'cabinet-save-details' : ''}`}>
@@ -389,7 +405,12 @@ function App() {
 
     {view === 'home' && <Home
       disabled={checking || Boolean(capabilityError) || state.busy} canRestore={state.available && !auth}
-      start={() => void start('clean')} catalog={() => navigate('catalog')} restore={() => void restore()} />}
+      removeDraft={() => void session.removeDraft()} start={() => navigate('catalog')} tryDemo={() => {
+        setSelected('')
+        setPrototype(true)
+        history.replaceState(null, '', '#prototype')
+        navigate('editor')
+      }} restore={() => void restore()} />}
 
     {view === 'catalog' && <TemplateCatalog examples={demoProjects}
       cover={cover} error={demoErrorPanel} select={showTemplate} />}
@@ -397,7 +418,7 @@ function App() {
     {view === 'template' && <TemplateDetail id={templateId}
       demoProject={demoProjects[templateId]}
       disabled={checking || Boolean(capabilityError) || state.busy || creating}
-      start={() => void start(templateId)} back={() => navigate('catalog')} />}
+      start={() => void useSelectedTemplate()} />}
 
     {view === 'upload' && project && <Upload hosted={hosted} project={project} sources={sources} rejected={state.rejected}
       importing={state.importing} choose={choose} move={move}
@@ -407,44 +428,40 @@ function App() {
     </Upload>}
 
     {view === 'editor' && project && <Editor project={project} sources={sources} frame={currentFrame} selected={selected} projectName={hosted ? projectLabel : undefined}
-      mobile={narrowTexts} status={saveStatus} requestSlot={exportCorrection && 'slot' in exportCorrection ? exportCorrection.slot : undefined}
+      mobile={narrowTexts} status={prototype ? undefined : saveStatus} requestSlot={exportCorrection && 'slot' in exportCorrection ? exportCorrection.slot : undefined}
       onTexts={() => { void session.save(); navigate('series-texts') }}
       onRename={cloudEditor && auth ? () => setRenaming(true) : undefined}
       onUpload={cloudEditor ? () => { void session.save(); navigate('upload') } : undefined}
-      select={setSelected} prototype={Boolean(prototype)} importing={state.importing} choose={choose}
+      select={setSelected} prototype={prototype} importing={state.importing} choose={choose}
       undo={Boolean(state.snapshot?.past.length) || state.status === 'changed'} redo={Boolean(state.snapshot?.future.length)}>
       {state.rejected.length > 0 && <RejectedFiles entries={state.rejected} choose={choose} />}
-      {prototype && <>
-        <button onClick={() => {
+      {prototype && project.template.id === 'clean' && <button onClick={() => {
           if (!currentFrame) return
-          const source = demo.get(currentFrame.sourceId)
-          if (!source) return
-          const index = project.frames.indexOf(currentFrame)
-          void work('encode', { target: { project, frame: currentFrame, source, index }, format: 'png' })
-            .then(result => { if (result.blob) saveFile(result.blob, `${two(index + 1)}-clean-prototype.png`) })
-        }}>Скачать PNG кадра</button>
-        <p className="caption">Типографика версии 1 · Noto Sans и Noto Sans Mono</p>
-      </>}
+          const target = outputFrames(project, sources).find(item => item.frame.id === currentFrame.id)
+          if (!target?.source) return
+          const index = target.index
+          void work('encode', { target, format: 'png' })
+            .then(result => { if (result.blob) saveFile(result.blob, `${two(index + 1)}-frame.png`) })
+        }}>Скачать PNG кадра</button>}
     </Editor>}
 
     {textsPage && activeTextTarget && <SeriesTexts targets={textTargets} active={activeTextTarget} select={setSelected} back={backFromTexts}
       requestedField={exportCorrection && 'text' in exportCorrection ? exportCorrection.text : undefined}
-      name={hosted ? projectLabel : project?.series.appName || 'Серия без названия'} status={saveStatus} narrow={narrowTexts}
+      name={hosted ? projectLabel : project?.series.appName || 'Серия без названия'} status={prototype ? undefined : saveStatus} narrow={narrowTexts}
       disabled={state.importing || state.busy} undo={Boolean(state.snapshot?.past.length) || state.status === 'changed'}
       redo={Boolean(state.snapshot?.future.length)} />}
 
-    {view === 'preview' && project && <Preview project={project} sources={sources} prototype={Boolean(prototype)}
+    {view === 'preview' && project && <Preview project={project} sources={sources} prototype={prototype}
       exportButton={navigation.exportButton} firstAssignment={navigation.firstAssignment} onAssignment={slot => {
         setSelected(`output-${slot.tiles[0]}`)
         navigate('editor', { slot: slot.key })
       }}
       onEdit={() => navigate('editor')} onExport={navigation.openExport} />}
-    {!editorStep && !setupPage && <footer className="shell footer"><strong>СкринПак</strong><span>{step && !hosted ? projectLabel : 'Скриншоты для RuStore'}</span></footer>}
+    {!editorStep && !setupPage && <footer className="shell footer"><strong>СкринПак</strong><span>{projectPage && !hosted ? projectLabel : 'Скриншоты для RuStore'}</span></footer>}
     {exporting && project && <ExportDialog project={project} sources={sources} onClose={navigation.closeExport}
       unsaved={hosted && cloud.dirty()} onDownload={hosted ? cloud.downloaded : undefined}
       onFormat={format => {
-        if (prototype) setPrototype({ ...prototype, series: { ...prototype.series, exportFormat: format } })
-        else void session.command({ type: 'format', value: format })
+        void session.command({ type: 'format', value: format })
       }} onFrame={id => { setSelected(id); navigate('editor') }}
       onText={(id, text) => { setSelected(id); navigate('series-texts', { text: { ...text, frameId: id } }) }} />}
 

@@ -1,3 +1,4 @@
+import { startGuestSeries } from '../guest-series'
 import { expect, test } from '@playwright/test'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { unzipSync } from 'fflate'
@@ -104,7 +105,7 @@ test('лента телефона листается мышью, касание�
 
 test('A: дополнительные строки, замена глифа и переполнение', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Загрузить скриншоты' }).click()
+  await startGuestSeries(page)
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await page.locator('input[type=file]').setInputFiles([
     '01-today', '02-calendar', '03-projects', '04-focus', '05-progress',
@@ -132,4 +133,57 @@ test('A: дополнительные строки, замена глифа и �
     await mkdir(demo, { recursive: true })
     await page.screenshot({ path: `${demo}/typography-cases.png` })
   }
+})
+
+test('с главной можно изменить пример и начать пустую серию', async ({ page }) => {
+  await page.goto('/')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Попробовать на примере').click()
+  await expect(page.locator('.topbar .demo-banner')).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Этапы проекта' })).toHaveCount(0)
+  const title = page.getByLabel('Заголовок кадра')
+  await title.fill('Планы на день')
+  await title.blur()
+  await button('Отменить действие').click()
+  await expect(title).toHaveValue('День под\nконтролем')
+  await button('Повторить действие').click()
+  await expect(title).toHaveValue('Планы на день')
+  const color = page.getByLabel('Цвет текста', { exact: true })
+  await color.fill('#224466')
+  await expect(color).toHaveValue('#224466')
+  await page.getByRole('tab', { name: 'Назначения' }).click()
+  const first = page.locator('.source-assignments select').first()
+  await first.selectOption('demo-1')
+  await expect(first).toHaveValue('demo-1')
+  await button('Сменить шаблон').click()
+  await page.getByLabel('Выбранный шаблон').selectOption('offset')
+  await button('Применить шаблон').click()
+  await expect(page.locator('.editor-toolbar')).toContainText('Сдвиг')
+  await button('Создать свой проект').click()
+  await expect(page.getByRole('heading', { name: 'Шаблоны серий' })).toBeVisible()
+  await page.getByRole('article').filter({ hasText: 'Сдвиг' }).getByRole('button').click()
+  await button('Использовать шаблон').click()
+  await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
+  await expect(page).toHaveURL('/')
+  await expect(page.locator('.demo-banner')).toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: 'Этапы проекта' })).toHaveCount(0)
+})
+
+test('пример доступен с телефона без горизонтальной прокрутки', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.goto('/')
+  const demo = page.getByRole('button', { name: 'Попробовать на примере' })
+  await expect(page.getByRole('button', { name: 'Создать серию' })).toBeInViewport()
+  await expect(demo).toBeInViewport()
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360)
+  await demo.click()
+  await expect(page.locator('.editor')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Создать свой проект' })).toBeInViewport()
+  await page.getByRole('button', { name: 'Настройки' }).click()
+  await page.getByLabel('Заголовок кадра').fill('Новый день')
+  await page.getByRole('button', { name: 'СкринПак, главная' }).click()
+  await expect(page.getByRole('button', { name: 'Продолжить черновик' })).toHaveCount(0)
+  await demo.click()
+  await page.getByRole('button', { name: 'Настройки' }).click()
+  await expect(page.getByLabel('Заголовок кадра')).toHaveValue('День под\nконтролем')
 })

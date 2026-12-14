@@ -11,8 +11,8 @@ import type { RenderWarning } from '../rendering/render-warning'
 
 const frameLabels = { appLabel: 'Название приложения', index: 'Номер кадра', sideText: 'Подпись', line: 'Линия подписи' }
 
-export function FrameSeriesSettings({ project, target, importing, prototype, warnings, templateAction, onTexts }: {
-  project: Project; target?: RenderTarget; importing: boolean; prototype: boolean; warnings: RenderWarning[]; templateAction: React.ReactNode; onTexts: () => void
+export function FrameSeriesSettings({ project, target, importing, warnings, templateAction, onTexts }: {
+  project: Project; target?: RenderTarget; importing: boolean; warnings: RenderWarning[]; templateAction: React.ReactNode; onTexts: () => void
 }) {
   const [dialog, setDialog] = useState<'crop'>()
   const { frame, source } = target ?? {}
@@ -23,8 +23,8 @@ export function FrameSeriesSettings({ project, target, importing, prototype, war
   return <>
     {target && <SettingsSection title="Кадр" note={two(target.index + 1)}>
       {frameTextFields(target).map(field => <FrameTextInput key={field.key} target={target} field={field}
-        disabled={importing} readOnly={prototype} overflow={Boolean(overflowFor(warnings, field))} />)}
-      {!prototype && frame && source && templateDefinitions[id].cropCallout && <>
+        disabled={importing} overflow={Boolean(overflowFor(warnings, field))} />)}
+      {frame && source && templateDefinitions[id].cropCallout && <>
         <button disabled={importing} onClick={() => setDialog('crop')}>{hasCrop ? 'Изменить область увеличения' : 'Выбрать область увеличения'}</button>
         {hasCrop && <button type="button" className="remove-callout" disabled={importing} onClick={() => void session.command({
           type: 'crop', id: frame.id, source, rect: null,
@@ -38,10 +38,10 @@ export function FrameSeriesSettings({ project, target, importing, prototype, war
     </SettingsSection>}
     <SettingsSection title="Вся серия">
       {templateAction}
-      <SeriesCount project={project} disabled={prototype || importing} />
-      <AppNameInput value={appName} disabled={importing} readOnly={prototype} />
+      <SeriesCount project={project} disabled={importing} />
+      <AppNameInput value={appName} disabled={importing} />
       <button type="button" className="series-texts-settings" disabled={importing || !count} onClick={onTexts}>Тексты серии</button>
-      <SeriesPalette project={project} disabled={prototype || importing} labels={frameLabels} />
+      <SeriesPalette project={project} disabled={importing} labels={frameLabels} />
     </SettingsSection>
   </>
 }

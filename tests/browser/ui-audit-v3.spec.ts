@@ -23,7 +23,7 @@ async function shot(page: Page, name: string) {
 
 async function openEditorWithFiles(page: Page, template: string, inputs: Parameters<ReturnType<Page['getByLabel']>['setInputFiles']>[0] = files) {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Выбрать шаблон', exact: true }).click()
+  await page.getByRole('button', { name: 'Создать серию', exact: true }).click()
   await page.locator(`.template-card:has(.template-art.${template})`).getByRole('button', { name: 'Смотреть шаблон' }).click()
   await page.getByRole('button', { name: 'Использовать шаблон' }).click()
   await page.getByLabel('Исходные скриншоты').setInputFiles(inputs)

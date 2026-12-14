@@ -60,7 +60,7 @@ body:has(.series-texts) { min-width: 0; }
   main.series-texts { width: calc(100% - 32px); padding-block: 19px 32px; }
   header.topbar.series-text-topbar { display: flex; justify-content: space-between; gap: 8px; height: 60px; padding-inline: 16px; }
   .series-text-topbar .brand img { width: min(122px, 34vw); }
-  header.topbar.series-text-topbar .cabinet-back, .series-text-topbar .steps, .series-text-topbar .header-end,
+  header.topbar.series-text-topbar .cabinet-back, .series-text-topbar .header-end,
   .series-text-caption, .series-text-thumb, .series-text-summary h2 { display: none; }
   .series-text-mobile-status { margin-top: 7px; }
   .series-text-mobile-status .cabinet-save { flex-wrap: wrap; }

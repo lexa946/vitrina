@@ -1,3 +1,4 @@
+import { startGuestSeries } from '../guest-series'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
@@ -5,7 +6,7 @@ import { unzipSync } from 'fflate'
 
 test('B: тяжёлый импорт 10 × 16 Мп и экспорт обоих форматов', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Загрузить скриншоты' }).click()
+  await startGuestSeries(page)
   const fixtures = await page.locator('input[type=file]').evaluate(async (input: HTMLInputElement) => {
     let seed = 0x2468ace1
     const next = () => {

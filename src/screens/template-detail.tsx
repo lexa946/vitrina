@@ -4,16 +4,14 @@ import { templateFor } from '../templates/templates'
 import { templateDefinitions } from '../templates/template-registry'
 
 export function TemplateDetail({ id, demoProject,
-  disabled, start, back }: {
+  disabled, start }: {
   id: TemplateId
   demoProject: Project
   disabled: boolean
   start: () => void
-  back: () => void
 }) {
   const template = templateFor(id)
   return <main className="shell public-page">
-    <button className="plain back" onClick={back}>← Все шаблоны</button>
     <div className="page-heading"><div><h1>{template.name}</h1><p className="lede">{templateDefinitions[id].description}</p></div>
       <button className="primary" disabled={disabled} onClick={start}>Использовать шаблон</button>
     </div>

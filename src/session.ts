@@ -6,7 +6,7 @@ import { editController, stepSnapshot } from './editor/workspace-edit'
 import { subscriptions } from './editor/subscriptions'
 import { saveScheduler } from './editor/save-scheduler'
 import { pendingUnload } from './editor/pending-unload'
-import { acquireDraftLock, commitDraft, loadDraft, readHead, sameHead, storageEvents, type Draft, type Head } from './storage'
+import { acquireDraftLock, commitDraft, deleteDraft, loadDraft, readHead, sameHead, storageEvents, type Draft, type Head } from './storage'
 import { work } from './rendering/worker-client'
 
 export { messageFor } from './error-message'
@@ -73,9 +73,32 @@ export async function refreshAvailability() {
   if (release || exiting) return
   try {
     const head = await readHead()
-    if (!release && !exiting) update({ available: Boolean(head), storageError: '' })
+    if (!release && !exiting) {
+      const deleted = state.available && !head && !state.snapshot
+      update({ available: Boolean(head), storageError: '', notice: deleted ? '' : state.notice })
+    }
   } catch {
     if (!release) update({ storageError: 'Хранилище недоступно. Повторите открытие черновика.' })
+  }
+}
+
+export async function removeDraft() {
+  if (!state.available || state.busy || state.importing || exiting || release || versionBlocked) return
+  update({ busy: true, notice: '', storageError: '' })
+  try {
+    if (!(await lock('Закройте редактор в другой вкладке перед удалением черновика.'))) return
+    const head = await readHead()
+    if (head) {
+      if (!window.confirm('Удалить черновик с этого устройства? Скриншоты и история изменений будут удалены. Отменить это действие нельзя.')) return
+      await deleteDraft(head)
+      channel?.postMessage(null)
+    }
+    install(null)
+  } catch (error) {
+    update({ storageError: messageFor(error) })
+  } finally {
+    unlock()
+    update({ busy: false })
   }
 }
 
@@ -92,13 +115,13 @@ export async function restore() {
   }
 }
 
-async function lock() {
+async function lock(busyNotice = 'Черновик редактируется в другой вкладке.') {
   if (versionBlocked || exiting) return false
   if (release) return true
   try {
     release = await acquireDraftLock()
     if (!release) {
-      update({ notice: 'Черновик редактируется в другой вкладке.' })
+      update({ notice: busyNotice })
       return false
     }
     update({ notice: '' })
@@ -149,6 +172,11 @@ async function editing(explicit = false) {
   try {
     if (!(await lock())) return false
     const draft = await loadDraft()
+    if (!draft && expected) {
+      unlock()
+      update({ available: false, notice: 'Черновик удалён. Вернитесь на главную, чтобы создать новую серию.' })
+      return false
+    }
     if (!sameHead(expected, draft?.head) || explicit) {
       install(draft)
       update({ notice: draft && !explicit ? 'Загружена актуальная ревизия. Повторите действие.' : state.notice })
@@ -228,6 +256,13 @@ export async function command(action: Command, field?: string) {
 
 function applyCommand(action: Command, field?: string) {
   if (!state.snapshot) return false
+  // An empty, unsaved upload has no draft to update or record in undo history.
+  if (action.type === 'template' && state.status === 'idle' && !state.snapshot.project.frames.length) {
+    if (action.base !== state.snapshot.project) return false
+    const project = { ...newProject(action.id), id: action.base.id }
+    update({ snapshot: { project, past: [], future: [] } })
+    return true
+  }
   if (edits.needsFinish(field)) flushGroup()
   const previous = state.snapshot
   const next = edits.edit(previous, state.sources, action, field)

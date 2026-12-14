@@ -1,3 +1,4 @@
+import { startGuestSeries } from '../guest-series'
 import { assignSource } from './assign-source'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { createHash } from 'node:crypto'
@@ -11,7 +12,7 @@ const screenshotPaths = [
   '01-today', '02-calendar', '03-projects', '04-focus', '05-progress',
 ].map(name => path.resolve(`assets/punkt-screens/${name}.png`))
 const fileInput = (page: Page) => page.locator('input[type=file]')
-const start = (page: Page) => page.getByRole('button', { name: 'Загрузить скриншоты' }).click()
+const start = (page: Page) => startGuestSeries(page)
 const continueUpload = (page: Page) => page.getByRole('button', { name: 'Продолжить', exact: true })
 const waitSaved = (page: Page) => expect(page.getByRole('status', { name: '' }).filter({ hasText: /^Черновик сохранён$/ })).toBeVisible()
 const preview = (page: Page) => page.getByRole('button', { name: 'Предпросмотр', exact: true }).click()
@@ -110,7 +111,7 @@ test('B: границы импорта, десять кадров и оба фо
 
 test('B/D: ошибки файлов, повторный релиз и отмена устаревшей подготовки', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Выбрать шаблон' }).click()
+  await page.getByRole('button', { name: 'Создать серию' }).click()
   await page.getByRole('article').filter({ hasText: 'Чистый фокус' }).getByRole('button').click()
   await page.getByRole('button', { name: 'Использовать шаблон' }).click()
   const oversized = Buffer.from(await readFile(screenshotPaths[0]))
