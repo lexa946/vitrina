@@ -66,7 +66,7 @@ test('UI-аудит: мобильные вкладки, тексты, подго
   const downloading = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Скачать ZIP' }).click()
   const archive = unzipSync(await readFile((await (await downloading).path())!))
-  expect(Object.keys(archive)).toEqual(['01-frame.png', '02-frame.png', '03-frame.png', '04-frame.png'])
+  expect(Object.keys(archive)).toEqual(['01.png', '02.png', '03.png', '04.png'])
   await noPageOverflow(page)
 })
 test('UI-аудит: Моя палитра переживает смену шаблона, перезагрузку и отмену', async ({ page }) => {

@@ -43,9 +43,9 @@ it('archives in project order and keeps composition and duplicate warnings attac
   expect(result).toMatchObject({
     phase: 'ready', zip,
     rows: [
-      { id: 'frame-c', name: '01-frame.jpg' },
-      { id: 'frame-b', name: '02-frame.jpg' },
-      { id: 'frame-a', name: '03-frame.jpg' },
+      { id: 'frame-c', name: '01.jpg' },
+      { id: 'frame-b', name: '02.jpg' },
+      { id: 'frame-a', name: '03.jpg' },
     ],
     issues: [
       { code: 'TEXT_CLIPPED', severity: 'warning', frameId: 'frame-c', params: { field: 'title' } },
@@ -53,7 +53,7 @@ it('archives in project order and keeps composition and duplicate warnings attac
     ],
   })
   expect(worker).toHaveBeenLastCalledWith('archive', {
-    files: ['01-frame.jpg', '02-frame.jpg', '03-frame.jpg'].map(name => ({ name, blob: encoded.blob })),
+    files: ['01.jpg', '02.jpg', '03.jpg'].map(name => ({ name, blob: encoded.blob })),
   }, controller.signal, 1)
   expect(progress.mock.calls.map(([state]) => [state.phase, state.rows.length])).toEqual([
     ['preparing', 0], ['preparing', 1], ['preparing', 2], ['preparing', 3], ['packing', 3],
@@ -71,7 +71,7 @@ it('blocks ZIP when the worker rejects a frame at 3 000 001 bytes', async () => 
   expect(result).toMatchObject({
     phase: 'invalid',
     rows: [{ bytes: 3_000_000, issue: null }, { bytes: 3_000_001, issue: 'OverLimit' }, { issue: null }],
-    issues: [{ code: 'OVER_LIMIT', severity: 'error', frameId: 'frame-b', params: { name: '02-frame.png', bytes: 3_000_001 } }],
+    issues: [{ code: 'OVER_LIMIT', severity: 'error', frameId: 'frame-b', params: { name: '02.png', bytes: 3_000_001 } }],
   })
   expect(worker.mock.calls.map(([task]) => task)).toEqual(['encode', 'encode', 'encode'])
 })
@@ -81,7 +81,7 @@ it('reports a worker failure on its frame and allows a fresh attempt', async () 
   worker.mockResolvedValueOnce(encoded).mockRejectedValueOnce(Error('WorkerFailed'))
   await expect(prepareExport(project, sources, controller.signal, progress)).resolves.toMatchObject({
     phase: 'error', frameId: 'frame-b',
-    rows: [{ id: 'frame-a' }, { id: 'frame-b', name: '02-frame.png', issue: 'RENDER_FAILED' }],
+    rows: [{ id: 'frame-a' }, { id: 'frame-b', name: '02.png', issue: 'RENDER_FAILED' }],
   })
 
   worker.mockResolvedValueOnce(encoded).mockResolvedValueOnce(encoded)

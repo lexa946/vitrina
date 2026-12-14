@@ -50,7 +50,7 @@ async function download(page: Page, format: 'png' | 'jpg' = 'png') {
   const pending = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Скачать ZIP' }).click()
   const zip = unzipSync(await readFile((await (await pending).path())!))
-  expect(Object.keys(zip)).toEqual([`01-frame.${format}`, `02-frame.${format}`, `03-frame.${format}`])
+  expect(Object.keys(zip)).toEqual([`01.${format}`, `02.${format}`, `03.${format}`])
   for (const data of Object.values(zip)) {
     expect(await inspectImage(new Blob([new Uint8Array(data)]))).toEqual({
       mime: format === 'jpg' ? 'image/jpeg' : 'image/png', width: 1080, height: 1920,
@@ -111,12 +111,12 @@ test('Сдвиг: каталог, редактируемая подпись и �
   const line = await canvasPixel(page.locator('.editor-frame.selected canvas'), 36, 218)
   await preview(page)
   const zipped = await download(page)
-  expect(await pngPixel(page, zipped['02-frame.png'], 36, 218)).toEqual(line)
-  expect(await pngPixel(page, zipped['01-frame.png'], 36, 218)).not.toEqual(line)
+  expect(await pngPixel(page, zipped['02.png'], 36, 218)).toEqual(line)
+  expect(await pngPixel(page, zipped['01.png'], 36, 218)).not.toEqual(line)
   const jpg = await download(page, 'jpg')
   if (archiveDir) {
-    await writeFile(`${archiveDir}/offset-frame.png`, zipped['02-frame.png'])
-    await writeFile(`${archiveDir}/offset-frame.jpg`, jpg['02-frame.jpg'])
+    await writeFile(`${archiveDir}/offset-frame.png`, zipped['02.png'])
+    await writeFile(`${archiveDir}/offset-frame.jpg`, jpg['02.jpg'])
   }
 })
 
@@ -181,12 +181,12 @@ test('Крупный план: область на исходнике, клав�
   expect(await canvasPixel(page.locator('.phone-slide canvas').nth(1), 135, 318)).toEqual(red)
   expect(await canvasPixel(page.locator('.phone-slide canvas').first(), 135, 318)).not.toEqual(red)
   const zipped = await download(page)
-  expect(await pngPixel(page, zipped['02-frame.png'], 135, 318)).toEqual(red)
-  expect(await pngPixel(page, zipped['01-frame.png'], 135, 318)).not.toEqual(red)
+  expect(await pngPixel(page, zipped['02.png'], 135, 318)).toEqual(red)
+  expect(await pngPixel(page, zipped['01.png'], 135, 318)).not.toEqual(red)
   const jpg = await download(page, 'jpg')
   if (archiveDir) {
-    await writeFile(`${archiveDir}/detail-frame.png`, zipped['02-frame.png'])
-    await writeFile(`${archiveDir}/detail-frame.jpg`, jpg['02-frame.jpg'])
+    await writeFile(`${archiveDir}/detail-frame.png`, zipped['02.png'])
+    await writeFile(`${archiveDir}/detail-frame.jpg`, jpg['02.jpg'])
   }
   await page.getByRole('button', { name: 'Вернуться к редактированию' }).click()
   await page.getByRole('button', { name: 'Изменить область увеличения' }).click()
@@ -214,8 +214,8 @@ test('Крупный план: область на исходнике, клав�
   await expect(page.getByRole('button', { name: 'Изменить область увеличения' })).toBeVisible()
   await preview(page)
   const revised = await download(page, 'jpg')
-  expect(Buffer.from(revised['02-frame.jpg']).equals(Buffer.from(jpg['02-frame.jpg']))).toBe(false)
-  if (archiveDir) await writeFile(`${archiveDir}/detail-punkt.jpg`, revised['02-frame.jpg'])
+  expect(Buffer.from(revised['02.jpg']).equals(Buffer.from(jpg['02.jpg']))).toBe(false)
+  if (archiveDir) await writeFile(`${archiveDir}/detail-punkt.jpg`, revised['02.jpg'])
 })
 
 test('Крупный план: длина серии не удаляет исходники и ограничивает экспорт', async ({ page }) => {

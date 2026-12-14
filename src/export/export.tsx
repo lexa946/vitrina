@@ -23,7 +23,22 @@ export function saveFile(blob: Blob, name: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onText, onDownload, unsaved }: {
+const sizeNumber = new Intl.NumberFormat('ru', { maximumFractionDigits: 1 })
+
+function formatSize(bytes: number) {
+  return bytes >= 1_000_000
+    ? `${sizeNumber.format(bytes / 1_000_000)} МБ`
+    : `${sizeNumber.format(bytes / 1_000)} КБ`
+}
+
+export function archiveName(name: string) {
+  const slug = name.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')
+  if (!slug) return 'skrinpak.zip'
+  return /(^|-)rustore$/.test(slug) ? `${slug}.zip` : `${slug}-rustore.zip`
+}
+
+export function ExportDialog({ project, projectName, sources, onClose, onFormat, onFrame, onText, onDownload, unsaved }: {
+  projectName: string
   project: Project; sources: ReadonlyMap<string, Source>; onClose: () => void
   onFormat: (format: Format) => void; onFrame: (id: string) => void
   onText: (id: string, field: ExportTextField) => void
@@ -36,6 +51,7 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onT
   const generation = useRef(0)
   const controller = useRef<AbortController | null>(null)
   const format = project.series.exportFormat
+  const zipName = archiveName(projectName)
   const current = !cancelled && result?.key === project && result.sources === sources && result.run === run ? result : null
   const plan = outputPlan(project, sources)
   const frames = plan.targets.map(target => target.frame)
@@ -75,7 +91,7 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onT
   const status = cancelled ? 'Подготовка отменена' : missing ? (plan.layout ? 'Назначьте исходники всем телефонам.' : 'Добавьте недостающие скриншоты.') :
     !validCount(total) ? 'Для экспорта нужно от 3 до 10 кадров.' :
     current?.phase === 'packing' ? 'Собираем ZIP' :
-    current?.phase === 'ready' ? `${total} ${format.toUpperCase()} в архиве skrinpak.zip` :
+    current?.phase === 'ready' ? `${total} ${format.toUpperCase()} в архиве ${zipName}` :
     current?.phase === 'invalid' ? (format === 'png' && current.issues.some(issue => issue.code === 'OVER_LIMIT')
       ? 'Лимит кадра — 3 000 000 байт. Попробуйте JPG.' : 'Откройте проблемный кадр, чтобы изменить его.') :
     current?.phase === 'error' ? current.frameId ? 'Не удалось подготовить ZIP.' : current.error
@@ -121,34 +137,42 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onT
     </section>}
     <div className="results">
       <table>
-        <thead><tr><th>№</th><th>Имя файла</th><th>Размер</th><th>Вес</th><th>Статус</th></tr></thead>
+        <thead><tr><th>Имя файла</th><th>Вес</th><th>Статус</th><th aria-label="Скачать файл" /></tr></thead>
         <tbody>
           {frames.map((frame, index) => {
             const row = current?.rows[index]
             const failed = current?.phase === 'error' && current.frameId === frame.id
             const failure = current?.issues.find(issue => issue.frameId === frame.id && issue.severity === 'error')
             const failureMessage = failure && failure.stage !== 'compose' ? failure.message : 'Ошибка обработки'
-            const name = `${two(index + 1)}-frame.${format}`
+            const name = row?.name ?? `${two(index + 1)}.${format}`
             const rowWarnings = warnings.filter(issue => issue.frameId === frame.id)
-            const hasError = row?.issue || failed
+            const hasError = row?.issue || failed || failure
+            const file = !hasError && row?.blob
             const rowStatus = hasError ? 'Ошибка' : rowWarnings.some(issue => issue.code === 'TEXT_CLIPPED') ? 'Текст обрезан' :
               rowWarnings.length ? 'Предупреждение' : row ? 'Готов' : 'Ожидает'
             return <tr key={frame.id} className={hasError ? 'failed' : rowWarnings.length ? 'warned' : ''}>
-              <td><code>{two(index + 1)}</code></td>
               <td><div className="result-name">
                 {row?.thumb && <BlobPicture blob={row.thumb} />}
                 <div><strong>{name}</strong>
-                  {(row?.issue || failed) && <div>
+                  {hasError && <div>
                     <span>{failureMessage} · </span>
                     <button className="plain" onClick={() => onFrame(frame.id)}>Перейти к кадру</button>
                   </div>}
                 </div>
               </div></td>
-              <td><code>{row?.bytes && row.issue !== 'WRONG_DIMENSIONS' ? '1080 × 1920 px' : '—'}</code></td>
-              <td title={row?.bytes ? `${row.bytes} байт` : undefined}><code>{row?.bytes ? `${new Intl.NumberFormat('ru').format(row.bytes)} Б` : '—'}</code></td>
+              <td title={row?.bytes ? `${row.bytes} байт` : undefined}><code>{row?.bytes ? formatSize(row.bytes) : '—'}</code></td>
               <td className="export-file-status"><span>{rowStatus}</span>
                 {rowWarnings.length > 0 && <ul className="export-file-warnings">{rowWarnings.map((issue, i) => <li key={i}>
                   <span>{issueText(issue)}</span>{issueAction(issue)}</li>)}</ul>}
+              </td>
+              <td className="export-download">
+                <button disabled={!file} aria-label={`Скачать ${name}`} title={`Скачать ${name}`}
+                  onClick={() => { if (file && !controller.current?.signal.aborted) saveFile(file, name) }}>
+                  <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+                  </svg>
+                </button>
               </td>
             </tr>
           })}
@@ -163,7 +187,7 @@ export function ExportDialog({ project, sources, onClose, onFormat, onFrame, onT
       <button className="primary" disabled={current?.phase !== 'ready'} onClick={() => {
         if (current?.phase === 'ready' && current.key === project && current.sources === sources && current.run === run &&
           !controller.current?.signal.aborted) {
-          saveFile(current.zip, 'skrinpak.zip')
+          saveFile(current.zip, zipName)
           onDownload?.(project)
         }
       }}>Скачать ZIP</button>

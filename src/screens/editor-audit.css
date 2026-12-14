@@ -152,11 +152,11 @@
   .series-export-dialog .results { flex: 1; max-height: none; border: 0; background: transparent; }
   .series-export-dialog table, .series-export-dialog tbody { display: block; }
   .series-export-dialog thead { display: none; }
-  .series-export-dialog tr { display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) auto auto; gap: 5px 8px; border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; margin-bottom: 6px; background: white; }
+  .series-export-dialog tr { display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; margin-bottom: 6px; background: white; }
   .series-export-dialog tr.warned { border-color: #edcc98; background: #fff8e9; }
   .series-export-dialog td { padding: 0; border: 0; min-width: 0; font-size: 12px; }
-  .series-export-dialog td:first-child { display: none; }
-  .series-export-dialog td:nth-child(2) { grid-column: 1 / -1; }
+  .series-export-dialog td:first-child { grid-column: 1 / -2; }
+  .series-export-dialog .export-download { grid-column: -2 / -1; grid-row: 1; }
   .series-export-dialog .result-name { min-height: 24px; }
   .series-export-dialog .export-file-status { display: contents; }
   .series-export-dialog .export-file-status > span { justify-self: end; }

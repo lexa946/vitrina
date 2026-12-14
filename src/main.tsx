@@ -441,7 +441,7 @@ function App() {
           if (!target?.source) return
           const index = target.index
           void work('encode', { target, format: 'png' })
-            .then(result => { if (result.blob) saveFile(result.blob, `${two(index + 1)}-frame.png`) })
+            .then(result => { if (result.blob) saveFile(result.blob, `${two(index + 1)}.png`) })
         }}>Скачать PNG кадра</button>}
     </Editor>}
 
@@ -459,6 +459,7 @@ function App() {
       onEdit={() => navigate('editor')} onExport={navigation.openExport} />}
     {!editorStep && !setupPage && <footer className="shell footer"><strong>СкринПак</strong><span>{projectPage && !hosted ? projectLabel : 'Скриншоты для RuStore'}</span></footer>}
     {exporting && project && <ExportDialog project={project} sources={sources} onClose={navigation.closeExport}
+      projectName={hosted ? cabinet.projectName : project.series.appName}
       unsaved={hosted && cloud.dirty()} onDownload={hosted ? cloud.downloaded : undefined}
       onFormat={format => {
         void session.command({ type: 'format', value: format })

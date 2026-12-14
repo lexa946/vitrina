@@ -128,7 +128,7 @@ async function zip(page: Page) {
   const pending = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Скачать ZIP' }).click()
   const data = unzipSync(await readFile((await (await pending).path())!))
-  expect(Object.keys(data)).toEqual(['01-frame.png', '02-frame.png', '03-frame.png'])
+  expect(Object.keys(data)).toEqual(['01.png', '02.png', '03.png'])
   await page.getByRole('button', { name: 'Закрыть экспорт' }).click()
   return data
 }
@@ -380,7 +380,7 @@ test('логотип, название проекта, шаблон и пали�
       if (pixels[i] === 255 && pixels[i + 1] === 0 && pixels[i + 2] === 255) return true
     }
     return false
-  }, [...images['01-frame.png']])
+  }, [...images['01.png']])
   expect(hasTextColor).toBe(true)
   await page.getByRole('button', { name: 'Вернуться к редактированию' }).click()
   await page.getByRole('button', { name: 'Переименовать проект' }).click()

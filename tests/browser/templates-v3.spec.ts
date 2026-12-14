@@ -73,7 +73,7 @@ async function download(page: Page, count: number, format: 'png' | 'jpg') {
   const zip = await readFile((await (await pending).path())!)
   const files = unzipSync(zip)
   expect(Object.keys(files)).toEqual(Array.from({ length: count }, (_, i) =>
-    `${String(i + 1).padStart(2, '0')}-frame.${format}`))
+    `${String(i + 1).padStart(2, '0')}.${format}`))
   for (const bytes of Object.values(files)) {
     expect(bytes.byteLength).toBeLessThanOrEqual(3_000_000)
     expect(await inspectImage(new Blob([bytes]))).toEqual({
@@ -106,7 +106,7 @@ for (const id of templates) test(`V3 ${id}: каталог, палитры и а
       await page.getByRole('button', { name: 'Предпросмотр', exact: true }).click()
       await page.getByRole('button', { name: 'Экспорт', exact: true }).click()
       const primary = await download(page, count, 'png')
-      expect(png.files['01-frame.png']).not.toEqual(primary.files['01-frame.png'])
+      expect(png.files['01.png']).not.toEqual(primary.files['01.png'])
       if (evidence) {
         const folder = path.resolve(evidence, id)
         await mkdir(folder, { recursive: true })

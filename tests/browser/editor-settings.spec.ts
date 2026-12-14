@@ -176,6 +176,6 @@ test('мобильные настройки, тексты и подгонка п
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Скачать ZIP' }).click()
   expect(Object.keys(unzipSync(await readFile((await (await download).path())!)))).toEqual([
-    '01-frame.jpg', '02-frame.jpg', '03-frame.jpg', '04-frame.jpg', '05-frame.jpg',
+    '01.jpg', '02.jpg', '03.jpg', '04.jpg', '05.jpg',
   ])
 })

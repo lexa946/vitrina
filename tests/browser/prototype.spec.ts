@@ -19,7 +19,7 @@ test('A: образец в редакторе, ленте и PNG', async ({ page
   const singleDownload = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Скачать PNG кадра' }).click()
   const png = await readFile((await (await singleDownload).path())!)
-  if (demo) await writeFile(`${demo}/01-frame.png`, png)
+  if (demo) await writeFile(`${demo}/01.png`, png)
   const same = await first.evaluate(async (canvas: HTMLCanvasElement, bytes: number[]) => {
     const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }))
     const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d', { willReadFrequently: true })!
@@ -49,9 +49,9 @@ test('A: образец в редакторе, ленте и PNG', async ({ page
   const zipDownload = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Скачать ZIP' }).click()
   const zip = unzipSync(await readFile((await (await zipDownload).path())!))
-  expect(Object.keys(zip)).toEqual(['01-frame.jpg', '02-frame.jpg', '03-frame.jpg', '04-frame.jpg', '05-frame.jpg'])
+  expect(Object.keys(zip)).toEqual(['01.jpg', '02.jpg', '03.jpg', '04.jpg', '05.jpg'])
   if (demo) {
-    await writeFile(`${demo}/01-frame.jpg`, zip['01-frame.jpg'])
+    await writeFile(`${demo}/01.jpg`, zip['01.jpg'])
     console.log(`A ${browser.version()}, PNG ${png.length}, JPG ${Object.values(zip).map(frame => frame.length).join(', ')} байт`)
   }
 })

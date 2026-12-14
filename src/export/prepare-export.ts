@@ -6,7 +6,7 @@ import { two } from '../templates/templates'
 import type { Encoded } from '../rendering/worker'
 import { work } from '../rendering/worker-client'
 
-type Row = Omit<Encoded, 'blob' | 'thumb' | 'warnings'> & { id: string; name: string; index: number; thumb?: Blob }
+type Row = Omit<Encoded, 'blob' | 'thumb' | 'warnings'> & { id: string; name: string; index: number; thumb?: Blob; blob?: Blob }
 type Issue = (RenderWarning & { severity: 'warning'; stage: 'compose'; frameId: string }) | {
   code: string
   severity: 'warning' | 'error'
@@ -45,7 +45,7 @@ export async function prepareExport(
   if (!ready) return { ...report(), phase: 'invalid' }
 
   const format = project.series.exportFormat
-  const filename = (index: number) => `${two(index + 1)}-frame.${format}`
+  const filename = (index: number) => `${two(index + 1)}.${format}`
   const files: { name: string; blob: Blob }[] = []
   const seen = new Map<string, number>()
   let frameId: string | undefined
@@ -75,7 +75,7 @@ export async function prepareExport(
       const { blob, warnings, ...metadata } = await work('encode', { target, format }, signal, 1)
       if (signal.aborted) return null
       if (blob) files.push({ name, blob })
-      rows.push({ ...metadata, id: frame.id, name, index })
+      rows.push({ ...metadata, id: frame.id, name, index, blob: blob ?? undefined })
       if (metadata.issue || !blob) issues.push({
         code: metadata.issue === 'OverLimit' ? 'OVER_LIMIT' : metadata.issue ?? 'ENCODE_FAILED',
         severity: 'error', stage: 'encode', frameId, params: { name, bytes: metadata.bytes },

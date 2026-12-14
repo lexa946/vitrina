@@ -364,7 +364,12 @@ td:last-child, th:last-child { text-align: right; white-space: nowrap; }
 .result-name .plain { text-decoration: underline; }
 .failed td { background: #fff1ed; color: #8f3328; }
 .export-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-.export-footer p { margin-right: auto; }
+.export-footer p { margin-right: auto; overflow-wrap: anywhere; }
+.export-download button {
+  display: inline-flex; align-items: center; justify-content: center; vertical-align: middle;
+  width: 36px; height: 36px; padding: 0; border: 0; background: transparent; color: #405849;
+}
+.export-download button:hover:enabled { background: transparent; color: #17231f; }
 @media (max-width: 1150px) {
   .topbar { padding-inline: 24px; gap: 10px; }
   .editor-frame { flex-basis: calc(105px * var(--zoom)); }

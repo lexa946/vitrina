@@ -47,8 +47,8 @@ async function exportFiles(page: Page, formats: Format[]) {
     await page.getByRole('button', { name: 'Скачать ZIP' }).click()
     const archive = await readFile((await (await pending).path())!)
     const unpacked = unzipSync(archive)
-    expect(Object.keys(unpacked)).toEqual([`01-frame.${format}`, `02-frame.${format}`, `03-frame.${format}`])
-    results[format] = { archive, frame: unpacked[`01-frame.${format}`] }
+    expect(Object.keys(unpacked)).toEqual([`01.${format}`, `02.${format}`, `03.${format}`])
+    results[format] = { archive, frame: unpacked[`01.${format}`] }
   }
   await page.getByRole('button', { name: 'Закрыть экспорт' }).click()
   return results
@@ -59,7 +59,7 @@ async function saveEvidence(page: Page, scenario: string, files: Awaited<ReturnT
   const dir = path.join(evidence, scenario)
   await mkdir(dir, { recursive: true })
   for (const [format, result] of Object.entries(files)) {
-    await writeFile(path.join(dir, `01-frame.${format}`), result.frame)
+    await writeFile(path.join(dir, `01.${format}`), result.frame)
     await writeFile(path.join(dir, `skrinpak-${format}.zip`), result.archive)
   }
   await page.screenshot({ path: path.join(dir, 'mobile.png') })

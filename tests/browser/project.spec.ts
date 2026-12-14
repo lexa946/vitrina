@@ -38,11 +38,11 @@ test('выход гостя отбрасывает запоздавший имп
   await expect(page.getByText('Принято 1 из 10')).toBeVisible()
 })
 
-async function download(page: Page) {
+async function download(page: Page, expectedName = 'skrinpak.zip') {
   const pending = page.waitForEvent('download')
   await downloadButton(page).click({ timeout: 20_000 })
   const result = await pending
-  expect(result.suggestedFilename()).toBe('skrinpak.zip')
+  expect(result.suggestedFilename()).toBe(expectedName)
   return readFile((await result.path())!)
 }
 
@@ -58,7 +58,7 @@ function crc32(bytes: Uint8Array) {
 async function verifyZip(zip: Buffer, format: 'png' | 'jpg', count: number) {
   const unpacked = unzipSync(zip)
   expect(Object.keys(unpacked)).toEqual(Array.from({ length: count }, (_, i) =>
-    `${String(i + 1).padStart(2, '0')}-frame.${format}`))
+    `${String(i + 1).padStart(2, '0')}.${format}`))
   let position = 0
   for (const [name, data] of Object.entries(unpacked)) {
     expect(zip.readUInt32LE(position)).toBe(0x04034b50)
@@ -101,11 +101,21 @@ test('B: границы импорта, десять кадров и оба фо
   await preview(page)
   await openExport(page)
   const startPng = Date.now()
-  await verifyZip(await download(page), 'png', 10)
+  const png = await verifyZip(await download(page), 'png', 10)
   const pngMs = Date.now() - startPng
+  const pending = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Скачать 02.png' }).click()
+  const single = await pending
+  expect(single.suggestedFilename()).toBe('02.png')
+  expect(sha(await readFile(await single.path()))).toBe(sha(png['02.png']))
   const startJpg = Date.now()
   await page.getByRole('button', { name: 'JPG', exact: true }).click()
   const jpg = await verifyZip(await download(page), 'jpg', 10)
+  await expect(page.locator('.export-settings')).toContainText('1080 × 1920 px')
+  await expect(page.locator('.results th')).toHaveText(['Имя файла', 'Вес', 'Статус', ''])
+  const weight = page.locator('.results tbody tr').first().locator('td').nth(1)
+  await expect(weight).toHaveText(/^\d+(,\d)? КБ$/)
+  await expect(weight).toHaveAttribute('title', `${jpg['01.jpg'].length} байт`)
   console.log(`B 10 кадров, PNG ${pngMs} мс, JPG ${Date.now() - startJpg} мс. Вес JPG: ${Object.values(jpg).map(item => item.length).join(', ')}`)
 })
 
@@ -156,16 +166,16 @@ test('B/D: ошибки файлов, повторный релиз и отме�
   await expect(downloadButton(page)).toBeDisabled()
   await expect(page.getByText('Подготовка отменена')).toBeVisible()
   await page.getByRole('button', { name: 'Подготовить снова' }).click()
-  const zip = await verifyZip(await download(page), 'jpg', 3)
-  expect(sha(zip['01-frame.jpg'])).not.toBe(sha(zip['02-frame.jpg']))
+  const zip = await verifyZip(await download(page, 'локальные-задачи-rustore.zip'), 'jpg', 3)
+  expect(sha(zip['01.jpg'])).not.toBe(sha(zip['02.jpg']))
 })
 
 async function exportedOffline(context: BrowserContext, page: Page) {
   await context.setOffline(true)
   await openExport(page)
-  await verifyZip(await download(page), 'png', 3)
+  await verifyZip(await download(page, 'private-skrinpak-token-rustore.zip'), 'png', 3)
   await page.getByRole('button', { name: 'JPG', exact: true }).click()
-  await verifyZip(await download(page), 'jpg', 3)
+  await verifyZip(await download(page, 'private-skrinpak-token-rustore.zip'), 'jpg', 3)
 }
 
 test('Приватность: только известные ресурсы, экспорт обоих форматов без сети', async ({ page, context }) => {
@@ -263,8 +273,8 @@ test('D: поздний ZIP после отмены и перестановки,
   await preview(page)
   await openExport(page)
   const inverse = await verifyZip(await download(page), 'jpg', 3)
-  expect(sha(zip['01-frame.jpg'])).not.toBe(sha(inverse['01-frame.jpg']))
-  expect(sha(zip['03-frame.jpg'])).toBe(sha(inverse['03-frame.jpg']))
+  expect(sha(zip['01.jpg'])).not.toBe(sha(inverse['01.jpg']))
+  expect(sha(zip['03.jpg'])).toBe(sha(inverse['03.jpg']))
 })
 
 test('предупреждение компоновки открывает тот же кадр после перестановки', async ({ page }) => {
@@ -320,7 +330,7 @@ test('B/D: проблемная строка блокирует ZIP и возв�
   await preview(page)
   await openExport(page)
   const failed = page.getByRole('row').filter({ hasText: 'Превышен лимит' })
-  await expect(failed).toContainText('02-frame.png')
+  await expect(failed).toContainText('02.png')
   await expect(downloadButton(page)).toBeDisabled()
   const evidence = process.env.SKRINPAK_EDITOR_EVIDENCE
   if (evidence) {

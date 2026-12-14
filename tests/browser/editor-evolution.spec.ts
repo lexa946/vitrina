@@ -59,7 +59,7 @@ async function packageSeries(page: Page, format: string, total: number) {
   const bytes = await readFile((await (await download).path())!)
   const images = unzipSync(bytes)
   expect(Object.keys(images)).toEqual(Array.from({ length: total }, (_, i) =>
-    `${String(i + 1).padStart(2, '0')}-frame.${format}`))
+    `${String(i + 1).padStart(2, '0')}.${format}`))
   for (const data of Object.values(images)) expect(data.byteLength).toBeLessThanOrEqual(3_000_000)
   return { bytes, images }
 }
@@ -282,7 +282,7 @@ test('пять шаблонов кодируют серии из 3, 5 и 10 ка
         const { bytes, images } = await packageSeries(page, format, total)
         if (evidence && total === 5 && (id === 'frameless' || id === 'title-bottom')) {
           await writeFile(path.join(evidence, `${id}.${format}.zip`), bytes)
-          await writeFile(path.join(evidence, `${id}-01-frame.${format}`), images[`01-frame.${format}`])
+          await writeFile(path.join(evidence, `${id}-01.${format}`), images[`01.${format}`])
         }
       }
       await page.getByRole('button', { name: 'Закрыть экспорт' }).click()
