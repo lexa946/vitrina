@@ -10,6 +10,18 @@ const source = (id: string, draftId: string): Source => ({
 })
 
 describe('saved project validation', () => {
+  it('preserves fan settings across palette changes and validates their bounds', () => {
+    const project = apply(newProject('frameless'), { type: 'palette',
+      value: { selected: 'primary', dotGap: 0, decorOpacity: 41 } })
+    const value = { ...project.series.palettes!.frameless!, selected: 'forest' as const }
+    const changed = apply(project, { type: 'palette', value })
+    expect(decodeProject(changed, changed.id).series.palettes?.frameless).toEqual(value)
+    for (const invalid of [{ dotGap: 41 }, { decorOpacity: -1 }, { decorOpacity: 1.5 }]) {
+      const bad = apply(changed, { type: 'palette', value: { ...value, ...invalid } })
+      expect(bad).toBe(changed)
+    }
+  })
+
   it('accepts existing schema 1 and 2 projects', () => {
     for (const template of ['clean', 'frameless'] as const) {
       const project = newProject(template)

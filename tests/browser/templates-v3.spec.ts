@@ -15,6 +15,7 @@ async function openEditorWithFiles(page: Page, id: string, files = fixtures) {
   await page.getByRole('button', { name: 'Создать серию', exact: true }).click()
   await page.locator(`.template-card:has(.template-art.${id})`).getByRole('button', { name: 'Смотреть шаблон' }).click()
   await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+  await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await page.getByLabel('Исходные скриншоты').setInputFiles(files)
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
 }
@@ -128,19 +129,19 @@ async function expectPhoneGaps(rail: ReturnType<Page['locator']>) {
   for (const gap of gaps) expect(gap).toBeCloseTo(52, 0)
 }
 
-test('Геометрия восстанавливает настройки после смены шаблона и показывает зазоры между всеми пятью кадрами', async ({ page }) => {
+test('Конструктор восстанавливает настройки после смены шаблона и показывает зазоры между всеми пятью кадрами', async ({ page }) => {
   await openEditorWithFiles(page, 'geometry')
   const count = page.getByLabel('Кадров в серии')
   const heading = page.getByLabel('Заголовок кадра')
   const palette = page.getByLabel('Цветовая палитра')
-  const sharedSlot = page.getByRole('combobox', { name: 'Кадры 02–03', exact: true })
+  const secondSlot = page.getByRole('combobox', { name: 'Кадр 02', exact: true })
   await setSeriesCount(page, 5)
   await heading.fill('Геометрия\nна каждый день')
   await palette.getByRole('button', { name: 'Альтернативная' }).click()
   const cards = page.getByRole('listbox', { name: 'Кадры серии' }).getByRole('option')
   await cards.nth(1).click()
   await page.getByRole('tab', { name: 'Назначения' }).click()
-  await sharedSlot.selectOption({ label: '05-progress.png' })
+  await secondSlot.selectOption({ label: '05-progress.png' })
   const switchTo = async (id: string) => {
     await page.getByRole('button', { name: 'Сменить шаблон' }).click()
     const dialog = page.getByRole('dialog', { name: 'Сменить шаблон' })
@@ -153,7 +154,7 @@ test('Геометрия восстанавливает настройки по�
     await expect(palette.getByRole('button', { name: 'Альтернативная' })).toHaveAttribute('aria-pressed', 'true')
     await cards.nth(1).click()
     await page.getByRole('tab', { name: 'Назначения' }).click()
-    await expect(sharedSlot.locator('option:checked')).toHaveText('05-progress.png')
+    await expect(secondSlot.locator('option:checked')).toHaveText('05-progress.png')
     await cards.first().click()
     await page.getByRole('tab', { name: 'Исходники' }).click()
     await expect(page.locator('.source-row')).toHaveCount(5)
@@ -179,10 +180,10 @@ test('Геометрия восстанавливает настройки по�
   await download(page, 5, 'png')
 })
 
-test('V3: базовые раскладки сверяются с PNG дизайнера', async ({ page }) => {
-  test.setTimeout(120_000)
-  await page.goto('http://localhost:4174/')
-  for (const id of templates) {
+for (const id of templates) {
+  test(`V3 ${id}: базовая раскладка сверяется с эталонными PNG`, async ({ page }) => {
+    test.setTimeout(120_000)
+    await page.goto('http://localhost:4174/')
     const scores = await page.evaluate(async ({ id }) => {
       const demoModule = '/src/templates/demo.ts', outputModule = '/src/templates/output-frames.ts', workerModule = '/src/rendering/worker-client.ts'
       const { demoProjects, loadDemo } = await import(demoModule)
@@ -242,11 +243,11 @@ test('V3: базовые раскладки сверяются с PNG дизай
         await (await pending).saveAs(path.resolve(evidence, id, 'panorama-rustore.zip'))
       }
     }
-  }
-})
+  })
+}
 
-for (const [id, first] of [['soft-diagonal', 1], ['geometry', 2], ['panorama', 3]] as const) {
-  test(`V3 ${id}: обе части телефона обновляются при замене и подгонке`, async ({ page }) => {
+for (const [id, first] of [['soft-diagonal', 1], ['geometry', 2], ['panorama', 2]] as const) {
+  test(`V3 ${id}: замена и подгонка обновляют только кадры с этим телефоном`, async ({ page }) => {
     await openEditorWithFiles(page, id)
     const cards = page.getByRole('listbox', { name: 'Кадры серии' }).getByRole('option')
     await cards.nth(first - 1).click()
@@ -266,7 +267,8 @@ for (const [id, first] of [['soft-diagonal', 1], ['geometry', 2], ['panorama', 3
     await expect(async () => {
       const after = await pixels()
       expect(after[0]).not.toBe(before[0])
-      expect(after[1]).not.toBe(before[1])
+      if (id !== 'panorama') expect(after[1]).toBe(before[1])
+      else expect(after[1]).not.toBe(before[1])
     }).toPass()
     const replaced = await pixels()
     await page.locator('.source-row.chosen').first().getByRole('button', { name: /Редактировать скриншот/ }).click()
@@ -283,7 +285,8 @@ for (const [id, first] of [['soft-diagonal', 1], ['geometry', 2], ['panorama', 3
     await expect(async () => {
       const after = await pixels()
       expect(after[0]).not.toBe(replaced[0])
-      expect(after[1]).not.toBe(replaced[1])
+      if (id !== 'panorama') expect(after[1]).toBe(replaced[1])
+      else expect(after[1]).not.toBe(replaced[1])
     }).toPass()
     await page.getByRole('button', { name: 'Предпросмотр', exact: true }).click()
     const slides = page.getByLabel('Лента скриншотов').locator('.phone-slide canvas')

@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import * as session from './editor-session'
 import { outputCount, minFrames, maxFrames, type Frame, type Project, type PaletteVariant } from '../model'
 import { paletteState, presetColors, projectColors } from '../templates/templates'
+import { fanDefaults } from '../project-types'
 import { presetNames } from '../templates/presets'
 import { maxAppNameLength, textStorageLimit, limitText } from '../project-invariants'
 import { isSeriesComposition, templateKey, type TemplateId } from '../templates/template-registry'
@@ -74,7 +75,7 @@ export function SeriesPalette({ project, disabled, labels }: {
     apply: value => {
       if (value === colors[role].toUpperCase()) return
       const custom = { ...colors, [role]: value }
-      void session.command({ type: 'palette', value: { selected: 'custom', custom } }, 'palette:' + role)
+      void session.command({ type: 'palette', value: { ...state, selected: 'custom', custom } }, 'palette:' + role)
     },
   })
   const extras = Object.keys(labels).filter(role => colors[role])
@@ -88,7 +89,7 @@ export function SeriesPalette({ project, disabled, labels }: {
       <button type="button" className="custom-palette" title="Моя палитра" aria-label="Моя палитра"
         aria-pressed={state.selected === 'custom'} disabled={disabled}
         style={{ background: state.custom ? customSample(state.custom) : 'white' }}
-        onClick={() => void session.command({ type: 'palette', value: { selected: 'custom', custom: state.custom ?? colors } })}>
+        onClick={() => void session.command({ type: 'palette', value: { ...state, selected: 'custom', custom: state.custom ?? colors } })}>
         {!state.custom && '+'}
       </button>
     </div>
@@ -104,6 +105,16 @@ export function SeriesPalette({ project, disabled, labels }: {
     {extras.length > 0 && <>
       <strong>Дополнительные цвета</strong>
       <div>{extras.map(role => <ColorRow key={role} label={labels[role]} field={field(role)} disabled={disabled} />)}</div>
+      {id === 'frameless' && (['dotGap', 'decorOpacity'] as const).map(key => {
+        const value = state[key] ?? fanDefaults[key]
+        const label = key === 'dotGap' ? 'Отступ точек' : 'Видимость декора'
+        return <label key={key}>{label} · {value}{key === 'dotGap' ? ' px' : '%'}
+          <input type="range" style={{ width: '100%' }} aria-label={label} disabled={disabled}
+            min={0} max={key === 'dotGap' ? 40 : 100} value={value}
+            onChange={event => void session.command({ type: 'palette',
+              value: { ...state, [key]: event.currentTarget.valueAsNumber } }, 'palette:' + key)} />
+        </label>
+      })}
     </>}
   </div>
 }

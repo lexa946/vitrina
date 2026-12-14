@@ -129,7 +129,7 @@ for (const { width, height, touch } of [
     await expect(last.getByRole('radio')).toBeChecked()
     await submit.click()
     await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
-    await expect(page.getByText('Неоновое свечение', { exact: true })).toBeVisible()
+    await expect(page.getByText('Световой след', { exact: true })).toBeVisible()
   })
 }
 

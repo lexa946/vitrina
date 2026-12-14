@@ -6,6 +6,10 @@ import { inkBounds } from './ink-bounds'
 import { contain, demoId, projectColors, typography, seriesArtUrl } from '../templates/templates'
 import { templateKey, type SeriesTemplateId } from '../templates/template-registry'
 import { recolorBackground, recolorDecor } from './series-colors'
+import { ribbonPath } from '../templates/red-ribbon'
+import { drawLightTrail } from './light-trail'
+import { drawAcidExtension, drawCollectionCircles, drawCollectionGradient } from './collection-background'
+import { casePadding, drawTable, tableCase } from './phone-table'
 import { decorLabels, displayQuad, paletteFor, phoneTouches, resolveSeries, seriesLayerOrder, seriesModel,
   textColorRole, type Phone, type Point } from '../templates/series-layout'
 import loraUrl from '../../assets/fonts/Lora-Variable.ttf?url'
@@ -124,12 +128,75 @@ function roundedQuad(ctx: Canvas, quad: Point[], spread: number) {
 
 let decorSurface: OffscreenCanvas | undefined
 
+function drawAmphitheatre(ctx: Canvas, index: number, count: number, palette: Record<string, string>) {
+  const center = count === 3 ? 1620 : Math.floor(count / 2) * 1080
+  const radius = Math.max(center, count * 1080 - center)
+  ctx.save()
+  ctx.translate(center - index * 1080, 0)
+  const backdrop = ctx.createLinearGradient(0, 0, 0, 1920)
+  backdrop.addColorStop(0, palette.backgroundStart)
+  backdrop.addColorStop(1, palette.backgroundEnd)
+  ctx.fillStyle = backdrop
+  ctx.fillRect(-radius, 0, 2 * radius, 1920)
+  ctx.save()
+  ctx.scale(radius / 1400, 1)
+  const halo = ctx.createRadialGradient(0, 1680, 0, 0, 1680, 1440)
+  halo.addColorStop(0, palette.orange)
+  halo.addColorStop(1, palette.orange + '00')
+  ctx.fillStyle = halo
+  ctx.fillRect(-1400, 0, 2800, 1920)
+  ctx.restore()
+  for (const offset of [210, 100, 0]) {
+    ctx.beginPath()
+    ctx.ellipse(0, 1664, radius * .71 + offset, 1534 + offset, 0, 0, Math.PI * 2)
+    ctx.strokeStyle = palette.glow
+    ctx.globalAlpha = offset ? .045 : .38
+    ctx.lineWidth = offset ? 106 : 4
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
+  const stage = ctx.createLinearGradient(0, 1274, 0, 2110)
+  stage.addColorStop(0, palette.glow)
+  stage.addColorStop(.42, palette.orange)
+  stage.addColorStop(1, palette.backgroundStart)
+  ctx.fillStyle = stage
+  ctx.shadowColor = palette.glow
+  ctx.shadowBlur = 52
+  ctx.beginPath()
+  ctx.ellipse(0, 2024, radius * 1.2, 750, 0, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+}
+
+function drawRibbon(ctx: Canvas, index: number, count: number, palette: Record<string, string>) {
+  ctx.save()
+  ctx.scale(4, 4)
+  ctx.translate(-270 * index, 0)
+  const gradient = ctx.createLinearGradient(0, 0, count * 270, 400)
+  gradient.addColorStop(0, palette.backgroundStart)
+  gradient.addColorStop(1, palette.backgroundEnd)
+  ctx.fillStyle = gradient
+  ctx.fillRect(270 * index, 0, 270, 480)
+  const path = ribbonPath(count)
+  ctx.beginPath()
+  ctx.moveTo(...path[0].start)
+  for (const segment of path) ctx.bezierCurveTo(...segment.first, ...segment.second, ...segment.end)
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = 41
+  ctx.strokeStyle = palette.accent
+  ctx.stroke()
+  ctx.lineWidth = 1.6
+  ctx.strokeStyle = palette.secondaryAccent
+  ctx.stroke()
+  ctx.restore()
+}
+
 export function createSeriesScene(ctx: Canvas, id: SeriesTemplateId, project: Project, sources: ReadonlyMap<string, Source>,
   index: number, loadArt: ArtLoader, loadSource: BitmapLoader, wrap: Wrap): FrameScene {
   const layout = resolveSeries(project, id)
   const { tile, texts, slots: phones } = layout.frames[index]
   const base = seriesModel(id)
-  const artIndex = index < 4 ? index + 1 : id === 'geometry' ? 4 : id === 'panorama' ? 2 : 3
+  const artIndex = index < 4 ? index + 1 : id === 'geometry' ? 4 : 3
   const original = paletteFor(id)
   const palette = projectColors(id, project.series)
   const decorRoles = Object.keys(decorLabels[id])
@@ -140,11 +207,115 @@ export function createSeriesScene(ctx: Canvas, id: SeriesTemplateId, project: Pr
   const shape = (devices: Phone[], x: number) => devices.map(phone =>
     displayQuad(phone).map(([px, py]) => [Math.round(px - x), Math.round(py)]))
   const targetShape = JSON.stringify(shape(phones.map(slot => slot.phone), tile.x))
-  const body = base.exports.find(entry => targetShape === JSON.stringify(shape(
+  const tilted = id === 'neon-events' || (id === 'red-ribbon' && phones.some(({ phone }) => !phone.displayQuad && phone.rotationDegrees))
+  const body = !tilted && base.exports.find(entry => targetShape === JSON.stringify(shape(
     base.phones.filter(phone => phoneTouches(phone, entry)), entry.x)))
   const warnings: RenderWarning[] = []
   const order = seriesLayerOrder(id)
+  const numbered = id === 'geometry' || id === 'panorama' || id === 'neon-events'
   const drawLayer = async (layer: typeof order[number]) => {
+    if (id === 'acid-accent' && index >= 4 && layer === 'decor') {
+      drawAcidExtension(ctx, index, palette)
+      return
+    }
+    if (id === 'gradient-collection' && layout.frames.length > 4) {
+      if (layer === 'background') return drawCollectionGradient(ctx, index, layout.frames.length, palette)
+      if (layer === 'decor' && index > 0) return drawCollectionCircles(ctx, index, layout.frames.length, palette)
+    }
+    if (id === 'neon-events' && (layer === 'background' || layer === 'decor')) {
+      if (layer === 'background') drawLightTrail(ctx, index, layout.frames.length, palette)
+      return
+    }
+    if (id === 'panorama' && layer !== 'screen') {
+      if (layer === 'background') drawAmphitheatre(ctx, index, layout.frames.length, palette)
+      if (layer === 'shadow') {
+        for (const { phone } of phones) {
+          ctx.save()
+          roundedQuad(ctx, localQuad(phone), 0)
+          ctx.fillStyle = ctx.strokeStyle = palette.line
+          ctx.lineWidth = 34
+          ctx.shadowColor = '#08092199'
+          ctx.shadowBlur = 85
+          ctx.shadowOffsetY = 48
+          ctx.fill()
+          ctx.shadowColor = 'transparent'
+          ctx.stroke()
+          ctx.restore()
+        }
+      }
+      return
+    }
+    if (id === 'geometry' && layer !== 'screen') {
+      if (layer === 'background') {
+        const last = index === layout.frames.length - 1
+        const bg = ctx.createLinearGradient(0, 0, 0, 1920)
+        bg.addColorStop(0, palette.backgroundStart)
+        bg.addColorStop(1, palette.backgroundEnd)
+        ctx.fillStyle = last ? bg : [palette.yellow, palette.violet, palette.orange][index % 3]
+        ctx.fillRect(0, 0, 1080, 1920)
+        // Each pair shares a circle, split exactly at the export boundary.
+        const pair = Math.floor(index / 2)
+        ctx.fillStyle = pair % 2 ? palette.violet : palette.blue
+        ctx.beginPath()
+        ctx.arc(index % 2 ? 0 : 1080, (pair % 2 ? .4 : .33) * 1920 + 540, 540, 0, Math.PI * 2)
+        ctx.fill()
+        if (last) {
+          ctx.fillStyle = palette.yellow
+          ctx.beginPath()
+          ctx.arc(1080, 1920, 626, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
+      if (layer === 'shadow') {
+        for (const { phone } of phones) {
+          ctx.save()
+          ctx.translate(phone.x - tile.x + phone.width / 2, phone.y + phone.height / 2)
+          ctx.rotate(phone.rotationDegrees * Math.PI / 180)
+          ctx.shadowColor = '#23142C55'
+          ctx.shadowOffsetY = 44
+          ctx.shadowBlur = 72
+          ctx.fillStyle = palette.line
+          ctx.beginPath()
+          ctx.roundRect(-phone.width / 2, -phone.height / 2, phone.width, phone.height, phone.cornerRadius ?? 86)
+          ctx.fill()
+          ctx.restore()
+        }
+      }
+      return
+    }
+    if (id === 'soft-diagonal') {
+      if (layer === 'background') drawTable(ctx, index, layout.frames.length, palette)
+      if (layer === 'shadow') {
+        for (const { phone } of layout.slots) {
+          if (Math.abs(phone.x - tile.x) > 1080) continue
+          ctx.save()
+          ctx.shadowColor = '#10073788'
+          ctx.shadowBlur = 70
+          ctx.shadowOffsetX = 36
+          ctx.shadowOffsetY = 80
+          roundedQuad(ctx, localQuad(phone), .05)
+          ctx.fillStyle = '#242137'
+          ctx.fill()
+          ctx.restore()
+        }
+      }
+      if (layer === 'screen') {
+        for (const { phone, frame, key } of phones) {
+          const screen = await phoneTexture(phone, frame && sources.get(frame.sourceId), frame?.fit, id, loadSource, false)
+          const device = tableCase(screen, palette.accent, Number(key) / (layout.frames.length - 1))
+          const projectPoint = projection(localQuad(phone))
+          const u = casePadding / screen.width, v = casePadding / screen.height
+          projectTexture(ctx, device, [projectPoint(-u, -v), projectPoint(1 + u, -v),
+            projectPoint(1 + u, 1 + v), projectPoint(-u, 1 + v)], true)
+          screen.width = device.width = 1
+        }
+      }
+      return
+    }
+    if (id === 'red-ribbon' && (layer === 'background' || layer === 'decor')) {
+      if (layer === 'background') drawRibbon(ctx, index, layout.frames.length, palette)
+      return
+    }
     if (layer === 'background' || layer === 'decor' || ((layer === 'shadow' || layer === 'frame') && body)) {
       const url = seriesArtUrl(id, layer, body && (layer === 'shadow' || layer === 'frame') ? body.frame : artIndex)
       if (!url) return
@@ -176,6 +347,16 @@ export function createSeriesScene(ctx: Canvas, id: SeriesTemplateId, project: Pr
         ctx.shadowColor = '#20182966'
         ctx.shadowBlur = 35
         ctx.shadowOffsetY = 25
+        if (tilted) {
+          ctx.translate(phone.x - tile.x + phone.width / 2, phone.y + phone.height / 2)
+          ctx.rotate(phone.rotationDegrees * Math.PI / 180)
+          ctx.beginPath()
+          ctx.roundRect(-phone.width / 2, -phone.height / 2, phone.width, phone.height, phone.cornerRadius ?? 96)
+          ctx.fillStyle = '#17191E'
+          ctx.fill()
+          ctx.restore()
+          continue
+        }
         roundedQuad(ctx, localQuad(phone), 0.065)
         const metal = ctx.createLinearGradient(0, 0, 1080, 1920)
         metal.addColorStop(0, '#9CAAAF')
@@ -204,10 +385,11 @@ export function createSeriesScene(ctx: Canvas, id: SeriesTemplateId, project: Pr
       const field = text.kind === 'subtitle' ? 'sideText' : 'title'
       const color = palette[textColorRole(text)]
       const centered = text.align === 'center'
-      const x = text.x - tile.x + (centered ? text.width / 2 : 0)
+      const right = text.align === 'right'
+      const x = text.x - tile.x + (centered ? text.width / 2 : right ? text.width : 0)
       ctx.save()
       ctx.font = `${text.weight} ${text.fontSize}px ${fonts[text.font as keyof typeof fonts] ?? fonts['Noto Sans']}`
-      ctx.textAlign = centered ? 'center' : 'left'
+      ctx.textAlign = centered ? 'center' : right ? 'right' : 'left'
       ctx.textBaseline = 'alphabetic'
       const lines = wrap(value.replace(/\r\n?/g, '\n'), text.width, line => ctx.measureText(line).width)
       const ascender = ctx.measureText('Ё').actualBoundingBoxAscent
@@ -223,21 +405,30 @@ export function createSeriesScene(ctx: Canvas, id: SeriesTemplateId, project: Pr
       ctx.rect(clip.x, clip.y, clip.width, clip.height)
       ctx.clip()
       ctx.fillStyle = color
-      visible.forEach((line, i) => ctx.fillText(line, x, y + i * stride))
+      visible.forEach((line, i) => {
+        if (id === 'neon-events' && index === 1 && field === 'title' && i === 1) ctx.fillStyle = palette.secondaryAccent
+        ctx.fillText(line, x, y + i * stride)
+      })
       ctx.restore()
     }
     const frameTags = (layout.tags ?? []).filter(tag => tag.x >= tile.x && tag.x < tile.x + tile.width)
     const tags = frameTags.length ? frameTags : [{ x: tile.x + 72, y: 64, text: '', size: 36, fontWeight: 750 }]
     for (const tag of tags) {
       if (tag.x < tile.x || tag.x >= tile.x + tile.width) continue
-      const label = project.id === demoId ? tag.text : project.series.appName
-      if (!label) continue
+      const name = project.id === demoId ? tag.text : project.series.appName
+      const label = id === 'soft-diagonal' && name ? name + '  /  ' + String(index + 1).padStart(2, '0') : name
+      if (!label && !numbered) continue
       ctx.save()
       ctx.font = `${tag.fontWeight ?? 750} ${tag.size ?? 36}px ${fonts['Noto Sans']}`
       ctx.textBaseline = 'top'
       ctx.textAlign = tag.right ? 'right' : 'left'
       ctx.fillStyle = palette.appLabel
-      ctx.fillText(label, tag.x - tile.x, tag.y, 900)
+      ctx.fillText(label, tag.x - tile.x, tag.y, numbered ? 700 : 900)
+      if (numbered) {
+        ctx.textAlign = 'right'
+        ctx.font = '40px ' + typography.families.mono
+        ctx.fillText([index + 1, layout.frames.length].map(n => String(n).padStart(2, '0')).join(' / '), 1004, tag.y)
+      }
       ctx.restore()
     }
   }
@@ -246,7 +437,7 @@ export function createSeriesScene(ctx: Canvas, id: SeriesTemplateId, project: Pr
     layers: order.map(layer => layer === 'text' ? drawTexts : () => drawLayer(layer)),
     warnings,
     base: textAt > 0 && textAt === order.lastIndexOf('text') ? {
-      key: JSON.stringify([project.template, tile, index, artIndex, colors,
+      key: JSON.stringify([project.template, tile, index, artIndex, colors, layout.frames.length,
         phones.map(({ phone, frame }) => [phone, frame?.sourceId, frame?.fit])]),
       layerCount: textAt,
     } : undefined,

@@ -1,4 +1,6 @@
 import { outputCount } from '../project-query'
+import { drawFan } from './fan'
+import { drawSilkRibbon } from './silk-ribbon'
 import { clearRenderBases, renderBase } from './render-base'
 import { decodeSource, exportSize } from './images'
 import { compose, demoId, fonts, fontUrl, typography } from '../templates/templates'
@@ -87,11 +89,12 @@ const artBlobs = new Map<string, Blob>()
 const artBlobBudget = 12 * 1024 * 1024
 let artBlobBytes = 0
 
-async function loadArt(url: string) {
-  const cached = artCache.get(url)
+async function loadArt(url: string, tint?: string) {
+  const key = tint ? JSON.stringify([url, tint]) : url
+  const cached = artCache.get(key)
   if (cached) {
-    artCache.delete(url)
-    artCache.set(url, cached)
+    artCache.delete(key)
+    artCache.set(key, cached)
     return cached
   }
   // Keep one frame's layers so shared backgrounds survive until the next frame.
@@ -118,8 +121,18 @@ async function loadArt(url: string) {
     artBlobs.delete(url)
     artBlobs.set(url, blob)
   }
-  const bitmap = await createImageBitmap(blob).catch(() => { throw Error('AssetUnavailable') })
-  artCache.set(url, bitmap)
+  let bitmap = await createImageBitmap(blob).catch(() => { throw Error('AssetUnavailable') })
+  if (tint) {
+    const layer = new OffscreenCanvas(bitmap.width, bitmap.height)
+    const ctx = layer.getContext('2d')!
+    ctx.drawImage(bitmap, 0, 0)
+    bitmap.close()
+    ctx.globalCompositeOperation = 'source-in'
+    ctx.fillStyle = tint
+    ctx.fillRect(0, 0, layer.width, layer.height)
+    bitmap = layer.transferToImageBitmap()
+  }
+  artCache.set(key, bitmap)
   return bitmap
 }
 
@@ -199,9 +212,17 @@ function drawPhone(ctx: Canvas, scene: Scene, bitmap: ImageBitmap | undefined, f
   if (frame) ctx.drawImage(frame, 0, 0)
 }
 
-async function drawCallout(ctx: Canvas, bitmap: ImageBitmap, callout: NonNullable<Scene['callout']>) {
+function drawCallout(ctx: Canvas, bitmap: ImageBitmap, callout: NonNullable<Scene['callout']>) {
   const { x, y, width, borderRadius, inset, imageWidth, imageHeight, crop, demoText } = callout
-  ctx.drawImage(await loadArt(callout.demoArtwork ?? callout.surface), 0, 0)
+  ctx.save()
+  ctx.beginPath()
+  ctx.roundRect(scaled(x), scaled(y), scaled(width), scaled(callout.height), scaled(borderRadius))
+  ctx.fillStyle = callout.fill
+  ctx.shadowColor = '#10082180'
+  ctx.shadowOffsetY = scaled(7)
+  ctx.shadowBlur = scaled(20)
+  ctx.fill()
+  ctx.restore()
   if (crop) {
     ctx.save()
     ctx.beginPath()
@@ -215,16 +236,31 @@ async function drawCallout(ctx: Canvas, bitmap: ImageBitmap, callout: NonNullabl
     ctx.textBaseline = 'top'
     ctx.textAlign = 'left'
     ctx.letterSpacing = '0px'
-    ctx.fillStyle = callout.textColor
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(callout.fill.slice(i, i + 2), 16) / 255)
+    const ink = 0.21 * r + 0.72 * g + 0.07 * b > 0.55 ? callout.textColor : '#FFFFFF'
+    ctx.fillStyle = ink
     for (const [style, value] of [[callout.label, demoText.label], [callout.value, demoText.value]] as const) {
       ctx.font = `${style.fontWeight} ${scaled(style.fontSize)}px ${typography.families.sans}`
       ctx.fillText(value, scaled(style.x), scaled(style.y), scaled(x + width - inset - style.x - 22))
     }
-    if (!callout.demoArtwork) {
+    if (demoText.icon === callout.example.icon) {
+      ctx.globalAlpha = 0.2
+      ctx.fillRect(scaled(callout.label.x), scaled(y + 62), scaled(204), scaled(4))
+      ctx.globalAlpha = 0.8
+      ctx.fillRect(scaled(callout.label.x), scaled(y + 62), scaled(204 * callout.example.progress), scaled(4))
+      ctx.globalAlpha = 1
+      ctx.beginPath()
+      ctx.arc(scaled(callout.demoIcon.x + 7), scaled(callout.demoIcon.y + 7), scaled(7), 0, Math.PI * 2)
+      ctx.strokeStyle = ink
+      ctx.lineWidth = scaled(1)
+      ctx.stroke()
+      ctx.clip()
+      ctx.fillRect(scaled(callout.demoIcon.x), scaled(callout.demoIcon.y + 7), scaled(14), scaled(7))
+    } else {
       const { x: iconX, y: iconY, size } = callout.demoIcon
       ctx.translate(scaled(iconX), scaled(iconY))
       ctx.scale(scaled(size) / 14, scaled(size) / 14)
-      ctx.strokeStyle = callout.textColor
+      ctx.strokeStyle = ink
       ctx.lineWidth = 1.4
       ctx.beginPath()
       if (demoText.icon === '▦') {
@@ -311,6 +347,54 @@ export async function rasterize(target: RenderTarget, reuseBase = false) {
   return { canvas, warnings }
 }
 
+function drawAurora(ctx: Canvas, index: number, colors: Record<string, string>) {
+  ctx.save()
+  ctx.scale(scale, scale)
+  if (index % 2) ctx.transform(-1, 0, 0, 1, 270, 0)
+  const beam = (x: number, y: number, width: number, color: string) => {
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.transform(width, 0, -72, 210, 0, 0)
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+    glow.addColorStop(0, color)
+    glow.addColorStop(0.45, color + '88')
+    glow.addColorStop(1, color + '00')
+    ctx.fillStyle = glow
+    ctx.fillRect(-1, -1, 2, 2)
+    ctx.restore()
+  }
+  beam(65, 305, 100, colors.violet)
+  beam(195, 295, 98, colors.violet)
+  beam(17, 290, 64, colors.accent)
+  beam(250, 320, 70, colors.accent)
+  ctx.restore()
+}
+
+function drawCleanDecor(ctx: Canvas, index: number, color: string) {
+  ctx.save()
+  ctx.fillStyle = color
+  // Adjacent half-waves share both height and slope at the frame edge.
+  const bend = index % 2 ? 200 : -200
+  const arc = (y: number) => ctx.bezierCurveTo(360, y + bend, 720, y + bend, 1080, y)
+  let top = 570
+  for (const [bottom, opacity] of [[666, 0.12], [750, 0.24], [820, 0.4]]) {
+    ctx.globalAlpha = opacity
+    ctx.beginPath()
+    ctx.moveTo(0, top)
+    arc(top)
+    ctx.lineTo(1080, bottom)
+    ctx.bezierCurveTo(720, bottom + bend, 360, bottom + bend, 0, bottom)
+    ctx.closePath()
+    ctx.fill()
+    top = bottom
+  }
+  ctx.globalAlpha = 0.29
+  ctx.beginPath()
+  ctx.arc(540, 1360, 520, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+}
+
 function createFrameCompositionScene(ctx: Canvas, { project, frame, source, index }: RenderTarget): FrameScene {
   const { canvas } = ctx
   if (!source && frame.sourceId) throw Error('MissingExportSource')
@@ -320,6 +404,8 @@ function createFrameCompositionScene(ctx: Canvas, { project, frame, source, inde
   const preferred = colors.heading
   const { gradient, title, header, sideText, callout } = scene
   const drawBackground = async () => {
+    if (scene.fan) return drawFan(ctx, index, colors, scene.fan.gap, scene.fan.opacity)
+    if (project.template.id === 'title-bottom') return drawSilkRibbon(ctx, index, colors)
     const angle = gradient.angle * Math.PI / 180
     const dx = Math.sin(angle)
     const dy = -Math.cos(angle)
@@ -332,7 +418,12 @@ function createFrameCompositionScene(ctx: Canvas, { project, frame, source, inde
     ctx.fillStyle = bg
     ctx.fillRect(0, 0, canvas.width, canvas.height)
     if (scene.background) ctx.drawImage(await loadArt(scene.background), 0, 0)
-    if (scene.decoration) ctx.drawImage(await loadArt(scene.decoration), 0, 0)
+    if (project.template.id === 'clean') drawCleanDecor(ctx, index, colors.accent)
+    if (project.template.id === 'detail') drawAurora(ctx, index, colors)
+    if (scene.decoration) {
+      const tint = project.template.id === 'offset' ? colors.accent : undefined
+      ctx.drawImage(await loadArt(scene.decoration, tint), 0, 0)
+    }
   }
   const drawDevice = async () => {
     const bitmap = source ? await sourceBitmap(source) : undefined
@@ -349,7 +440,7 @@ function createFrameCompositionScene(ctx: Canvas, { project, frame, source, inde
     } else drawPhone(ctx, scene, bitmap, phoneFrame)
   }
   const drawDetail = async () => {
-    if (source && callout && (callout.crop || callout.demoText)) await drawCallout(ctx, await sourceBitmap(source), callout)
+    if (source && callout && (callout.crop || callout.demoText)) drawCallout(ctx, await sourceBitmap(source), callout)
   }
   const drawTexts = () => {
     if (scene.detailOutside) warnings.push({ code: 'DETAIL_OUTSIDE_CROP', params: {} })
@@ -415,7 +506,8 @@ function createFrameCompositionScene(ctx: Canvas, { project, frame, source, inde
     layers: [...baseLayers, drawTexts],
     warnings,
     base: {
-      key: JSON.stringify([project.template, index, source?.id, gradient, scene.background, frame.fit, frame.detail]),
+      key: JSON.stringify([project.template, index, source?.id, gradient, colors.accent, colors.violet, callout?.fill,
+        colors.secondaryAccent, scene.fan, scene.background, frame.fit, frame.detail]),
       layerCount: baseLayers.length,
     },
   }

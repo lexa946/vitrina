@@ -41,7 +41,10 @@ export function projectError(project: Project, id: string) {
     (project.series?.palettes !== undefined && !record(project.series.palettes))) return 'BrokenReferences'
   for (const [template, state] of Object.entries(project.series?.palettes ?? {})) {
     if (!templateIds.some(id => id === template) || !record(state) ||
-      Object.keys(state).some(key => key !== 'selected' && key !== 'custom') ||
+      Object.keys(state).some(key => key !== 'selected' && key !== 'custom' &&
+        !(template === 'frameless' && (key === 'dotGap' || key === 'decorOpacity'))) ||
+      (state.dotGap !== undefined && (!Number.isInteger(state.dotGap) || state.dotGap < 0 || state.dotGap > 40)) ||
+      (state.decorOpacity !== undefined && (!Number.isInteger(state.decorOpacity) || state.decorOpacity < 0 || state.decorOpacity > 100)) ||
       typeof state.selected !== 'string' ||
       (state.selected === 'custom' ? !state.custom : !Object.hasOwn(presetNames, state.selected)) ||
       (state.selected === 'alternative' && !isSeriesComposition(template)) ||

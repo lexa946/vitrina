@@ -152,6 +152,13 @@ describe('Сцена A', () => {
     const frame = edited.frames[0]
     const scene = compose(p.template, frame, image, p.series, 0, 10)
     expect(scene.callout).toMatchObject({ crop: rect, x: 18, y: 278, imageWidth: 226, imageHeight: 73 })
+    const customized = apply(edited, { type: 'palette', value: { selected: 'custom', custom: {
+      ...scene.colors, backgroundStart: '#102030', accent: '#225588', violet: '#998877', secondaryAccent: '#FFAABB',
+    } } })
+    expect(compose(p.template, frame, image, customized.series, 0, 10)).toMatchObject({
+      gradient: { first: '#102030', last: scene.gradient.last }, decoration: undefined,
+      colors: { accent: '#225588', violet: '#998877' }, callout: { fill: '#FFAABB', crop: rect },
+    })
     expect(scene.phoneOpacity).toBe(.72)
     expect(compose(p.template, frame, image, p.series, 5, 10).decoration).toBe(scene.decoration)
     expect(compose(p.template, { ...frame, sourceId: 'b' }, source('b'), p.series, 0, 10).callout?.crop).toBeNull()

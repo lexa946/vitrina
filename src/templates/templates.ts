@@ -8,6 +8,7 @@ import { paletteFor, seriesCatalog, seriesTextColors } from './series-layout'
 import { presets } from './presets'
 import { paletteOverrides } from '../series-composition'
 import type { PaletteState, PaletteVariant } from '../project-types'
+import { fanDefaults } from '../project-types'
 
 const artwork = import.meta.glob<string>(['../../assets/templates/{clean,offset,detail,frameless,title-bottom}/*.png',
   '../../assets/templates/*/{background,decor,frame,shadow}-*.png', '../../assets/templates/*/catalog.png', '../../assets/templates/*/catalog.svg'], {
@@ -25,13 +26,15 @@ export const demoName = layout.demo.app
 export const demoId = 'punkt'
 const frameTemplates = [...layout.templates.map(({ sceneVersion: _formatVersion, ...template }) => ({
   ...template, background: undefined as string | undefined, shadow: undefined as typeof additional.templates[number]['screen']['shadow'] | undefined,
+  gradient: template.id === 'detail' ? { ...template.gradient, first: '#13112F', last: '#201C48' } : template.gradient,
   title: { ...template.title, minFontSize: undefined as number | undefined, maxLines: undefined as number | undefined, verticalAlign: 'top' },
 })), ...additional.templates.map(input => {
   const { screen, title, meta, layers } = input
   const colors = input.cssGradient.match(/#[0-9A-F]{6}/g)!
   return {
     id: input.id, version: input.version, name: input.name,
-    gradient: { angle: Number(input.cssGradient.match(/\d+/)![0]), first: colors[0], last: colors.at(-1)!, end: 1 },
+    gradient: input.id === 'title-bottom' ? { angle: 180, first: '#FFDFB8', last: '#EB846A', end: 1 }
+      : { angle: Number(input.cssGradient.match(/\d+/)![0]), first: colors[0], last: colors.at(-1)!, end: 1 },
     screen: { x: screen.x / 4, y: screen.y / 4, width: screen.width / 4, height: screen.height / 4,
       radius: screen.cornerRadius / 4, rotationDeg: 0 },
     shadow: screen.shadow,
@@ -83,6 +86,16 @@ function frameColorDefaults(id: string, textColor?: string): Record<string, stri
   }
 }
 
+const ribbonPanels: Record<PaletteVariant, string> = {
+  primary: '#52203C', alternative: '#52203C', ocean: '#101D58', forest: '#092F2B',
+  peach: '#FFEBDC', lilac: '#391C54', night: '#172D2A',
+}
+
+const detailCardColors: Record<PaletteVariant, string> = {
+  primary: '#E6D5FD', alternative: '#E6D5FD',
+  ocean: '#C9EEFF', forest: '#C6F3D9', peach: '#FFE2CD', lilac: '#EFDAFF', night: '#253D39',
+}
+
 export function presetColors(id: TemplateId, variant: PaletteVariant): Record<string, string> {
   if (isSeriesComposition(id)) {
     const palette = paletteFor(id, variant)
@@ -95,6 +108,13 @@ export function presetColors(id: TemplateId, variant: PaletteVariant): Record<st
     backgroundStart: preset?.backgroundStart ?? template.gradient.first,
     backgroundEnd: preset?.backgroundEnd ?? template.gradient.last,
     heading: preset?.heading ?? template.title.color,
+    ...(id === 'clean' && { accent: preset?.accent ?? '#B0BFFF' }),
+    ...(id === 'offset' && { accent: preset?.accent ?? '#A44332' }),
+    ...(id === 'title-bottom' && { accent: preset?.accent ?? '#FFDFAC', secondaryAccent: ribbonPanels[variant] }),
+    ...(id === 'frameless' && { accent: preset?.accent ?? '#40805B',
+      secondaryAccent: variant === 'night' ? presets.night.blue : preset?.subtitle ?? '#458450' }),
+    ...(id === 'detail' && { accent: preset?.accent ?? '#53EDDF', violet: preset?.blue ?? '#8758FF',
+      secondaryAccent: detailCardColors[variant] }),
     ...frameColorDefaults(id, preset?.heading),
   }
 }
@@ -167,13 +187,17 @@ export function compose(
     x: screen.x + (screen.width - width + placement.offsetX * Math.abs(screen.width - width)) / 2,
     y: screen.y + (screen.height - height + placement.offsetY * Math.abs(screen.height - height)) / 2, width, height,
   }
-  const decor = art.decorations[index % art.decorations.length]
+  const procedural = ['clean', 'detail', 'frameless', 'title-bottom'].includes(ref.id)
+  const decor = procedural ? undefined : art.decorations[index % art.decorations.length]
+  const settings = series.palettes?.frameless
   const colors = projectColors(ref.id, series)
   const first = colors.backgroundStart, last = colors.backgroundEnd
   return {
     colors,
-    gradient: { ...template.gradient, first, last },
-    background: first === template.gradient.first && last === template.gradient.last ? template.background : undefined,
+    gradient: { ...template.gradient, first, last, angle: ref.id === 'clean' ? 180 : template.gradient.angle },
+    fan: ref.id === 'frameless' ? { gap: settings?.dotGap ?? fanDefaults.dotGap,
+      opacity: settings?.decorOpacity ?? fanDefaults.decorOpacity } : undefined,
+    background: !procedural && first === template.gradient.first && last === template.gradient.last ? template.background : undefined,
     decoration: decor ? artwork[decor] ?? artUrl(decor) : undefined,
     phoneFrame: art.phoneFrame ? artUrl(art.phoneFrame) : undefined,
     box: screen, image, rotation, shadow, sourceRect: fit?.rect ? sourceRect : undefined,
@@ -184,9 +208,8 @@ export function compose(
     sideText: sideText && {
       ...sideText, text: frame.sideText ?? (demo ? sideText.demo[index] : undefined) ?? '',
     },
-    callout: callout && art.calloutSurface ? {
-      ...callout, crop, demoText, surface: artUrl(art.calloutSurface),
-      demoArtwork: demoText && index === 0 && art.calloutExample ? artUrl(art.calloutExample) : undefined,
+    callout: callout ? {
+      ...callout, crop, demoText, fill: colors.secondaryAccent,
     } : undefined,
   }
 }

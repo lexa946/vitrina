@@ -9,7 +9,7 @@ import { FrameTextInput, frameTextFields, overflowFor } from './frame-text-field
 import { AppNameInput, SeriesCount, SeriesPalette, SettingsSection } from './settings-fields'
 import type { RenderWarning } from '../rendering/render-warning'
 
-const frameLabels = { appLabel: 'Название приложения', index: 'Номер кадра', sideText: 'Подпись', line: 'Линия подписи' }
+const frameLabels = { appLabel: 'Название приложения', index: 'Номер кадра', accent: 'Круг', sideText: 'Подпись', line: 'Линия подписи' }
 
 export function FrameSeriesSettings({ project, target, importing, warnings, templateAction, onTexts }: {
   project: Project; target?: RenderTarget; importing: boolean; warnings: RenderWarning[]; templateAction: React.ReactNode; onTexts: () => void
@@ -41,7 +41,11 @@ export function FrameSeriesSettings({ project, target, importing, warnings, temp
       <SeriesCount project={project} disabled={importing} />
       <AppNameInput value={appName} disabled={importing} />
       <button type="button" className="series-texts-settings" disabled={importing || !count} onClick={onTexts}>Тексты серии</button>
-      <SeriesPalette project={project} disabled={importing} labels={frameLabels} />
+      <SeriesPalette project={project} disabled={importing}
+        labels={id === 'frameless' ? { ...frameLabels, accent: 'Линии', secondaryAccent: 'Точки' }
+          : id === 'title-bottom' ? { ...frameLabels, accent: 'Лента', secondaryAccent: 'Подложка заголовка' }
+          : id === 'detail' ? { ...frameLabels, accent: 'Сияние', violet: 'Перелив', secondaryAccent: 'Увеличенная карточка' }
+          : id === 'offset' ? { ...frameLabels, accent: 'Квадрат' } : frameLabels} />
     </SettingsSection>
   </>
 }

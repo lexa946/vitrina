@@ -29,6 +29,8 @@ const frame = z.strictObject({
 })
 const paletteVariant = z.enum(Object.keys(presetNames) as (keyof typeof presetNames)[])
 const paletteState = z.strictObject({
+  dotGap: z.number().int().min(0).max(40).optional(),
+  decorOpacity: z.number().int().min(0).max(100).optional(),
   selected: z.union([paletteVariant, z.literal('custom')]),
   custom: z.partialRecord(z.enum(colorRoles), hex).refine(colors =>
     Boolean(colors.backgroundStart && colors.backgroundEnd && colors.heading)).optional(),
@@ -37,7 +39,8 @@ const snapshotFields = {
   projectName, template,
   series: z.strictObject({
     palettes: z.partialRecord(z.enum(templateIds), paletteState).refine(items =>
-      Object.entries(items).every(([id, state]) => state.selected !== 'alternative' || isSeriesComposition(id))).optional(),
+      Object.entries(items).every(([id, state]) => (state.selected !== 'alternative' || isSeriesComposition(id)) &&
+        (id === 'frameless' || (state.dotGap === undefined && state.decorOpacity === undefined)))).optional(),
     emptyFrames: z.record(z.string().regex(/^[0-9]$/), z.strictObject({
       title: sized(maxFrameTextLength), sideText: sized(maxFrameTextLength).optional(),
     })).optional(),

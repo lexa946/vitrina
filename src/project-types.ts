@@ -12,7 +12,9 @@ export type Frame = {
   detail?: { sourceId: string; rect: Rect }
   fit?: MainFit
 }
-export type PaletteState = { selected: PaletteVariant | 'custom'; custom?: Record<string, string> }
+export type PaletteState = { selected: PaletteVariant | 'custom'; custom?: Record<string, string>
+  dotGap?: number; decorOpacity?: number }
+export const fanDefaults = { dotGap: 12, decorOpacity: 80 }
 export type Series = {
   frameCount?: number
   emptyFrames?: Record<string, Pick<Frame, 'title' | 'sideText'>>

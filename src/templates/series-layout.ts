@@ -8,6 +8,8 @@ import neon from '../../assets/templates/neon-events/layout.json'
 import panorama from '../../assets/templates/panorama/layout.json'
 import { outputCount, type PaletteVariant, type Project, type Rect } from '../model'
 import { presets } from './presets'
+import { ribbonFocus } from './red-ribbon'
+import { tablePhone } from './phone-table'
 import type { SeriesTemplateId } from './template-registry'
 
 export type Point = readonly [number, number]
@@ -40,54 +42,64 @@ type Model = {
   exports: Tile[]; omitted: (Rect & { between: number[] })[]; phones: Phone[]; texts: Text[]; tags?: Tag[]
 }
 type Manifest = {
-  models?: Model[]
-  palettes?: { roles: string[]; primary: string[]; alternative: string[] }
+  models: Model[]
+  palettes: { roles: string[]; primary: string[]; alternative: string[] }
   editable?: string[]
-  palette?: Record<string, string>
-  variantLayouts?: Model[]
   layerOrder: string[]
 }
 
 const layouts: Record<SeriesTemplateId, Manifest> = {
   'red-ribbon': red, 'soft-diagonal': diagonal, geometry, 'gradient-collection': gradient, 'acid-accent': acid, panorama, 'neon-events': neon,
 }
-const paperAlternatives: Record<'geometry' | 'panorama', Record<string, string>> = {
-  geometry: { paper: '#EDF4ED', paperEnd: '#DCEADC', ink: '#1B4239', sub: '#456758', violet: '#5579C5', orange: '#C34E77', yellow: '#E1A94D', blue: '#5BB59A', line: '#809D8C' },
-  panorama: { paper: '#F8F3FF', paperEnd: '#EDE4F4', ink: '#3F2B51', sub: '#675878', orange: '#AA46BD', glow: '#E39DCD', line: '#A88AB1' },
-}
-const paperRoles: Record<string, string> = { backgroundStart: 'paper', backgroundEnd: 'paperEnd', heading: 'ink', subtitle: 'sub' }
-
 export const seriesCatalog = manifests.map(item => ({ id: item.id as SeriesTemplateId, name: item.title }))
 export const seriesLayerOrder = (id: SeriesTemplateId) => layouts[id].layerOrder
 
 export const decorLabels: Record<SeriesTemplateId, Record<string, string>> = {
   'red-ribbon': { accent: 'Лента', secondaryAccent: 'Линия на ленте' },
   'acid-accent': { accent: 'Волна', secondaryAccent: 'Линия на волне' },
-  'soft-diagonal': { accent: 'Линия и круги', secondaryAccent: 'Свечение' },
+  'soft-diagonal': { accent: 'Корпус', secondaryAccent: 'Подсветка' },
   'gradient-collection': { accent: 'Галочка и звёзды на обложке', secondaryAccent: 'Карточки и круги' },
-  'neon-events': { accent: 'Орбиты и свечение' },
-  panorama: { orange: 'Лента', glow: 'Линия на ленте', line: 'Точки и пунктир' },
-  geometry: { violet: 'Фигуры на заднем плане', orange: 'Боковые фигуры', yellow: 'Полукруги в кадрах 1 и 3',
-    blue: 'Фигуры на переднем плане', line: 'Линия в кадре 3' },
+  'neon-events': { accent: 'Начало следа', secondaryAccent: 'Петля и акценты' },
+  panorama: { orange: 'Сцена', glow: 'Подсветка', line: 'Рамка телефона' },
+  geometry: { yellow: 'Первый блок', violet: 'Второй блок', orange: 'Третий блок',
+    blue: 'Круги', line: 'Рамка телефона' },
 }
 
 const bakedLineColors: Partial<Record<SeriesTemplateId, Record<string, string>>> = {
   'red-ribbon': { secondaryAccent: '#A54156' },
   'acid-accent': { secondaryAccent: '#6B8F3B' },
-  geometry: { line: '#29233E' },
+}
+
+const ribbonLines: Record<keyof typeof presets, string> = {
+  ocean: '#147EAA', forest: '#398567', peach: '#FFB59E', lilac: '#A04D88', night: '#518433',
 }
 
 export function paletteFor(id: SeriesTemplateId, variant: PaletteVariant = 'primary'): Record<string, string> {
   if (variant !== 'primary' && variant !== 'alternative') {
     const preset: Record<string, string> = presets[variant]
-    return Object.fromEntries(Object.keys(paletteFor(id)).map(role => [role, preset[role]]))
+    const colors = Object.fromEntries(Object.keys(paletteFor(id)).map(role => [role, preset[role]]))
+    if (id === 'red-ribbon') colors.secondaryAccent = ribbonLines[variant]
+    if (id === 'panorama') {
+      colors.orange = preset.blue
+      colors.glow = preset.accent
+      colors.line = '#181B25'
+    }
+    if (id === 'geometry') {
+      colors.yellow = preset.backgroundStart
+      colors.violet = preset.backgroundEnd
+      colors.orange = preset.backgroundStart
+      colors.blue = preset.accent
+      colors.line = '#171822'
+    }
+    if (id === 'soft-diagonal') {
+      colors.accent = '#858798'
+      colors.secondaryAccent = preset.backgroundStart
+    }
+    return colors
   }
-  const { palettes, palette } = layouts[id]
+  const { palettes } = layouts[id]
   const lines = variant === 'primary' ? bakedLineColors[id] : undefined
-  if (palettes) return { ...Object.fromEntries(palettes.roles.map((role, i) => [role, palettes[variant][i]])), ...lines }
-  const colors = variant === 'alternative' ? paperAlternatives[id as 'geometry' | 'panorama'] : palette!
-  return { ...Object.fromEntries(Object.entries(colors).map(([role, color]) =>
-    [Object.keys(paperRoles).find(key => paperRoles[key] === role) ?? role, color])), ...lines }
+  return { ...Object.fromEntries(palettes.roles.map((role, i) => [role, palettes[variant][i]])), ...lines }
 }
 
 function translate<T extends { x: number }>(item: T, dx: number) {
@@ -100,51 +112,80 @@ export function seriesModel(id: SeriesTemplateId, count = 4): Model {
   const key = `${id}:${count}`
   const cached = modelCache.get(key)
   if (cached) return cached
-  const model = buildSeriesModel(id, count)
+  const original = buildSeriesModel(id, count)
+  const model = id === 'red-ribbon' ? arrangeRibbon(original) : id === 'soft-diagonal' ? arrangeTable(original) : original
   modelCache.set(key, model)
   return model
 }
 
+function arrangeTable(model: Model): Model {
+  const count = model.exports.length
+  return { ...model, tags: model.tags?.slice(0, count),
+    phones: model.phones.map((phone, i) => tablePhone(i, count, phone.source)) }
+}
+
+function arrangeRibbon(model: Model): Model {
+  const count = model.exports.length
+  const focus = ribbonFocus(count)
+  // Keep the manifest array indices: saved texts and source assignments use them as keys.
+  const oldFocus = count === 3 ? 1 : 2
+  const order = model.exports.map((_, i) => i).filter(i => i !== oldFocus && i !== oldFocus + 1)
+  order.splice(focus, 0, oldFocus)
+  order.push(oldFocus + 1)
+  const exports = model.exports.map((tile, i) => ({ ...tile, role: model.exports[order[i]].role }))
+  function move(item: Rect) {
+    const from = model.exports.findIndex(tile => item.x >= tile.x && item.x < tile.x + tile.width)
+    const index = order.indexOf(from)
+    return { index, dx: exports[index].x - model.exports[from].x }
+  }
+  const phones = model.phones.map(phone => {
+    const { index, dx } = move(phone)
+    const shifted = { ...translate(phone, dx), frame: index + 1 }
+    if (phone.displayQuad) return { ...shifted, displayQuad: phone.displayQuad.map(([x, y]) => [x + dx, y]) }
+    return { ...shifted, rotationDegrees: [0, 4, -4][index % 3] }
+  })
+  const extraTitles = ['Задачи\nна день', 'Месяц\nцеликом', 'Мои\nпроекты', 'Режим\nфокуса', 'Итоги\nнедели']
+  const texts = model.texts.map((text, key) => {
+    const { index, dx } = move(text)
+    const position = text.kind === 'subtitle' ? { y: 660 } : { fontSize: 126, height: 316, width: 940 }
+    return { ...translate(text, dx), frame: index + 1, value: extraTitles[key - 5] ?? text.value, ...position }
+  })
+  return { ...model, exports, phones, texts }
+}
+
 function buildSeriesModel(id: SeriesTemplateId, count: number): Model {
   const manifest = layouts[id]
-  if (manifest.models) {
-    const model = manifest.models.find(item => item.exports.length === count)
-    if (model) return model
-    const long = manifest.models.at(-1)!
-    return { ...long, exports: long.exports.slice(0, count), omitted: long.omitted.filter(gap => gap.between[1] <= count),
-      phones: long.phones.filter(phone => phone.x < long.exports[count - 1].x + 1080),
-      texts: long.texts.filter(item => item.x < long.exports[count - 1].x + 1080) }
-  }
-  const base = manifest as Manifest & Model
-  if (count === 4) return base
-  if (count < 6) {
-    const variant = base.variantLayouts!.find(item => item.exports.length === count)!
-    // The short Panorama's slanted devices reuse the base design's display plane at a new position and size.
-    const phones = variant.phones.map(phone => {
-      if (phone.displayQuad || (!phone.yawDegrees && !phone.pitchDegrees)) return phone
-      const original = base.phones.find(item => item.source === phone.source && item.displayQuad &&
-        item.yawDegrees === phone.yawDegrees && item.pitchDegrees === phone.pitchDegrees)
-      if (!original?.displayQuad) return phone
-      return { ...phone, displayQuad: original.displayQuad.map(([x, y]) => [
-        phone.x + (x - original.x) * phone.width / original.width,
-        phone.y + (y - original.y) * phone.height / original.height,
-      ]) }
+  const model = manifest.models.find(item => item.exports.length === count)
+  if (count > 4 && (id === 'gradient-collection' || id === 'acid-accent')) {
+    const source = model ?? manifest.models.at(-1)!
+    const angled = id === 'gradient-collection'
+    // Keep slot and text indices stable. Only the last gradient slide takes the perspective pose.
+    const exports = source.exports.slice(0, count).map((tile, i) => {
+      const role = angled && i === count - 1 ? source.exports[3].role : source.exports[Math.min(i, 2)].role
+      return { ...tile, x: i * 1080, role }
     })
-    return { ...variant, phones }
+    const phones = source.phones.slice(0, count - 1).map((phone, i) => {
+      const shape = angled && i === count - 2 ? 2 : 0
+      const base = source.phones[shape]
+      const dx = exports[i + 1].x - source.exports[shape + 1].x
+      return { ...translate(base, dx), source: phone.source, frame: i + 2,
+        displayQuad: base.displayQuad?.map(([x, y]) => [x + dx, y]) }
+    })
+    const extra = ['Мой\nкалендарь', 'Все\nпроекты', 'Время\nна фокус', 'Итоги\nнедели', 'План дня', 'Месяц\nцеликом']
+    const texts = source.texts.slice(0, count + 1).map((text, i) => {
+      if (i < 2) return i === 0 && id === 'acid-accent' ? { ...text, height: 440 } : text
+      const shape = angled && i === count ? 4 : Math.min(i, 3)
+      const base = source.texts[shape]
+      return { ...translate(base, exports[i - 1].x - source.exports[shape - 1].x),
+        frame: i, height: 330, value: extra[i - 5] ?? text.value }
+    })
+    return { exports, phones, texts, omitted: [] }
   }
-  const model = seriesModel(id, 5)
-  const last = model.exports.at(-1)!
-  const gap = id === 'panorama' ? 52 : 0
-  const extra = Array.from({ length: count - 5 }, (_, i) => (i + 1) * (last.width + gap))
-  return {
-    exports: [...model.exports, ...extra.map((dx, i) => ({ ...translate(last, dx), frame: i + 6 }))],
-    omitted: [...model.omitted, ...extra.flatMap((dx, i) => gap ? [{
-      between: [i + 5, i + 6], x: last.x + dx - gap, y: 0, width: gap, height: last.height,
-    }] : [])],
-    phones: [...model.phones, ...extra.map(dx => translate(model.phones.at(-1)!, dx))],
-    texts: [...model.texts, ...extra.flatMap(dx => model.texts.filter(item => item.x >= last.x).map(item => translate(item, dx)))],
-    tags: model.tags,
-  }
+  if (model) return model
+  const long = manifest.models.at(-1)!
+  return { ...long, exports: long.exports.slice(0, count), omitted: long.omitted.filter(gap => gap.between[1] <= count),
+    phones: long.phones.filter(phone => phone.x < long.exports[count - 1].x + 1080),
+    texts: long.texts.filter(item => item.x < long.exports[count - 1].x + 1080) }
 }
 
 export function displayQuad(phone: Phone): Point[] {

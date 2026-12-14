@@ -105,21 +105,19 @@ test('сводка переполнений переводит фокус к д�
   await expect(page.getByRole('button', { name: 'К редактированию кадра 04' })).toBeVisible()
 })
 
-test('Панорама: текст относится к выходному кадру, а кадр без зон остаётся в серии', async ({ page }) => {
+test('Амфитеатр: подписи общего экрана редактируются независимо', async ({ page }) => {
   await openEditorWithFiles(page, 'panorama')
   await page.getByLabel('Кадры серии').getByRole('option').nth(2).click()
   await page.getByRole('tab', { name: 'Назначения' }).click()
-  await expect(page.getByRole('combobox', { name: 'Кадры 03–04', exact: true })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Кадры 02–03', exact: true })).toBeVisible()
   await openTexts(page)
   await expect(page.getByRole('article', { name: /^Кадр/ })).toHaveCount(4)
-  await expect(row(page, '02').getByText('В этом кадре нет текстовых полей')).toBeVisible()
-  await expect(row(page, '02').getByRole('textbox')).toHaveCount(0)
-  await row(page, '03').getByRole('textbox', { name: 'Заголовок кадра', exact: true }).fill('Левая часть')
-  await row(page, '04').getByRole('textbox', { name: 'Подпись кадра', exact: true }).fill('Правая часть')
-  await page.getByRole('button', { name: 'К редактированию кадра 04' }).click()
+  await row(page, '02').getByRole('textbox', { name: 'Подпись кадра', exact: true }).fill('Левая часть')
+  await row(page, '03').getByRole('textbox', { name: 'Подпись кадра', exact: true }).fill('Правая часть')
+  await page.getByRole('button', { name: 'К редактированию кадра 03' }).click()
   await expect(page.getByLabel('Подпись кадра')).toHaveValue('Правая часть')
-  await page.getByLabel('Кадры серии').getByRole('option').nth(2).click()
-  await expect(page.getByLabel('Заголовок кадра')).toHaveValue('Левая часть')
+  await page.getByLabel('Кадры серии').getByRole('option').nth(1).click()
+  await expect(page.getByLabel('Подпись кадра')).toHaveValue('Левая часть')
 })
 
 test('заголовок V3 запрашивает только свою миниатюру и выбранное превью', async ({ page }) => {

@@ -136,7 +136,7 @@ test('UI-аудит: панели шаблонов, назначения и дл
     }
     if (id === 'panorama') {
       await page.getByRole('listbox', { name: 'Кадры серии' }).getByRole('option').nth(2).click()
-      await expect(page.getByRole('combobox', { name: 'Кадры 03–04', exact: true })).toBeVisible()
+      await expect(page.getByRole('combobox', { name: 'Кадры 02–03', exact: true })).toBeVisible()
     }
     await page.getByRole('tab', { name: 'Исходники' }).click()
   }

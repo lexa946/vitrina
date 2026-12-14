@@ -7,15 +7,15 @@
   },
   {
     "id": "soft-diagonal",
-    "title": "Мягкая диагональ",
+    "title": "Панорамный стол",
     "layout": "../soft-diagonal/layout.json",
-    "preview": "../../../design/22-template-soft-diagonal.png"
+    "preview": "../soft-diagonal/catalog.png"
   },
   {
     "id": "geometry",
-    "title": "Геометрия",
+    "title": "Конструктор",
     "layout": "../geometry/layout.json",
-    "preview": "../../../design/23-template-geometry.png"
+    "preview": "../geometry/catalog.png"
   },
   {
     "id": "gradient-collection",
@@ -31,13 +31,13 @@
   },
   {
     "id": "panorama",
-    "title": "Панорама экранов",
+    "title": "Амфитеатр",
     "layout": "../panorama/layout.json",
-    "preview": "../../../design/26-template-screen-panorama.png"
+    "preview": "../panorama/catalog.png"
   },
   {
     "id": "neon-events",
-    "title": "Неоновое свечение",
+    "title": "Световой след",
     "layout": "../neon-events/layout.json",
     "preview": "../neon-events/catalog.png"
   }

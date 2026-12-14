@@ -22,12 +22,12 @@ export const templateDefinitions: Readonly<Record<TemplateId, TemplateDefinition
   frameless: { ...newerFrameDefinition, description: 'Крупный скриншот со скруглением и мягкой тенью.' },
   'title-bottom': { ...newerFrameDefinition, description: 'Скриншот сверху, заголовок на цветной плашке снизу.' },
   'red-ribbon': { ...seriesDefinition, description: 'Красная лента проходит через стыки, наклонённый телефон целиком виден в четвёртом кадре.' },
-  'soft-diagonal': { ...seriesDefinition, description: 'Наклонённый телефон объединяет два первых кадра.' },
-  geometry: { ...seriesDefinition, description: 'Общий телефон между вторым и третьим кадрами на геометрическом фоне.' },
+  'soft-diagonal': { ...seriesDefinition, description: 'Телефоны в шахматном порядке на общем фоне.' },
+  geometry: { ...seriesDefinition, description: 'Цветные блоки, сквозные круги и крупный план в финале.' },
   'gradient-collection': { ...seriesDefinition, description: 'Типографическая обложка, фронтальные экраны и телефон в перспективе.' },
   'acid-accent': { ...seriesDefinition, description: 'Контрастные фоны, общая волна и заголовки с Lora.' },
-  panorama: { ...seriesDefinition, description: 'Три телефона на общем холсте с непрерывной композицией.' },
-  'neon-events': { ...seriesDefinition, description: 'Тёмный градиент, мягкое свечение и крупные скриншоты.' },
+  panorama: { ...seriesDefinition, description: 'Большой экран с подписями на светящейся сцене.' },
+  'neon-events': { ...seriesDefinition, description: 'Неоновая линия с петлёй под текстом второго кадра.' },
 }
 export const supportsSchemaV1 = (id: string) =>
   Object.hasOwn(templateDefinitions, id) && templateDefinitions[id as TemplateId].minimumSchemaVersion === 1

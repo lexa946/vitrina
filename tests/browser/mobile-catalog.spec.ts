@@ -25,7 +25,9 @@ async function capture(page: Page, width: number, name: string) {
 for (const { width, height, columns } of [
   { width: 390, height: 844, columns: 1 },
   { width: 320, height: 844, columns: 1 },
+  { width: 1200, height: 900, columns: 6 },
   { width: 1440, height: 1000, columns: 6 },
+  { width: 1920, height: 1080, columns: 6 },
 ]) {
   test(`гостевой каталог при ${width} × ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
@@ -36,17 +38,17 @@ for (const { width, height, columns } of [
     const catalog = page.locator('.catalog')
     const cards = catalog.getByRole('article')
     const first = cards.first()
-    const panorama = cards.filter({ has: page.getByRole('heading', { name: 'Панорама экранов' }) })
+    const panorama = cards.filter({ has: page.getByRole('heading', { name: 'Амфитеатр' }) })
     await expect(cards).toHaveCount(12)
     await expect(first.getByRole('heading', { name: 'Чистый фокус' })).toBeVisible()
-    await expect(panorama.getByRole('heading', { name: 'Панорама экранов' })).toBeVisible()
+    await expect(panorama.getByRole('heading', { name: 'Амфитеатр' })).toBeVisible()
     await expect(catalog.locator('input[type=file]')).toHaveCount(0)
     expect(await catalog.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(columns)
     await fitsWidth(page, page.locator('.topbar, .catalog article, .catalog article button'), width)
     await capture(page, width, 'catalog-before-upload')
 
     await panorama.getByRole('button', { name: 'Смотреть шаблон' }).click()
-    await expect(page.getByRole('heading', { name: 'Панорама экранов', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Амфитеатр', level: 1 })).toBeVisible()
     await fitsWidth(page, page.getByRole('button', { name: 'Использовать шаблон' }), width)
     await page.locator('.topbar').getByRole('button', { name: 'Назад', exact: true }).click()
     await expect(catalog).toBeVisible()
