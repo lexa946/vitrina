@@ -140,6 +140,173 @@
         }
       }
     },
+    "/account": {
+      "delete": {
+        "operationId": "deleteAccount",
+        "parameters": [
+          {
+            "name": "X-Skrinpak-Account",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Skrinpak-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Challenge"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Успех"
+          },
+          "default": {
+            "description": "Код ошибки и ID запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "getAccountSummary",
+        "parameters": [
+          {
+            "name": "X-Skrinpak-Account",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Skrinpak-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успех",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountSummary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Код ошибки и ID запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout-all": {
+      "post": {
+        "operationId": "logoutAll",
+        "parameters": [
+          {
+            "name": "X-Skrinpak-Account",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Skrinpak-Snapshot-Schema",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "const": "2"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Успех"
+          },
+          "default": {
+            "description": "Код ошибки и ID запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/logout": {
       "post": {
         "operationId": "logout",
@@ -1738,6 +1905,16 @@
                     "additionalProperties": {
                       "type": "object",
                       "properties": {
+                        "dotGap": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 40
+                        },
+                        "decorOpacity": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
                         "selected": {
                           "anyOf": [
                             {
@@ -2056,6 +2233,16 @@
                     "additionalProperties": {
                       "type": "object",
                       "properties": {
+                        "dotGap": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 40
+                        },
+                        "decorOpacity": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
                         "selected": {
                           "anyOf": [
                             {
@@ -2868,6 +3055,18 @@
         "required": [
           "code",
           "requestId"
+        ]
+      },
+      "AccountSummary": {
+        "type": "object",
+        "properties": {
+          "projects": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "projects"
         ]
       },
       "Session": {

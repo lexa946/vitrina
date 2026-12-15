@@ -2,6 +2,19 @@ import { useEffect, useRef, type ReactNode } from 'react'
 
 const icons = import.meta.glob('../../assets/cabinet/icons/*.png', { eager: true, import: 'default', query: '?url' }) as Record<string, string>
 
+const profilePaths = {
+  cards: 'M6 17H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v2 M9 9h11a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Z M12 13h5m-5 3h3',
+  settings: 'M3 7h3m6 0h9M3 17h9m6 0h3 M12 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M18 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  transfer: 'M12 16V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5',
+  logout: 'M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m-1-8h12m-5-5 5 5-5 5',
+  down: 'm6 9 6 6 6-6',
+}
+
+export function ProfileIcon({ name }: { name: keyof typeof profilePaths }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={profilePaths[name]} /></svg>
+}
+
 export function CabinetIcon({ name }: { name: string }) {
   return <img className={`cabinet-icon icon-${name}`} src={icons[`../../assets/cabinet/icons/${name}.png`]} alt="" />
 }

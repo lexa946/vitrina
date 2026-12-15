@@ -12,8 +12,9 @@ import * as cloud from './cabinet/session'
 import { api, ApiError, cabinetEnabled, cabinetOrigin, type Credentials } from './cabinet/api'
 import { useProjectCreation } from './cabinet/project-creation'
 import { accountChannel, useCabinetIdentity, useCabinetOpening } from './cabinet/connection'
+import { AccountSettings } from './cabinet/account'
 import { Login, Logout, NewProject, Projects, RenameProject, Transfer } from './cabinet/ui'
-import { CabinetIcon, CabinetMenu } from './cabinet/visual'
+import { CabinetIcon, CabinetMenu, ProfileIcon } from './cabinet/visual'
 import { readHead, readImport } from './storage'
 import { two, seriesCatalogUrl } from './templates/templates'
 import { newProject } from './model'
@@ -54,6 +55,7 @@ function App() {
   const [login, setLogin] = useState(false)
   const [loginAttempt, setLoginAttempt] = useState(0)
   const [logout, setLogout] = useState(false)
+  const [accountDeleted, setAccountDeleted] = useState(false)
   const [transfer, setTransfer] = useState(false)
   const [canTransfer, setCanTransfer] = useState(false)
   const [setupTemplate, setSetupTemplate] = useState<TemplateId>('clean')
@@ -111,7 +113,7 @@ function App() {
     authRef.current = value
     setAuth(value)
     cloud.updateExportAccount(value)
-    if (value) emailHint.current = value.account.email
+    if (value) { emailHint.current = value.account.email; setAccountDeleted(false) }
     else {
       restoreCreateFocus.current = false
       setTransfer(false)
@@ -265,14 +267,17 @@ function App() {
     } catch { /* The transfer action remains available. */ }
   }
 
-  const signOut = async (withSave: boolean) => {
+  const signOut = async (withSave: boolean, everywhere = false) => {
     const current = authRef.current
     if (!current) return
     if (withSave) {
       await cloud.save(true)
       if (cloud.dirty()) throw new ApiError(503, 'SaveFailed')
     }
-    await api('/auth/logout', { method: 'POST' }, current)
+    await api(everywhere ? '/auth/logout-all' : '/auth/logout', { method: 'POST' }, current)
+    finishSignOut()
+  }
+  function finishSignOut() {
     cloud.discard()
     cloud.updateExportAccount(null, true)
     session.activate('guest')
@@ -305,7 +310,7 @@ function App() {
     </div>{loginDialog}
   </main>
 
-  const cabinetLayout = cabinetPage || setupPage || cloudStep
+  const cabinetLayout = cabinetPage || setupPage || cloudStep || view === 'account'
   const guestTemplates = !auth && (view === 'home' || choosingTemplate)
   const saveStatus = <div className={`cabinet-save ${state.status}`}>
     <small className={`save-status ${state.status}`} role={state.status === 'error' && hosted ? 'alert' : 'status'}
@@ -317,7 +322,7 @@ function App() {
       <button onClick={() => void session.save(true)}>Повторить</button>}
   </div>
   return <div className={setupPage ? 'cabinet-layout cabinet-setup-layout' : cabinetLayout ? 'cabinet-layout' : guestTemplates ? 'guest-template-layout' : undefined}>
-    <header className={`topbar ${projectPage && !prototype ? 'project-header ' : ''}${cabinetPage ? 'cabinet-list-header' : cloudEditor ? 'cabinet-editor-header' : setupPage ? 'cabinet-new-header' : ''}${textsPage ? ' series-text-topbar' : ''}${editorStep ? ' work-topbar' : view === 'preview' ? ' preview-topbar' : ''}`}>
+    <header className={`topbar ${projectPage && !prototype ? 'project-header ' : ''}${cabinetPage || view === 'account' ? 'cabinet-list-header' : cloudEditor ? 'cabinet-editor-header' : setupPage ? 'cabinet-new-header' : ''}${textsPage ? ' series-text-topbar' : ''}${editorStep ? ' work-topbar' : view === 'preview' ? ' preview-topbar' : ''}`}>
       <div className="brand-group"><button className="brand plain" aria-label="СкринПак, главная" onClick={home} disabled={creating}><img src={logo} alt="СкринПак" /></button>
         {(cloudStep || setupPage) && <button className="plain cabinet-back" onClick={home} disabled={creating}><CabinetIcon name="arrow-left" />Мои проекты</button>}
         {(view === 'upload' || choosingTemplate) && <button className="plain wizard-back" disabled={state.importing || state.busy}
@@ -349,12 +354,17 @@ function App() {
         </> : <strong>{projectLabel}</strong> : <>
           {cabinetEnabled && !auth && <button className="primary" onClick={() => setLogin(true)}>Войти</button>}
           {auth && <CabinetMenu className="account-menu" label="Профиль" summary={<>
-            <span className="profile-avatar">{profile[0]?.toLocaleUpperCase('ru')}</span>
-            <span className="profile-label">{profile}</span><CabinetIcon name="select" />
+            <span className="profile-mark"><ProfileIcon name="cards" /></span>
+            <span className="profile-label">{profile}</span><ProfileIcon name="down" />
           </>}>
-            <p className="profile-email">{auth.account.email}</p>
-            {canTransfer && <button onClick={() => setTransfer(true)}>Перенести локальный черновик</button>}
-            <button onClick={() => setLogout(true)} disabled={creating}>Выйти</button>
+            <div className="profile-info">
+              <strong>{auth.account.email}</strong>
+              <span>Бесплатный тариф</span>
+            </div>
+            <button disabled={creating} onClick={() => navigate('account')}><ProfileIcon name="settings" />Настройки аккаунта</button>
+            {canTransfer && <button onClick={() => setTransfer(true)}><ProfileIcon name="transfer" />Перенести локальный черновик</button>}
+            <hr />
+            <button className="profile-logout" onClick={() => setLogout(true)} disabled={creating}><ProfileIcon name="logout" />Выйти</button>
           </CabinetMenu>}
         </>}
       </div>
@@ -390,6 +400,16 @@ function App() {
         })}>Сохранить мои правки как новый проект</button>
       </> : !cloudEditor && <button onClick={() => void session.save(true)}>Повторить сохранение</button> :
         <button onClick={restore}>{state.status === 'error' ? 'Перечитать черновик' : 'Повторить открытие'}</button>}
+    </div>}
+    {auth && view === 'account' && <AccountSettings auth={auth} back={() => navigate('projects')}
+      logout={() => signOut(false, true)} onAuthError={onAuthError} deleted={() => {
+        emailHint.current = ''
+        finishSignOut()
+        setAccountDeleted(true)
+      }} />}
+    {accountDeleted && !auth && view === 'home' && <div className="notice shell">
+      <span role="status">Аккаунт и все его проекты удалены.</span>
+      <button className="plain" onClick={() => setAccountDeleted(false)}>Закрыть</button>
     </div>}
     {auth && (cabinetPage || (setupPage && restoreCreateFocus.current)) && <Projects auth={auth} seed={revision} open={openProject}
       hidden={setupPage}

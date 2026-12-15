@@ -27,6 +27,7 @@ const schemas: Record<string, object> = {
   Verify: z.toJSONSchema(verifyBody, { io: 'input' }),
   Account: required({ id, email: { type: 'string', format: 'email' } }),
   Error: required({ code: { type: 'string' }, requestId: id }),
+  AccountSummary: required({ projects: count }),
   Session: {
     type: 'object', properties: { account: { anyOf: [ref('Account'), { type: 'null' }] },
       csrf: { type: 'string' }, testMode: { type: 'boolean' } }, required: ['account', 'testMode'],
@@ -54,6 +55,9 @@ const routes: Route[] = [
   { method: 'post', path: '/auth/challenges', operation: 'issueTestCode', public: true, input: 'Challenge', output: 'Issued', codes: [201] },
   { method: 'post', path: '/auth/verify', operation: 'verifyTestCode', public: true, input: 'Verify', output: 'Session' },
   { method: 'get', path: '/session', operation: 'getSession', public: true, output: 'Session' },
+  { method: 'delete', path: '/account', operation: 'deleteAccount', input: 'Challenge', codes: [204] },
+  { method: 'get', path: '/account', operation: 'getAccountSummary', output: 'AccountSummary' },
+  { method: 'post', path: '/auth/logout-all', operation: 'logoutAll', codes: [204] },
   { method: 'post', path: '/auth/logout', operation: 'logout', codes: [204] },
   { method: 'get', path: '/projects', operation: 'listProjects', output: 'Page' },
   { method: 'get', path: '/projects/{id}', operation: 'getProject', output: 'Detail' },

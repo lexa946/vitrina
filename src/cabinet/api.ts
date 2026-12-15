@@ -81,6 +81,8 @@ export const errorText = (error: unknown) => {
     case 'ConnectionFailed':
     case 'ServiceUnavailable': return 'Сервис кабинета не отвечает. Проверьте запуск стенда и повторите попытку.'
     case 'SaveFailed': return 'Не удалось сохранить правки перед выходом. Повторите попытку или останьтесь в редакторе.'
+    case 'DeletionUnavailable': return 'Удаление временно недоступно. Попробуйте позже.'
+    case 'ConfirmationMismatch': return 'Введите адрес электронной почты этого аккаунта.'
     case 'DeletionPending': return 'Удаление ещё выполняется. Повторите проверку.'
     case 'RevisionConflict': return 'Проект изменился на другом устройстве.'
     case 'NotFound': return 'Проект или файл недоступен.'

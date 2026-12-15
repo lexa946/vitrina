@@ -303,3 +303,40 @@ test('real PostgreSQL and S3 keep one full revision across lost response, race, 
   await assert.rejects(deps.client.send(new HeadObjectCommand({ Bucket: deps.bucket, Key: stored.object_key })),
     (error: { $metadata?: { httpStatusCode?: number } }) => error.$metadata?.httpStatusCode === 404)
 })
+
+test('account deletion requires confirmation, removes files and sessions and isolates other owners', async () => {
+  const email = nonce()
+  const owner = await login(email)
+  await pool.query("UPDATE cabinet_login_challenges SET created_at=now()-interval '61 seconds' WHERE email=$1", [email])
+  const second = await login(email)
+  const other = await login(nonce())
+  const create = (user: Credentials) => json('/projects', user, {
+    method: 'POST', expected: 201, key: randomUUID(),
+    body: { projectName: randomUUID(), template: { id: 'clean', version: 1 } },
+  })
+  const project = await create(owner)
+  await create(owner)
+  await create(other)
+  const bytes = await readFile(new URL('../../../assets/punkt-screens/01-today.png', import.meta.url))
+  const intent = await json('/uploads', owner, { method: 'POST', expected: 201, body: {
+    scopeKind: 'project', scopeId: project.projectId, kind: 'source', bytes: bytes.length, sha256: hash(bytes),
+  } })
+  await json('/uploads/' + intent.uploadId + '/content', owner, { method: 'PUT', body: bytes })
+  const { rows: [file] } = await pool.query('SELECT object_key FROM cabinet_upload_attempts WHERE intent_id=$1', [intent.uploadId])
+  const head = () => deps.client.send(new HeadObjectCommand({ Bucket: deps.bucket, Key: file.object_key }))
+  await head()
+  const remove = { method: 'DELETE', body: { email } }
+  await json('/account', owner, { ...remove, body: { email: other.account.email }, expected: 422 })
+  await json('/account', owner, { ...remove, extra: { 'X-CSRF-Token': 'wrong' }, expected: 403 })
+  assert.equal((await json('/account', owner)).projects, 2)
+  journals.push('account-deletions/' + owner.account.id + '.json')
+  assert.equal((await call('/account', owner, remove)).status, 204)
+  await json('/account', second, { expected: 401 })
+  await json('/projects', owner, { expected: 401 })
+  assert.equal((await json('/account', other)).projects, 1)
+  await collectCabinetObjects({ ...deps, pool })
+  await assert.rejects(head, { name: 'NotFound' })
+  const fresh = await login(email)
+  assert.notEqual(fresh.account.id, owner.account.id)
+  assert.equal((await json('/account', fresh)).projects, 0)
+})

@@ -44,6 +44,16 @@ export async function collectCabinetObjects({ pool, client, bucket }: JobOptions
 }
 
 async function collect(pool: Pool, client: S3Client, bucket: string) {
+  const pending = await pool.query<{ object_key: string }>(`
+    SELECT object_key FROM cabinet_object_deletions WHERE collect_after<=now() ORDER BY collect_after LIMIT 100`)
+  for (const { object_key: key } of pending.rows) {
+    try {
+      await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }), { abortSignal: AbortSignal.timeout(10_000) })
+      await pool.query('DELETE FROM cabinet_object_deletions WHERE object_key=$1', [key])
+    } catch {
+      await pool.query("UPDATE cabinet_object_deletions SET collect_after=now()+interval '1 minute' WHERE object_key=$1", [key])
+    }
+  }
   await pool.query(`
     DELETE FROM cabinet_revisions r USING cabinet_projects p
     WHERE p.id=r.project_id AND p.head_revision<>r.revision AND

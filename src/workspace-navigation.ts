@@ -3,7 +3,7 @@ import * as session from './editor/editor-session'
 import type { ExportTextField } from './export/export'
 import { canExport } from './templates/output-frames'
 
-export type View = 'home' | 'catalog' | 'template' | 'upload' | 'editor' | 'series-texts' | 'preview' | 'projects' | 'new-project'
+export type View = 'home' | 'catalog' | 'template' | 'upload' | 'editor' | 'series-texts' | 'preview' | 'account' | 'projects' | 'new-project'
 export type ExportCorrection = { slot: string } | { text: ExportTextField & { frameId: string } }
 type Screen = { view: View; correction?: ExportCorrection; exporting: boolean }
 
@@ -17,7 +17,7 @@ export function useWorkspaceNavigation(initial: View) {
     window.scrollTo(0, 0)
   }
   function resetExport() {
-    setScreen(current => ({ view: current.view === 'new-project' ? 'home' : current.view, exporting: false }))
+    setScreen(current => ({ view: current.view === 'new-project' || current.view === 'account' ? 'home' : current.view, exporting: false }))
   }
   function openExport() {
     void session.save()
