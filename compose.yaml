@@ -88,6 +88,7 @@ services:
       - ./assets:/app/assets:ro
       - ./public:/app/public:ro
       - ./index.html:/app/index.html:ro
+      - ./404.html:/app/404.html:ro
       - ./tsconfig.json:/app/tsconfig.json:ro
       - ./vite.config.ts:/app/vite.config.ts:ro
     healthcheck:

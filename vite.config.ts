@@ -1,7 +1,35 @@
-import { defineConfig } from 'vite'
+import { readFile } from 'node:fs/promises'
+import { defineConfig, type Connect } from 'vite'
+
+// Vite runs post hooks after resolving static files and before serving HTML.
+function missingPage(middlewares: Connect.Server, file: string) {
+  return () => {
+    middlewares.use((req, res, next) => {
+      const path = req.url?.split('?')[0]
+      if (req.method === 'GET' && req.headers.accept?.includes('text/html')
+        && path !== '/index.html' && path !== '/404.html' && !path?.startsWith('/api/')) {
+        readFile(file).then(html => {
+          res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' })
+          res.end(html)
+        }, next)
+        return
+      }
+      next()
+    })
+  }
+}
 
 export default defineConfig({
-  build: { assetsInlineLimit: 0 },
+  appType: 'mpa',
+  plugins: [{
+    name: 'missing-page',
+    configureServer: server => missingPage(server.middlewares, '404.html'),
+    configurePreviewServer: server => missingPage(server.middlewares, 'dist/404.html'),
+  }],
+  build: {
+    assetsInlineLimit: 0,
+    rollupOptions: { input: ['index.html', '404.html'] },
+  },
   server: process.env.VITE_CABINET_TEST === '1' ? {
     host: 'localhost', port: 5180, strictPort: true,
     proxy: { '/api/v1': { target: process.env.CABINET_PROXY_TARGET ?? 'http://127.0.0.1:5181' } },
