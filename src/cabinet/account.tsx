@@ -56,7 +56,10 @@ export function AccountSettings({ auth, back, logout, deleted, onAuthError }: {
     <h1>Настройки аккаунта</h1>
     <dl>
       <div><dt>Email</dt><dd>{auth.account.email}</dd></div>
-      <div><dt>Текущий тариф</dt><dd><span>Бесплатный</span></dd></div>
+      <div><dt>Текущий тариф</dt><dd className="account-plan">
+        <span>Бесплатный</span>
+        <a className="upgrade-link" href="./pricing.html">Подключить PRO</a>
+      </dd></div>
       <div><dt>Проекты</dt><dd aria-live="polite">{failed
         ? <button className="plain" onClick={() => setRetry(retry + 1)}>Обновить</button>
         : <button className="plain" onClick={back} aria-label="Открыть мои проекты">{count ?? '…'} <CabinetIcon name="arrow-right" /></button>}</dd></div>

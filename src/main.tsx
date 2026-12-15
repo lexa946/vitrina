@@ -28,6 +28,7 @@ import { Home } from './screens/home'
 import { TemplateDetail } from './screens/template-detail'
 import { TemplateCatalog } from './screens/template-catalog'
 import './style.css'
+import { Pricing } from './screens/pricing'
 import './cabinet/style.css'
 import './screens/editor-audit.css'
 
@@ -35,12 +36,13 @@ const statusNames = {
   idle: '', changed: 'Есть несохранённые изменения', saving: 'Сохранение…',
   saved: 'Черновик сохранён', error: 'Черновик не сохранён',
 }
+const initialPricing = location.pathname === '/pricing.html'
 const initialPrototype = location.hash === '#prototype'
 function App() {
   const state = useSyncExternalStore(session.subscribe, session.getState)
   const hasGuestDraft = useSyncExternalStore(session.subscribe, session.hasGuestDraft)
   const cabinet = useSyncExternalStore(cloud.subscribe, cloud.getState)
-  const navigation = useWorkspaceNavigation(initialPrototype ? 'editor' : 'home')
+  const navigation = useWorkspaceNavigation(initialPricing ? 'pricing' : initialPrototype ? 'editor' : 'home')
   const { view, selected, setSelected, exporting, correction: exportCorrection, returnToExport } = navigation
   const [prototype, setPrototype] = useState(initialPrototype)
   const [templateId, setTemplateId] = useState<TemplateId>('clean')
@@ -131,12 +133,12 @@ function App() {
   useCabinetIdentity(() => authRef.current, async (current, initial) => {
     setCredentials(current)
     const signal = authWork.current.signal
-    if (initial && location.hash !== '#prototype') {
+    if (initial && !initialPricing && location.hash !== '#prototype') {
       navigation.show('projects')
     }
     if (signal.aborted) return
     if (cloud.owner()) void cloud.resume(current)
-    if (initial && location.hash !== '#prototype' && !session.isCloud() && await readImport(current.account.id) && !signal.aborted) setTransfer(true)
+    if (initial && !initialPricing && location.hash !== '#prototype' && !session.isCloud() && await readImport(current.account.id) && !signal.aborted) setTransfer(true)
   }, onAuthError)
 
   useEffect(() => {
@@ -182,6 +184,10 @@ function App() {
 
   function navigate(next: View, correction?: ExportCorrection) {
     if (next === 'editor' || next === 'upload' || next === 'home') restoreCreateFocus.current = false
+    if (view === 'pricing' && next !== 'pricing') {
+      history.replaceState(null, '', '/')
+      document.title = 'СкринПак — скриншоты для RuStore'
+    }
     navigation.show(next, correction)
   }
   function backFromTexts() {
@@ -310,8 +316,9 @@ function App() {
     </div>{loginDialog}
   </main>
 
-  const cabinetLayout = cabinetPage || setupPage || cloudStep || view === 'account'
-  const guestTemplates = !auth && (view === 'home' || choosingTemplate)
+  const cabinetHeader = cabinetPage || view === 'account' || (view === 'pricing' && Boolean(auth))
+  const cabinetLayout = cabinetHeader || setupPage || cloudStep
+  const guestTemplates = !auth && (view === 'home' || view === 'pricing' || choosingTemplate)
   const saveStatus = <div className={`cabinet-save ${state.status}`}>
     <small className={`save-status ${state.status}`} role={state.status === 'error' && hosted ? 'alert' : 'status'}
       title={cloudEditor && state.storageError ? state.storageError : undefined}>
@@ -322,8 +329,9 @@ function App() {
       <button onClick={() => void session.save(true)}>Повторить</button>}
   </div>
   return <div className={setupPage ? 'cabinet-layout cabinet-setup-layout' : cabinetLayout ? 'cabinet-layout' : guestTemplates ? 'guest-template-layout' : undefined}>
-    <header className={`topbar ${projectPage && !prototype ? 'project-header ' : ''}${cabinetPage || view === 'account' ? 'cabinet-list-header' : cloudEditor ? 'cabinet-editor-header' : setupPage ? 'cabinet-new-header' : ''}${textsPage ? ' series-text-topbar' : ''}${editorStep ? ' work-topbar' : view === 'preview' ? ' preview-topbar' : ''}`}>
+    <header className={`topbar ${projectPage && !prototype ? 'project-header ' : ''}${cabinetHeader ? 'cabinet-list-header' : cloudEditor ? 'cabinet-editor-header' : setupPage ? 'cabinet-new-header' : ''}${textsPage ? ' series-text-topbar' : ''}${editorStep ? ' work-topbar' : view === 'preview' ? ' preview-topbar' : ''}`}>
       <div className="brand-group"><button className="brand plain" aria-label="СкринПак, главная" onClick={home} disabled={creating}><img src={logo} alt="СкринПак" /></button>
+        {(view === 'home' || (view === 'pricing' && !auth)) && !prototype && <a href="./pricing.html" style={{ color: 'inherit', fontWeight: 600 }}>Тарифы</a>}
         {(cloudStep || setupPage) && <button className="plain cabinet-back" onClick={home} disabled={creating}><CabinetIcon name="arrow-left" />Мои проекты</button>}
         {(view === 'upload' || choosingTemplate) && <button className="plain wizard-back" disabled={state.importing || state.busy}
           onClick={view === 'catalog' ? home : () => navigate('catalog')}>
@@ -360,6 +368,7 @@ function App() {
             <div className="profile-info">
               <strong>{auth.account.email}</strong>
               <span>Бесплатный тариф</span>
+              <a className="upgrade-link" href="./pricing.html">Подключить PRO</a>
             </div>
             <button disabled={creating} onClick={() => navigate('account')}><ProfileIcon name="settings" />Настройки аккаунта</button>
             {canTransfer && <button onClick={() => setTransfer(true)}><ProfileIcon name="transfer" />Перенести локальный черновик</button>}
@@ -423,6 +432,7 @@ function App() {
       {demoErrorPanel}
     </NewProject>}
 
+    {view === 'pricing' && <Pricing />}
     {view === 'home' && <Home
       disabled={checking || Boolean(capabilityError) || state.busy} canRestore={state.available && !auth}
       removeDraft={() => void session.removeDraft()} start={() => navigate('catalog')} tryDemo={() => {

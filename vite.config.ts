@@ -1,13 +1,15 @@
 import { readFile } from 'node:fs/promises'
 import { defineConfig, type Connect } from 'vite'
 
+const pages = ['index.html', 'pricing.html', '404.html']
+
 // Vite runs post hooks after resolving static files and before serving HTML.
 function missingPage(middlewares: Connect.Server, file: string) {
   return () => {
     middlewares.use((req, res, next) => {
       const path = req.url?.split('?')[0]
       if (req.method === 'GET' && req.headers.accept?.includes('text/html')
-        && path !== '/index.html' && path !== '/404.html' && !path?.startsWith('/api/')) {
+        && !pages.some(page => path === '/' + page) && !path?.startsWith('/api/')) {
         readFile(file).then(html => {
           res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' })
           res.end(html)
@@ -28,7 +30,7 @@ export default defineConfig({
   }],
   build: {
     assetsInlineLimit: 0,
-    rollupOptions: { input: ['index.html', '404.html'] },
+    rollupOptions: { input: pages },
   },
   server: process.env.VITE_CABINET_TEST === '1' ? {
     host: 'localhost', port: 5180, strictPort: true,

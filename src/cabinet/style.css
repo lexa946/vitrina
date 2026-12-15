@@ -85,6 +85,35 @@
   white-space: normal;
   grid-template-columns: minmax(0, 1fr);
 }
+.account-settings dd.account-plan {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.account-settings dd.account-plan span { background: #eff4e8; color: #355535; }
+.upgrade-link:any-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--cabinet-dark);
+  color: white;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 600;
+  text-decoration: none;
+}
+.profile-info .upgrade-link { justify-self: stretch; margin-top: 3px; }
+.upgrade-link::after { content: "→"; color: var(--cabinet-primary); font-size: 17px; line-height: 1; }
+.upgrade-link:any-link:hover { background: #30483b; }
+@media (max-width: 380px) {
+  .account-plan .upgrade-link { padding-inline: 6px; gap: 4px; font-size: 12px; }
+}
 .profile-info {
   display: grid;
   justify-items: start;
