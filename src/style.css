@@ -84,8 +84,26 @@ img, canvas { display: block; max-width: 100%; }
 .originals .five { justify-items: center; }
 .originals .five img { width: 84%; aspect-ratio: 9 / 16; border-radius: 6px; }
 .render-error { display: grid; padding: 12px; color: #87392e; background: #fff1ed; border-radius: 8px; gap: 8px; }
-.footer { border-top: 1px solid var(--line); display: flex; justify-content: space-between; padding-block: 21px; font-size: .85rem; color: var(--muted); }
-.footer strong { color: #3a5548; }
+.footer { border-top: 1px solid var(--line); padding-block: 28px; font: 14px/1.5 "Segoe UI", "Noto Sans", sans-serif; color: var(--muted); }
+.footer-columns { display: grid; grid-template-columns: 29% 21% 28% 1fr auto; }
+.footer img { display: block; width: 146px; margin: -6px 0 12px; }
+.footer h2, .footer .footer-toggle { margin: 0; font: inherit; font-weight: 650; color: var(--dark); }
+.footer-toggle { display: none; }
+.footer-links { display: grid; justify-items: start; gap: 8px; margin-top: 15px; }
+.footer-links :is(a, button) { font: inherit; color: inherit; text-decoration: none; }
+.footer-links :is(a:hover, button:enabled:hover) { color: #246644; background: transparent; text-decoration: underline; text-underline-offset: 4px; }
+.footer small { display: block; margin-top: 10px; font-size: 12px; }
+.footer-up { align-self: center; width: 38px; height: 38px; border-radius: 50%; padding: 0; font: 21px/1 sans-serif; background: transparent; color: var(--dark); border-color: var(--line); }
+@media (max-width: 620px) {
+  .footer-columns { grid-template-columns: 1fr auto; }
+  .footer-columns section { grid-column: 1 / -1; }
+  .footer-up { grid-area: 1 / 2; }
+  .footer img { margin-top: 0; }
+  .footer-columns > div { margin-bottom: 20px; }
+  .footer h2, .footer-toggle[aria-expanded="false"] + .footer-links { display: none; }
+  .footer .footer-toggle { display: flex; justify-content: space-between; width: 100%; padding-block: 13px; border-top: 1px solid var(--line); border-radius: 0; }
+  .footer-links { margin: 0 0 16px; }
+}
 .public-page { padding-block: 45px 52px; min-height: calc(100vh - 135px); }
 .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .page-heading > button, .actions button { white-space: nowrap; }
@@ -215,7 +233,6 @@ figcaption { margin-top: 10px; text-align: center; font-size: .83rem; color: #d9
     .upload-grid .upload-card, .upload-grid:has(> :nth-child(6)) .upload-card { padding: 6px; gap: 3px 8px; }
     .upload-card > button { padding-block: 5px; }
     .upload-next { margin-top: 8px; }
-    .upload ~ .footer.shell { padding-block: 10px; }
   }
 }
 

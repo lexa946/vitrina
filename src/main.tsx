@@ -29,6 +29,7 @@ import { TemplateDetail } from './screens/template-detail'
 import { TemplateCatalog } from './screens/template-catalog'
 import './style.css'
 import { Pricing } from './screens/pricing'
+import { SiteFooter } from './screens/site-footer'
 import './cabinet/style.css'
 import './screens/editor-audit.css'
 
@@ -487,7 +488,8 @@ function App() {
         navigate('editor', { slot: slot.key })
       }}
       onEdit={() => navigate('editor')} onExport={navigation.openExport} />}
-    {!editorStep && !setupPage && <footer className="shell footer"><strong>СкринПак</strong><span>{projectPage && !hosted ? projectLabel : 'Скриншоты для RuStore'}</span></footer>}
+    {!editorStep && !setupPage && <SiteFooter openTemplates={() => auth ? void start('clean') : navigate('catalog')}
+      disabled={checking || Boolean(capabilityError) || state.busy || state.importing || creating} />}
     {exporting && project && <ExportDialog project={project} sources={sources} onClose={navigation.closeExport}
       projectName={hosted ? cabinet.projectName : project.series.appName}
       unsaved={hosted && cloud.dirty()} onDownload={hosted ? cloud.downloaded : undefined}
