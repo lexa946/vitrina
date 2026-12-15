@@ -6,7 +6,8 @@ import { inputLimits } from '../../src/rendering/images'
 import { checkMutation, checkSession, readSession, sessionCookie, type Session } from './auth'
 import { CabinetError, conflict, idParams, parse, uuid } from './contracts'
 import { transaction } from './db'
-import { registerTestLogin } from './login'
+import { deleteAccount } from './delete-account'
+import { challengeBody, registerTestLogin } from './login'
 import { collectCabinetObjects, publishDeletionJobs } from './jobs'
 import { registerProjectRoutes } from './project-routes'
 import { registerUploadRoutes } from './upload-routes'
@@ -94,6 +95,29 @@ export function createCabinet(options: CabinetOptions) {
         if (request.headers[accountHeader] !== session.accountId) conflict('AccountChanged')
         if (request.method !== 'GET' && request.method !== 'HEAD') checkMutation(request, session, origin)
         sessions.set(request, session)
+      })
+      scoped.delete('/account', async (request, reply) => {
+        const current = access(request)
+        const { email } = parse(challengeBody, request.body, 'InvalidEmail')
+        if (email !== current.email) throw new CabinetError(422, 'ConfirmationMismatch')
+        if (!options.journalBucket) throw new CabinetError(503, 'DeletionUnavailable')
+        await deleteAccount(pool, client, options.journalBucket, current)
+        return reply.code(204).header('Set-Cookie', sessionCookie('', 0)).send()
+      })
+      scoped.get('/account', async request => {
+        const { rows } = await pool.query(
+          'SELECT count(*)::int AS projects FROM cabinet_projects WHERE owner_id=$1 AND deleted_at IS NULL',
+          [access(request).accountId])
+        return rows[0]
+      })
+      scoped.post('/auth/logout-all', async (request, reply) => {
+        const current = access(request)
+        await transaction(pool, async db => {
+          await db.query('SELECT token_hash FROM cabinet_sessions WHERE account_id=$1 ORDER BY token_hash FOR UPDATE', [current.accountId])
+          await checkSession(db, current)
+          await db.query('UPDATE cabinet_sessions SET revoked_at=now() WHERE account_id=$1 AND revoked_at IS NULL', [current.accountId])
+        })
+        return reply.code(204).header('Set-Cookie', sessionCookie('', 0)).send()
       })
       registerProjectRoutes(scoped, { pool, store, access, id, key, ensureSchema, journalBucket: options.journalBucket, afterCommit: options.afterCommit })
       registerUploadRoutes(scoped, { pool, store, access, id })
