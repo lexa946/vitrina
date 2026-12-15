@@ -10,7 +10,7 @@ export function probeDependencies() {
     requestChecksumCalculation: 'WHEN_REQUIRED', responseChecksumValidation: 'WHEN_REQUIRED',
   })
   return { pool, client, bucket: 'skrinpak-probe', journalBucket: 'skrinpak-probe-journal',
-    origin: process.env.CABINET_ORIGIN ?? 'http://localhost:5180', testLoginSecret: randomBytes(32).toString('hex') }
+    origin: process.env.CABINET_ORIGIN ?? 'http://localhost:5180', loginSecret: randomBytes(32).toString('hex') }
 }
 
 export async function awaitBuckets({ client, bucket, journalBucket }: ReturnType<typeof probeDependencies>) {

@@ -75,6 +75,7 @@ export const errorText = (error: unknown) => {
   switch (code) {
     case 'InvalidEmail': return 'Проверьте адрес электронной почты.'
     case 'InvalidOrExpiredCode': return 'Код неверный или просрочен. Проверьте код или запросите новый.'
+    case 'EmailDeliveryFailed': return 'Не удалось отправить письмо. Повторите попытку через минуту.'
     case 'RetryLater': return 'Повторите запрос после паузы.'
     case 'OriginRejected': return `Для входа откройте кабинет по адресу ${cabinetOrigin}.`
     case 'Offline': return 'Нет сети. Изменения остаются в этой вкладке.'

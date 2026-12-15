@@ -17,7 +17,7 @@
   "paths": {
     "/auth/challenges": {
       "post": {
-        "operationId": "issueTestCode",
+        "operationId": "issueLoginCode",
         "security": [],
         "parameters": [
           {
@@ -65,7 +65,7 @@
     },
     "/auth/verify": {
       "post": {
-        "operationId": "verifyTestCode",
+        "operationId": "verifyLoginCode",
         "security": [],
         "parameters": [
           {
@@ -3107,13 +3107,13 @@
           },
           "testCode": {
             "type": "string",
-            "pattern": "^[0-9]{6}$"
+            "pattern": "^[0-9]{6}$",
+            "description": "Local tests only"
           }
         },
         "required": [
           "challengeId",
-          "resendAfter",
-          "testCode"
+          "resendAfter"
         ]
       },
       "Head": {

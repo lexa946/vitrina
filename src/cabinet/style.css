@@ -506,3 +506,73 @@ body:has(.cabinet-setup-layout) { min-width: 0; }
   .cabinet-search-toolbar .cabinet-sort { justify-content: space-between; }
   .cabinet-search-empty { grid-column: 1 / -1; }
 }
+
+.cabinet-dialog.login-code { width: min(532px, calc(100vw - 24px)); padding: 32px; border-radius: 24px; }
+.login-code::backdrop { backdrop-filter: blur(4px); }
+.login-code .dialog-heading h2 { font-size: 28px; letter-spacing: -.035em; }
+.login-code .dialog-heading button { background: #1728200a; border: 0; border-radius: 50%; }
+.login-code .cabinet-form { gap: 20px; }
+.login-code .cabinet-form > p { font-size: 15px; }
+.login-code b { color: var(--dark); }
+.code-row { display: grid; grid-template-columns: minmax(0, 1fr) 142px; gap: 12px; }
+.code-row .primary, .code-footer button { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.code-row .primary { border-radius: 12px; font-size: 16px; }
+.code-field { display: grid; place-items: center; border: 2px solid #ccd6c9; border-radius: 12px; background: white; height: 54px; cursor: text; }
+.code-field:focus-within { border-color: #375742; box-shadow: 0 0 0 3px #d8fa7366; }
+.code-track { --step: clamp(29px, 9.5vw, 37px); width: calc(6 * var(--step)); position: relative; }
+.login-code .code-track input {
+  display: block; outline: none; border: 0; border-radius: 0; padding: 0 0 0 calc((var(--step) - 1ch) / 2);
+  background: transparent; font: 600 24px/40px Consolas, monospace; letter-spacing: calc(var(--step) - 1ch);
+  width: calc(100% + var(--step) * .5); max-width: none;
+}
+.code-marks { pointer-events: none; position: absolute; inset: auto 0 5px; display: grid; grid-template-columns: repeat(6, 1fr); }
+.code-marks span { margin: 0 6px; height: 2px; background: #c6d1c5; }
+.code-field:focus-within .current { background: #375742; }
+.code-field:has([aria-invalid=true]) { border-color: #b32828; box-shadow: 0 0 0 3px #b3282814; }
+.code-field:has([aria-invalid=true]) .code-marks span { background: #b32828; }
+.login-code #code-error { color: #a22323; margin: -8px 0 0; }
+.code-footer { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 12px; }
+.login-code .code-footer button { padding: 4px 0; font-size: 14px; min-height: 36px; }
+.code-footer button.plain { position: relative; }
+.code-footer button.plain::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 5px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.code-footer button.plain:enabled:hover { background: transparent; color: #246644; }
+.code-footer button.plain:enabled:hover::after { transform: scaleX(1); }
+@media (prefers-reduced-motion: no-preference) {
+  .code-footer button.plain { transition: color 160ms ease-out; }
+  .code-footer button.plain::after { transition: transform 160ms ease-out; }
+}
+.login-code .code-footer button:disabled { background: transparent; color: var(--muted); opacity: 1; font-weight: 400; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) {
+  .cabinet-dialog.login-code { padding: 20px; border-radius: 18px; }
+  .login-code .dialog-heading h2 { font-size: 23px; }
+  .code-row { grid-template-columns: 1fr; }
+  .code-row .primary { min-height: 48px; }
+  .code-footer { justify-content: space-around; }
+}
+
+.login-email .cabinet-form { grid-template-columns: minmax(0, 1fr); }
+.login-email .code-row { grid-template-columns: minmax(0, 1fr) 176px; }
+.login-email .code-row .primary { padding-inline: 10px; white-space: nowrap; }
+.login-email .email-field { grid-template-columns: 21px minmax(0, 1fr); gap: 12px; padding: 0 16px; color: var(--muted); }
+.login-email .email-field input {
+  min-width: 0; padding: 0; border: 0; outline: none; background: transparent;
+  color: var(--dark); font-size: 16px; font-weight: 400;
+}
+.login-email .code-footer { justify-content: flex-start; gap: 8px; color: var(--muted); font-size: 14px; min-height: 48px; }
+.login-email #email-error { color: #a22323; margin: -8px 0 0; }
+.email-spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .email-spinner { animation: email-loading .75s linear infinite; }
+}
+@keyframes email-loading { to { transform: rotate(360deg); } }
+@media (max-width: 520px) {
+  .login-email .code-row { grid-template-columns: minmax(0, 1fr); }
+}

@@ -19,7 +19,7 @@ async function evidence(page: Page, name: string) {
 }
 const signIn = async (page: Page) => {
   await page.getByRole('button', { name: 'Войти', exact: true }).click()
-  const form = page.getByRole('dialog', { name: 'Вход', exact: true })
+  const form = page.getByRole('dialog', { name: /^(Введите email|Введите код из письма)$/ })
   const email = `qa-${randomUUID()}@skrinpak.test`
   await form.getByLabel('Email').fill(email)
   await form.getByRole('button', { name: 'Получить код' }).click()
@@ -28,7 +28,6 @@ const signIn = async (page: Page) => {
   await expect(form.getByRole('button', { name: /Новый код через/ })).toBeDisabled()
   await evidence(page, 'test-code')
   await form.getByLabel('Одноразовый код').fill((await shown.textContent())!)
-  await form.getByRole('button', { name: 'Войти', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Мои проекты' })).toBeVisible()
   return email
 }
@@ -239,7 +238,7 @@ test('тестовый вход подсказывает адрес localhost п
   await page.goto(alias.href)
   await page.getByRole('button', { name: 'Войти', exact: true }).click()
   const modal = page.getByRole('dialog', { name: 'Вход', exact: true })
-  await expect(modal.getByRole('alert')).toHaveText(`Тестовый вход доступен по адресу ${origin.origin}.`)
+  await expect(modal.getByRole('alert')).toHaveText(`Вход доступен по адресу ${origin.origin}.`)
   await modal.getByRole('button', { name: 'Открыть кабинет' }).click()
   await page.waitForURL(origin.href)
   await signIn(page)
@@ -516,10 +515,10 @@ test('редактор скрывается при отзыве сессии и 
   } finally { await pool.end() }
   await expect(login.getByLabel('Email')).toHaveValue(email)
   await login.getByRole('button', { name: 'Получить код' }).click()
-  const code = login.getByLabel('ТЕСТОВЫЙ код')
+  const codeDialog = page.getByRole('dialog', { name: 'Введите код из письма' })
+  const code = codeDialog.getByLabel('ТЕСТОВЫЙ код')
   await expect(code).toHaveText(/^\d{6}$/)
-  await login.getByLabel('Одноразовый код').fill((await code.textContent())!)
-  await login.getByRole('button', { name: 'Войти', exact: true }).click()
+  await codeDialog.getByLabel('Одноразовый код').fill((await code.textContent())!)
   await expect(page.getByText('Все изменения сохранены')).toBeVisible({ timeout: 20_000 })
   await expect(page.getByLabel('Заголовок кадра')).toHaveValue('Снимок после повторного входа')
   expect(new Set(seen).size).toBe(1)

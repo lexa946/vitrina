@@ -32,7 +32,7 @@ const schemas: Record<string, object> = {
     type: 'object', properties: { account: { anyOf: [ref('Account'), { type: 'null' }] },
       csrf: { type: 'string' }, testMode: { type: 'boolean' } }, required: ['account', 'testMode'],
   },
-  Issued: required({ challengeId: id, resendAfter: count, testCode: { type: 'string', pattern: '^[0-9]{6}$' } }),
+  Issued: { ...required({ challengeId: id, resendAfter: count, testCode: { type: 'string', pattern: '^[0-9]{6}$', description: 'Local tests only' } }), required: ['challengeId', 'resendAfter'] },
   Head: required({ ...model, snapshot: ref('Snapshot') }),
   Detail: required({ ...model, snapshot: ref('Snapshot'), files: { type: 'array', items: ref('File') } }),
   File: required({ assetId: id, kind: { enum: ['source', 'thumbnail'] }, mime: { enum: ['image/png', 'image/jpeg'] },
@@ -52,8 +52,8 @@ const schemas: Record<string, object> = {
 type Route = { method: string; path: string; operation: string; input?: string; output?: string; codes?: number[];
   public?: boolean; raw?: boolean; ifMatch?: boolean; key?: boolean }
 const routes: Route[] = [
-  { method: 'post', path: '/auth/challenges', operation: 'issueTestCode', public: true, input: 'Challenge', output: 'Issued', codes: [201] },
-  { method: 'post', path: '/auth/verify', operation: 'verifyTestCode', public: true, input: 'Verify', output: 'Session' },
+  { method: 'post', path: '/auth/challenges', operation: 'issueLoginCode', public: true, input: 'Challenge', output: 'Issued', codes: [201] },
+  { method: 'post', path: '/auth/verify', operation: 'verifyLoginCode', public: true, input: 'Verify', output: 'Session' },
   { method: 'get', path: '/session', operation: 'getSession', public: true, output: 'Session' },
   { method: 'delete', path: '/account', operation: 'deleteAccount', input: 'Challenge', codes: [204] },
   { method: 'get', path: '/account', operation: 'getAccountSummary', output: 'AccountSummary' },

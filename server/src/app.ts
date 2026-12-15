@@ -7,7 +7,7 @@ import { checkMutation, checkSession, readSession, sessionCookie, type Session }
 import { CabinetError, conflict, idParams, parse, uuid } from './contracts'
 import { transaction } from './db'
 import { deleteAccount } from './delete-account'
-import { challengeBody, registerTestLogin } from './login'
+import { challengeBody, registerLogin } from './login'
 import { collectCabinetObjects, publishDeletionJobs } from './jobs'
 import { registerProjectRoutes } from './project-routes'
 import { registerUploadRoutes } from './upload-routes'
@@ -15,7 +15,7 @@ import { registerWorkflowRoutes } from './workflow-routes'
 
 export type CabinetOptions = {
   pool: Pool; client: S3Client; bucket: string; origin: string
-  testLoginSecret?: string; journalBucket?: string; editorV2Write?: boolean
+  sendCode?: import('./mailer').SendCode; loginSecret?: string; journalBucket?: string; editorV2Write?: boolean
   afterCommit?: (request: FastifyRequest, reply: FastifyReply) => void
 }
 const accountHeader = 'x-skrinpak-account'
@@ -60,11 +60,11 @@ export function createCabinet(options: CabinetOptions) {
         new CabinetError(503, 'ServiceUnavailable')
       return reply.code(body.status).send({ code: body.code, requestId: request.id, ...body.details })
     })
-    if (options.testLoginSecret) registerTestLogin(api, pool, origin, options.testLoginSecret)
+    if (options.loginSecret) registerLogin(api, pool, origin, options.loginSecret, options.sendCode)
     api.get('/session', async request => {
       const current = await readSession(pool, request)
       return { account: current ? { id: current.accountId, email: current.email } : null,
-        ...(current ? { csrf: current.csrf } : {}), testMode: Boolean(options.testLoginSecret) }
+        ...(current ? { csrf: current.csrf } : {}), testMode: Boolean(options.loginSecret && !options.sendCode) }
     })
     api.post('/auth/logout', async (request, reply) => {
       if (request.headers.origin !== origin) throw new CabinetError(403, 'OriginRejected')

@@ -24,13 +24,12 @@ async function expectRendered(canvases: Locator, count: number) {
 
 async function login(page: Page) {
   await page.getByRole('button', { name: 'Войти', exact: true }).click()
-  const form = page.getByRole('dialog', { name: 'Вход', exact: true })
+  const form = page.getByRole('dialog', { name: /^(Введите email|Введите код из письма)$/ })
   await form.getByLabel('Email').fill(`anna@demo-${randomUUID().slice(0, 8)}.test`)
   await form.getByRole('button', { name: 'Получить код' }).click()
   const code = form.getByLabel('ТЕСТОВЫЙ код')
   await expect(code).toHaveText(/^\d{6}$/)
   await form.getByLabel('Одноразовый код').fill((await code.textContent())!)
-  await form.getByRole('button', { name: 'Войти', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Мои проекты' })).toBeVisible()
 }
 

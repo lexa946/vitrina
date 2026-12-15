@@ -15,11 +15,11 @@ const randomToken = () => randomBytes(32).toString('base64url')
 const tokenFormat = /^[A-Za-z0-9_-]{43}$/
 const invalidCode = () => new CabinetError(422, 'InvalidOrExpiredCode')
 
-export function registerTestLogin(app: FastifyInstance, pool: Pool, origin: string, secret: string) {
+export function registerLogin(app: FastifyInstance, pool: Pool, origin: string, secret: string, sendCode?: import('./mailer').SendCode) {
   const parsed = new URL(origin)
   if (!['http:', 'https:'].includes(parsed.protocol) ||
       (parsed.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname)) || secret.length < 32) {
-    throw Error('Test login requires HTTPS outside localhost and a 32-byte secret')
+    throw Error('Login requires HTTPS outside localhost and a 32-byte secret')
   }
   const hmac = (id: string, code: string) => createHmac('sha256', secret).update(id).update(':').update(code).digest('hex')
   const requireOrigin = (request: FastifyRequest) => {
@@ -57,7 +57,15 @@ export function registerTestLogin(app: FastifyInstance, pool: Pool, origin: stri
       reply.header('Retry-After', remaining)
       throw new CabinetError(429, 'RetryLater', { retryAfter: remaining })
     }
-    return reply.header('Set-Cookie', temporary(login, 600)).code(201).send({ challengeId, resendAfter: 60, testCode: code })
+    if (sendCode) {
+      try {
+        await sendCode(email, code)
+      } catch {
+        await pool.query('UPDATE cabinet_login_challenges SET consumed_at=now() WHERE id=$1', [challengeId])
+        throw new CabinetError(503, 'EmailDeliveryFailed', { retryAfter: 60 })
+      }
+    }
+    return reply.header('Set-Cookie', temporary(login, 600)).code(201).send({ challengeId, resendAfter: 60, ...(sendCode ? {} : { testCode: code }) })
   })
 
   app.post('/auth/verify', async (request, reply) => {
@@ -86,6 +94,6 @@ export function registerTestLogin(app: FastifyInstance, pool: Pool, origin: stri
       return identity
     })
     if (!account) throw invalidCode()
-    return reply.header('Set-Cookie', [temporary('', 0), sessionCookie(token, 30 * 86400)]).send({ account, csrf, testMode: true })
+    return reply.header('Set-Cookie', [temporary('', 0), sessionCookie(token, 30 * 86400)]).send({ account, csrf, testMode: !sendCode })
   })
 }
