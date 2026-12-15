@@ -31,7 +31,7 @@ export function SiteFooter({ openTemplates, disabled }: { openTemplates: () => v
         <span>Требования</span>
       </FooterGroup>
       <FooterGroup title="Поддержка">
-        <span>Помощь</span>
+        <a href="/help">Помощь</a>
         {support ? <a href={'mailto:' + support}>Контакты</a> : <span>Контакты</span>}
         <span>Оплата и возвраты</span>
       </FooterGroup>
