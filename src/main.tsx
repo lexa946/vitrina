@@ -28,6 +28,10 @@ import { Home } from './screens/home'
 import { TemplateDetail } from './screens/template-detail'
 import { TemplateCatalog } from './screens/template-catalog'
 import './style.css'
+import { Requirements } from './screens/requirements'
+import { Agreement } from './screens/agreement'
+import { Privacy } from './screens/privacy'
+import { Contacts } from './screens/contacts'
 import { Help } from './screens/help'
 import { Pricing } from './screens/pricing'
 import { SiteFooter } from './screens/site-footer'
@@ -38,15 +42,23 @@ const statusNames = {
   idle: '', changed: 'Есть несохранённые изменения', saving: 'Сохранение…',
   saved: 'Черновик сохранён', error: 'Черновик не сохранён',
 }
-const initialHelp = location.pathname === '/help'
-if (initialHelp) document.title = 'Помощь — СкринПак'
-const initialPricing = location.pathname === '/pricing.html'
+const initialPage = location.pathname === '/requirements' ? 'requirements'
+  : location.pathname === '/agreement' ? 'agreement'
+  : location.pathname === '/privacy' ? 'privacy'
+  : location.pathname === '/contacts' ? 'contacts'
+  : location.pathname === '/help' ? 'help'
+  : location.pathname === '/pricing.html' ? 'pricing' : undefined
+if (initialPage === 'requirements') document.title = 'Требования к скриншотам — СкринПак'
+if (initialPage === 'agreement') document.title = 'Пользовательское соглашение — СкринПак'
+if (initialPage === 'privacy') document.title = 'Политика конфиденциальности — СкринПак'
+if (initialPage === 'help') document.title = 'Помощь — СкринПак'
+if (initialPage === 'contacts') document.title = 'Контакты — СкринПак'
 const initialPrototype = location.hash === '#prototype'
 function App() {
   const state = useSyncExternalStore(session.subscribe, session.getState)
   const hasGuestDraft = useSyncExternalStore(session.subscribe, session.hasGuestDraft)
   const cabinet = useSyncExternalStore(cloud.subscribe, cloud.getState)
-  const navigation = useWorkspaceNavigation(initialHelp ? 'help' : initialPricing ? 'pricing' : initialPrototype ? 'editor' : 'home')
+  const navigation = useWorkspaceNavigation(initialPage ?? (initialPrototype ? 'editor' : 'home'))
   const { view, selected, setSelected, exporting, correction: exportCorrection, returnToExport } = navigation
   const [prototype, setPrototype] = useState(initialPrototype)
   const [templateId, setTemplateId] = useState<TemplateId>('clean')
@@ -137,12 +149,12 @@ function App() {
   useCabinetIdentity(() => authRef.current, async (current, initial) => {
     setCredentials(current)
     const signal = authWork.current.signal
-    if (initial && !initialPricing && !initialHelp && location.hash !== '#prototype') {
+    if (initial && !initialPage && location.hash !== '#prototype') {
       navigation.show('projects')
     }
     if (signal.aborted) return
     if (cloud.owner()) void cloud.resume(current)
-    if (initial && !initialPricing && !initialHelp && location.hash !== '#prototype' && !session.isCloud() && await readImport(current.account.id) && !signal.aborted) setTransfer(true)
+    if (initial && !initialPage && location.hash !== '#prototype' && !session.isCloud() && await readImport(current.account.id) && !signal.aborted) setTransfer(true)
   }, onAuthError)
 
   useEffect(() => {
@@ -186,7 +198,7 @@ function App() {
     return () => abort.abort()
   }, [capabilityAttempt])
 
-  const publicPage = view === 'pricing' || view === 'help'
+  const publicPage = view === 'pricing' || view === 'help' || view === 'contacts' || view === 'privacy' || view === 'agreement' || view === 'requirements'
   function navigate(next: View, correction?: ExportCorrection) {
     if (next === 'editor' || next === 'upload' || next === 'home') restoreCreateFocus.current = false
     if (publicPage && next !== view) {
@@ -437,6 +449,10 @@ function App() {
       {demoErrorPanel}
     </NewProject>}
 
+    {view === 'requirements' && <Requirements />}
+    {view === 'agreement' && <Agreement />}
+    {view === 'privacy' && <Privacy />}
+    {view === 'contacts' && <Contacts />}
     {view === 'help' && <Help openTemplates={() => auth ? void start('clean') : navigate('catalog')} />}
     {view === 'pricing' && <Pricing />}
     {view === 'home' && <Home

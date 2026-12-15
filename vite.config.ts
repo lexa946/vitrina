@@ -6,7 +6,8 @@ const pages = ['index.html', 'pricing.html', '404.html']
 // Vite runs post hooks after resolving static files and before serving HTML.
 function missingPage(middlewares: Connect.Server, file: string) {
   middlewares.use((req, _res, next) => {
-    if (req.url?.split('?')[0] === '/help') req.url = req.url.replace('/help', '/index.html')
+    const path = req.url?.split('?')[0]
+    if (path === '/help' || path === '/contacts' || path === '/privacy' || path === '/agreement' || path === '/requirements') req.url = req.url?.replace(path, '/index.html')
     next()
   })
   return () => {

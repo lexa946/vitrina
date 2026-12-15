@@ -1,8 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import logo from '../../assets/brand/skrinpak-logo.svg'
 
-const support = import.meta.env.VITE_SUPPORT_EMAIL?.trim()
-
 function FooterGroup({ title, children }: { title: string, children: ReactNode }) {
   const [expanded, setExpanded] = useState(false)
   return <section>
@@ -28,16 +26,16 @@ export function SiteFooter({ openTemplates, disabled }: { openTemplates: () => v
           window.scrollTo(0, 0)
         }}>Шаблоны</button>
         <a href="./pricing.html">Тарифы</a>
-        <span>Требования</span>
+        <a href="/requirements">Требования</a>
       </FooterGroup>
       <FooterGroup title="Поддержка">
         <a href="/help">Помощь</a>
-        {support ? <a href={'mailto:' + support}>Контакты</a> : <span>Контакты</span>}
+        <a href="/contacts">Контакты</a>
         <span>Оплата и возвраты</span>
       </FooterGroup>
       <FooterGroup title="Документы">
-        <span>Политика</span>
-        <span>Соглашение</span>
+        <a href="/privacy">Политика</a>
+        <a href="/agreement">Соглашение</a>
         <span>Оферта</span>
       </FooterGroup>
       <button className="footer-up" aria-label="Наверх" onClick={() => window.scrollTo(0, 0)}>↑</button>
