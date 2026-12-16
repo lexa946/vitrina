@@ -72,12 +72,26 @@ services:
   cabinet-objects:
     restart: unless-stopped
     image: chrislusf/seaweedfs:4.51
-    command: ["mini", "-dir=/data", "-bucket=skrinpak-probe,skrinpak-probe-journal", "-s3.config=/etc/seaweedfs/iam.json", "-master.telemetry=false", "-webdav=false"]
+    # Compose may mount the generated config as root-only. The stock
+    # entrypoint drops privileges to seaweed before opening the IAM file.
+    tmpfs:
+      - /run/seaweed-iam
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        umask 077
+        cp /run/seaweed-iam-source.json /run/seaweed-iam/iam.json
+        chmod 600 /run/seaweed-iam/iam.json
+        chown seaweed:seaweed /run/seaweed-iam/iam.json
+        exec /entrypoint.sh "$$@"
+      - seaweed-init
+    command: ["mini", "-dir=/data", "-bucket=skrinpak-probe,skrinpak-probe-journal", "-s3.config=/run/seaweed-iam/iam.json", "-master.telemetry=false", "-webdav=false"]
     volumes:
       - objects:/data
     configs:
       - source: cabinet-iam
-        target: /etc/seaweedfs/iam.json
+        target: /run/seaweed-iam-source.json
 
   cabinet-api-dev:
     extends:
