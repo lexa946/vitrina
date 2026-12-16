@@ -34,7 +34,12 @@ services:
       CABINET_EDITOR_V2_WRITE: "${SKRINPAK_EDITOR_V2_WRITE:-1}"
       CABINET_HOST: 0.0.0.0
       CABINET_ORIGIN: "${SKRINPAK_ORIGIN:-https://skrinpak.pozhar.keenetic.pro}"
-      DATABASE_URL: postgresql://skrinpak_probe:local-skrinpak-probe-db@cabinet-db:5432/skrinpak_probe
+      PGHOST: cabinet-db
+      PGDATABASE: skrinpak_probe
+      PGUSER: skrinpak_probe
+      PGPASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+      S3_ACCESS_KEY: "${S3_ACCESS_KEY:?Set S3_ACCESS_KEY in .env}"
+      S3_SECRET_KEY: "${S3_SECRET_KEY:?Set S3_SECRET_KEY in .env}"
       CABINET_S3_ENDPOINT: http://cabinet-objects:8333
     depends_on:
       cabinet-db:
@@ -50,18 +55,29 @@ services:
       start_period: 40s
 
   cabinet-db:
-    extends:
-      file: server/compose.probe.yaml
-      service: db
-    ports: !reset []
+    restart: unless-stopped
+    image: postgres:17
+    environment:
+      POSTGRES_DB: skrinpak_probe
+      POSTGRES_USER: skrinpak_probe
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "skrinpak_probe", "-d", "skrinpak_probe"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
 
   cabinet-objects:
-    extends:
-      file: server/compose.probe.yaml
-      service: objects
-    ports: !reset []
+    restart: unless-stopped
+    image: chrislusf/seaweedfs:4.51
+    command: ["mini", "-dir=/data", "-bucket=skrinpak-probe,skrinpak-probe-journal", "-s3.config=/etc/seaweedfs/iam.json", "-master.telemetry=false", "-webdav=false"]
     volumes:
-      - ./server/probe-iam.json:/etc/seaweedfs/probe-iam.json:ro
+      - objects:/data
+    configs:
+      - source: cabinet-iam
+        target: /etc/seaweedfs/iam.json
 
   cabinet-api-dev:
     extends:
@@ -102,6 +118,17 @@ services:
       interval: 5s
       timeout: 3s
       retries: 3
+
+configs:
+  cabinet-iam:
+    content: |
+      {
+        "identities": [{
+          "name": "cabinet",
+          "credentials": [{"accessKey": "${S3_ACCESS_KEY:?Set S3_ACCESS_KEY in .env}", "secretKey": "${S3_SECRET_KEY:?Set S3_SECRET_KEY in .env}"}],
+          "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+        }]
+      }
 
 volumes:
   database:

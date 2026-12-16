@@ -25,7 +25,39 @@ npm run dev
 
 ## Docker Compose
 
-Один файл `compose.yaml` для запуска приложения и разработки. Скопируйте `.env.example` в `.env` при первой настройке, укажите внешний адрес и выполните `docker compose up -d --build --wait web`. Для локальной разработки с кабинетом используйте отдельное имя проекта и локальный origin: `SKRINPAK_ORIGIN=http://localhost:5173 docker compose -p skrinpak-dev --profile dev up -d --build --wait dev`. Параметры API описаны в [инструкции сервера](server/README.md).
+### Первый запуск в продакшене
+
+Используйте Docker Compose с поддержкой `configs.content`. В корне проекта скопируйте `.env.example` в `.env`, если файла ещё нет. Не добавляйте `.env` в Git.
+
+- Укажите в `SKRINPAK_ORIGIN` публичный HTTPS-адрес без завершающего слеша. Направьте внешний HTTPS-прокси на HTTP-порт `SKRINPAK_PORT` (по умолчанию 8905).
+- Заполните `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` и `SMTP_FROM` по [инструкции сервера](server/README.md). Без SMTP вход по коду недоступен.
+- Задайте независимые значения `POSTGRES_PASSWORD`, `S3_ACCESS_KEY` и `S3_SECRET_KEY`. Для ключей используйте шестнадцатеричные строки, поскольку Compose подставляет их в JSON SeaweedFS. Команда ниже выводит три строки для переноса в `.env`. Выполняйте её в приватном терминале.
+
+```sh
+node -e "for (const [name,n] of Object.entries({POSTGRES_PASSWORD:32,S3_ACCESS_KEY:10,S3_SECRET_KEY:32})) console.log(name+'='+require('node:crypto').randomBytes(n).toString('hex'))"
+```
+
+### Обновление существующей установки
+
+Сохраните резервные копии данных. Для существующего тома укажите в `POSTGRES_PASSWORD` действующий пароль роли `skrinpak_probe`. Изменение `.env` само по себе не меняет пароль в базе. Если использовался пароль из репозитория, смените его до публикации. На работающей базе выполните `docker compose exec cabinet-db psql -U skrinpak_probe -d skrinpak_probe`, введите `\password skrinpak_probe`, дважды укажите новый пароль и выйдите через `\q`. Запишите новый пароль в `.env`. Для S3 задайте новые ключи в том же файле. Пересоздайте контейнеры командой запуска ниже с дополнительным флагом `--force-recreate` перед `web`. Тома сохранятся.
+
+### Запуск и проверка
+
+```sh
+docker compose config -q
+docker compose up -d --build --wait web
+docker compose ps
+```
+
+Проверка с `-q` не печатает секреты. После запуска проверьте вход по почте и открытие сохранённого проекта.
+
+### Разработка
+
+Используйте отдельный файл `.env.local` с собственными секретами и `SKRINPAK_ORIGIN=http://localhost:5173`. Для существующего тома разработки также сохраните действующий пароль или смените его отдельно.
+
+```sh
+docker compose --env-file .env.local -p skrinpak-dev --profile dev up -d --build --wait dev
+```
 
 ## Структура
 
