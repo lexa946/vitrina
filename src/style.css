@@ -90,6 +90,7 @@ img, canvas { display: block; max-width: 100%; }
 .footer h2, .footer .footer-toggle { margin: 0; font: inherit; font-weight: 650; color: var(--dark); }
 .footer-toggle { display: none; }
 .footer-links { display: grid; justify-items: start; gap: 8px; margin-top: 15px; }
+.footer-links [aria-disabled="true"] { opacity: .6; cursor: not-allowed; }
 .footer-links :is(a, button) { font: inherit; color: inherit; text-decoration: none; }
 .footer-links :is(a:hover, button:enabled:hover) { color: #246644; background: transparent; text-decoration: underline; text-underline-offset: 4px; }
 .footer small { display: block; margin-top: 10px; font-size: 12px; }

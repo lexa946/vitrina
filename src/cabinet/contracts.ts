@@ -1,5 +1,7 @@
 import type { Project } from '../model'
 
+export const projectLimit = 10
+
 export type ProjectSnapshot = Pick<Project, 'schemaVersion' | 'template' | 'series' | 'frames'> & {
   projectName: string
   thumbnailAssetId: string | null

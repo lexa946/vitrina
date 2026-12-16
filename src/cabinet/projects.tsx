@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type Ref } from 'react'
 import { BlobPicture } from '../rendering/pictures'
 import { templateFor } from '../templates/templates'
 import { api, ApiError, errorText, file, type Card, type Credentials } from './api'
+import { projectLimit } from './contracts'
 import { Modal } from './modal'
 import { CabinetIcon, CabinetMenu } from './visual'
 
@@ -42,7 +43,8 @@ function SearchIcon() {
   </svg>
 }
 
-export function Projects({ auth, seed, open, create, createRef, createDisabled, order, changeOrder, onAuthError, hidden }: {
+export function Projects({ auth, seed, open, create, createRef, createDisabled, order, changeOrder, onAuthError, hidden, onLimitChange }: {
+  onLimitChange: (atLimit: boolean) => void
   auth: Credentials; seed: number; open: (id: string) => Promise<void>; create: () => void;
   createRef: Ref<HTMLButtonElement>; createDisabled: boolean
   order: 'asc' | 'desc'; changeOrder: () => void; onAuthError: (reason: unknown) => void; hidden: boolean
@@ -69,6 +71,10 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
     return () => load.abort()
   }, [auth, seed, query, order, onAuthError])
 
+  const atLimit = (list?.projects.length ?? 0) >= projectLimit
+  useEffect(() => {
+    if (list) onLimitChange(atLimit)
+  }, [list, atLimit, onLimitChange])
   const term = search.trim().toLocaleLowerCase('ru')
   const searching = Boolean(term)
   const projects = list?.projects.filter(card => card.projectName.toLocaleLowerCase('ru').includes(term)) ?? []
@@ -149,10 +155,10 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
         (searching ? 'Найдено ' : '') + quantity(projects.length, { one: 'проект', few: 'проекта', many: 'проектов' })}</strong></>}
     {(list || problem) && <>
       <div className={`cabinet-grid${list?.projects.length ? '' : ' cabinet-grid-empty'}`}>
-        <button type="button" ref={createRef} className="cabinet-card cabinet-create-card" disabled={createDisabled || Boolean(opening)} onClick={create}>
+        {!atLimit && <button type="button" ref={createRef} className="cabinet-card cabinet-create-card" disabled={createDisabled || Boolean(opening)} onClick={create}>
           <span className="cabinet-thumb" aria-hidden="true"><span className="cabinet-create-plus" /></span>
           <span className="cabinet-create-label">Новый проект</span>
-        </button>
+        </button>}
         {searching && !pendingSearch && !projects.length && list?.projects.length ? <section className="cabinet-search-empty">
           <span><SearchIcon /></span><h2>Проекты не найдены</h2>
           <p>Попробуйте другой запрос или вернитесь ко всем проектам.</p>
@@ -172,7 +178,7 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
             <time dateTime={card.updatedAt}>{date.format(new Date(card.updatedAt)).replace(/\sг\.$/, '')}</time></div>
         </div>
             {!card.deletionPending && <CabinetMenu label={`Действия проекта ${card.projectName}`} summary={<CabinetIcon name="more" />}>
-              {(['rename', 'duplicate', 'delete'] as const).map(type => <button className={`project-action-${type}`} key={type}
+              {(['rename', 'duplicate', 'delete'] as const).map(type => atLimit && type === 'duplicate' ? null : <button className={`project-action-${type}`} key={type}
                 onClick={() => setAction({ type, card })}><CabinetIcon name={type} />{actions[type]}</button>)}
             </CabinetMenu>}
       </article>)}</div>

@@ -1,6 +1,6 @@
 import type { Frame, Project, Source, TemplateId } from '../model'
 import { encodeProject } from '../project-codec'
-import type { ProjectHead, ProjectSnapshot } from './contracts'
+import { projectLimit, type ProjectHead, type ProjectSnapshot } from './contracts'
 import { work } from '../rendering/worker-client'
 import { outputFrames } from '../templates/output-frames'
 
@@ -88,8 +88,9 @@ export const errorText = (error: unknown) => {
     case 'RevisionConflict': return 'Проект изменился на другом устройстве.'
     case 'NotFound': return 'Проект или файл недоступен.'
     case 'ProjectNameTaken': return 'Проект с таким названием уже есть. Выберите другое название.'
+    case 'ProjectLimitReached': return `Достигнут максимум в ${projectLimit} проектов. Удалите один проект, чтобы создать новый.`
     case 'QuotaExceeded':
-    case 'UploadQuotaExceeded': return 'Достигнут лимит места или количества проектов.'
+    case 'UploadQuotaExceeded': return 'Достигнут лимит места.'
     case 'InvalidProject': return 'Сервер отклонил данные проекта. Проверьте доступность шаблона и длину полей: до 120 символов в названии проекта, до 80 в имени приложения и до 500 в заголовке и подписи.'
     case 'ClientUpgradeRequired': return 'Обновите вкладку, чтобы открыть или сохранить эту версию проекта.'
     case 'InvalidFit': return 'Проверьте границы обрезки и положение скриншота.'

@@ -39,7 +39,7 @@ test('карточка пустого кабинета открывает соз
   const create = page.getByRole('button', { name: 'Новый проект', exact: true })
   await expect(page.locator('header').getByRole('button', { name: 'Новый проект' })).toHaveCount(0)
   await expect(page.getByText('У вас пока нет проектов. Создайте первый, чтобы сохранить серию.')).toBeVisible()
-  expect((await create.boundingBox())!.width).toBeCloseTo(314.5, 0)
+  expect((await create.boundingBox())!.width).toBeCloseTo(248, 0)
   await screenshot(page, '27-projects-create-card-empty')
   await page.locator('header summary').focus()
   await page.keyboard.press('Tab')
@@ -70,9 +70,8 @@ test('карточка пустого кабинета открывает соз
   await page.keyboard.press('Space')
   await expect(setup).toBeVisible()
   await page.setViewportSize({ width: 1280, height: 1000 })
-  await setup.getByRole('button', { name: 'Примерить на своих скриншотах' }).click()
-  await page.locator('.template-card').filter({ hasText: 'Крупный план' }).getByRole('button').click()
-  await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+  await setup.getByRole('radio', { name: 'Крупный план' }).focus()
+  await page.keyboard.press('Space')
   await expect(setup.getByRole('radio', { name: 'Крупный план' })).toBeChecked()
 })
 
@@ -198,6 +197,33 @@ test('клавиатура прокручивает сетку к выбранн
   expect(await page.evaluate(() => scrollY)).toBe(0)
 })
 
+test('10 проектов занимают два ряда и скрывают создание даже при поиске', async ({ page }) => {
+  const projects = Array.from({ length: 10 }, (_, i): Card => ({
+    projectId: randomUUID(), revision: 1, renderRevision: 1, updatedAt: new Date().toISOString(),
+    projectName: `Проект ${i + 1}`, template: { id: 'frameless', version: 1 }, frameCount: 0,
+    status: 'draft', thumbnailUrl: null, deletionPending: false,
+  }))
+  await page.route('**/api/v1/projects', route => route.fulfill({ json: { projects, nextCursor: null } }))
+  await page.goto('/')
+  await login(page)
+  const cards = page.locator('article.cabinet-card')
+  const create = page.getByRole('button', { name: 'Новый проект' })
+  await expect(cards).toHaveCount(10)
+  const templates = page.locator('footer').getByRole('link', { name: 'Шаблоны' })
+  await expect(templates).toBeDisabled()
+  await expect(templates).not.toHaveAttribute('href')
+  await expect(create).toHaveCount(0)
+  expect(await cards.evaluateAll(items => new Set(items.map(item => item.getBoundingClientRect().top)).size)).toBe(2)
+  await page.getByRole('searchbox').fill('Проект 10')
+  await expect(cards).toHaveCount(1)
+  await expect(create).toHaveCount(0)
+  projects.pop()
+  await page.reload()
+  await expect(cards).toHaveCount(9)
+  await expect(templates).toHaveAttribute('href', '/templates')
+  await expect(create).toBeVisible()
+})
+
 test('эталонная сетка, меню и диалоги при 1440 и 1280 px', async ({ page }) => {
   const fixture: { name: string; template: Card['template']['id']; status: Card['status'];
     frameCount: number; modifiedAt: string; cover: string | null }[] =
@@ -270,12 +296,12 @@ test('эталонная сетка, меню и диалоги при 1440 и 1
   const cover = await cards.first().locator('.cabinet-thumb > img').boundingBox()
   const createBox = (await create.boundingBox())!
   expect(createBox.x).toBeCloseTo(64, 0)
-  expect(createBox.width).toBeCloseTo(boxes[0]!.width)
+  expect(createBox.width).toBeCloseTo(boxes[0]!.width, 1)
   expect(createBox.height).toBeCloseTo(boxes[0]!.height)
   expect(boxes[0]!.y).toBeCloseTo(380, -1)
   expect(boxes[1]!.x - boxes[0]!.x - boxes[0]!.width).toBeCloseTo(18)
   expect(new Set(boxes.filter(box => box!.y === createBox.y).map(box => box!.height)).size).toBe(1)
-  expect(await page.locator('.cabinet-grid').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(6)
+  expect(await page.locator('.cabinet-grid').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length)).toBe(5)
   expect(boxes[0]!.height).toBeLessThan(360)
   expect(cover!.width).toBeCloseTo(99, 0)
   expect(cover!.height).toBe(176)

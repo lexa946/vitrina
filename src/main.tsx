@@ -11,6 +11,7 @@ import { addTarget, type ImportTarget } from './editor/import-batch'
 import * as session from './editor/editor-session'
 import * as cloud from './cabinet/session'
 import { api, ApiError, cabinetEnabled, cabinetOrigin, type Credentials } from './cabinet/api'
+import { projectLimit } from './cabinet/contracts'
 import { useProjectCreation } from './cabinet/project-creation'
 import { accountChannel, useCabinetIdentity, useCabinetOpening } from './cabinet/connection'
 import { AccountSettings } from './cabinet/account'
@@ -60,6 +61,7 @@ function App() {
   const [capabilityAttempt, setCapabilityAttempt] = useState(0)
   const [checking, setChecking] = useState(true)
   const [auth, setAuth] = useState<Credentials | null>(null)
+  const [atProjectLimit, setAtProjectLimit] = useState<boolean>()
   const authRef = useRef<Credentials | null>(null)
   const authWork = useRef(new AbortController())
   const [login, setLogin] = useState(false)
@@ -103,6 +105,16 @@ function App() {
   const saveLabel = hosted ? { ...statusNames, saved: 'Все изменения сохранены', error: 'Не удалось сохранить' }[state.status] : statusNames[state.status]
   const cabinetPage = view === 'projects' && Boolean(auth)
   const setupPage = view === 'new-project' && Boolean(auth)
+  const checkFooterLimit = !cabinetPage && !setupPage && !editorStep
+  useEffect(() => {
+    if (!auth || !checkFooterLimit) return
+    const load = new AbortController()
+    void api<{ projects: unknown[] }>(`/projects?limit=${projectLimit}`, { signal: load.signal }, auth)
+      .then(({ projects }) => {
+        if (!load.signal.aborted) setAtProjectLimit(projects.length >= projectLimit)
+      }).catch(() => { /* Keep the last known limit if the list is unavailable. */ })
+    return () => load.abort()
+  }, [auth, checkFooterLimit])
   const cloudStep = hosted && projectPage
   const cloudEditor = cloudStep && editorStep
   const textTargets = textsPage && project ? outputFrames(project, sources) : []
@@ -122,6 +134,7 @@ function App() {
     creation.accountChanged(value?.account.id)
     authRef.current = value
     setAuth(value)
+    setAtProjectLimit(undefined)
     cloud.updateExportAccount(value)
     if (value) { emailHint.current = value.account.email; setAccountDeleted(false) }
     else {
@@ -300,6 +313,7 @@ function App() {
     const signal = authWork.current.signal
     try {
       await creation.create(name, newProject(id).template, current, signal, head => {
+        setAtProjectLimit(undefined)
         cloud.install(head, new Map(), current)
         session.activate('cloud')
         setSelected('')
@@ -520,7 +534,7 @@ function App() {
       <button className="plain" onClick={() => setAccountDeleted(false)}>Закрыть</button>
     </div>}
     {auth && (cabinetPage || (setupPage && restoreCreateFocus.current)) && <Projects auth={auth} seed={revision} open={openProject}
-      hidden={setupPage}
+      hidden={setupPage} onLimitChange={setAtProjectLimit}
       create={() => { restoreCreateFocus.current = true; void start('clean') }} createRef={focusCreateCard}
       createDisabled={checking || Boolean(capabilityError) || state.busy || creating}
       order={projectOrder} changeOrder={() => setProjectOrder(order => order === 'desc' ? 'asc' : 'desc')} onAuthError={onAuthError} />}
@@ -591,7 +605,7 @@ function App() {
       }}
       onEdit={() => navigate('editor')} onExport={navigation.openExport} />}
     {!editorStep && !setupPage && <SiteFooter openTemplates={() => { if (prototype) exitDemo(); navigate('catalog') }}
-      disabled={checking || Boolean(capabilityError) || state.busy || state.importing || creating} />}
+      disabled={checking || Boolean(capabilityError) || state.busy || state.importing || creating || Boolean(auth && atProjectLimit !== false)} />}
     {exporting && project && <ExportDialog project={project} sources={sources} onClose={navigation.closeExport}
       projectName={hosted ? cabinet.projectName : project.series.appName}
       unsaved={hosted && cloud.dirty()} onDownload={hosted ? cloud.downloaded : undefined}

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { ProjectHead } from '../../src/cabinet/contracts'
+import { projectLimit, type ProjectHead } from '../../src/cabinet/contracts'
 import type { Pool, PoolClient } from 'pg'
 import { validCrop } from '../../src/editor/crop'
 import { frameComposition, outputCount, thumbnailComposition, type Frame, type Series } from '../../src/model'
@@ -139,8 +139,6 @@ async function checkFiles(db: PoolClient, owner: string, snapshot: Snapshot, sco
 }
 
 async function checkQuota(db: PoolClient, owner: string, snapshot: Snapshot, replacing?: string) {
-  const { rows: [count] } = await db.query<{ projects: number }>(
-    'SELECT count(*)::int AS projects FROM cabinet_projects WHERE owner_id=$1 AND deleted_at IS NULL', [owner])
   const { rows: [usage] } = await db.query<{ bytes: string }>(`
     SELECT coalesce(sum(u.bytes),0)::text AS bytes FROM cabinet_upload_intents u WHERE u.id IN (
       SELECT ra.asset_id FROM cabinet_revision_assets ra
@@ -148,8 +146,8 @@ async function checkQuota(db: PoolClient, owner: string, snapshot: Snapshot, rep
       WHERE p.owner_id=$1 AND p.deleted_at IS NULL AND p.id IS DISTINCT FROM $2::uuid
       UNION SELECT unnest($3::uuid[]))`, [owner, replacing ?? null, assetIds(snapshot)])
   const maxBytes = 1024 ** 3
-  if ((!replacing && count.projects >= 30) || Number(usage.bytes) > maxBytes) {
-    return conflict('QuotaExceeded', { projectLimit: 30, byteLimit: maxBytes, bytes: Number(usage.bytes) })
+  if (Number(usage.bytes) > maxBytes) {
+    return conflict('QuotaExceeded', { byteLimit: maxBytes, bytes: Number(usage.bytes) })
   }
 }
 
@@ -165,17 +163,18 @@ async function addRevision(db: PoolClient, owner: string, id: string, revision: 
 }
 
 // operation() locks the account until commit, serializing name checks and writes.
-export async function checkProjectName(db: PoolClient, owner: string, name: string, except?: string) {
+export async function checkProjectNameAndLimit(db: PoolClient, owner: string, name: string, except?: string) {
   const { rows } = await db.query<{ project_name: string }>(`
     SELECT r.project_name FROM cabinet_projects p
     JOIN cabinet_revisions r ON r.project_id=p.id AND r.revision=p.head_revision
     WHERE p.owner_id=$1 AND p.deleted_at IS NULL AND p.id IS DISTINCT FROM $2::uuid`, [owner, except ?? null])
+  if (!except && rows.length >= projectLimit) return conflict('ProjectLimitReached', { projectLimit })
   const normalized = name.trim().toLowerCase()
   if (rows.some(row => row.project_name.trim().toLowerCase() === normalized)) return conflict('ProjectNameTaken')
 }
 
 export async function publishNew(db: PoolClient, owner: string, snapshot: Snapshot, scope: Scope, original?: string) {
-  await checkProjectName(db, owner, snapshot.projectName)
+  await checkProjectNameAndLimit(db, owner, snapshot.projectName)
   await checkFiles(db, owner, snapshot, scope, original)
   await checkQuota(db, owner, snapshot)
   const id = randomUUID()
@@ -201,7 +200,7 @@ const renderMetadata = ({ template, frames, series }: Snapshot) => {
 export async function publishHead(
   db: PoolClient, owner: string, row: ProjectRow, proposed: Snapshot,
 ) {
-  if (proposed.projectName !== row.snapshot.projectName) await checkProjectName(db, owner, proposed.projectName, row.id)
+  if (proposed.projectName !== row.snapshot.projectName) await checkProjectNameAndLimit(db, owner, proposed.projectName, row.id)
   const changedRender = canonical(renderMetadata(row.snapshot)) !== canonical(renderMetadata(proposed))
   const changedThumbnail = canonical(thumbnailComposition(row.snapshot) ?? null) !== canonical(thumbnailComposition(proposed) ?? null)
   const snapshot = changedThumbnail ? proposed : { ...proposed, thumbnailAssetId: row.snapshot.thumbnailAssetId }

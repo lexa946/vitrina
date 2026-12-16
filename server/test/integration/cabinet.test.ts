@@ -340,3 +340,20 @@ test('account deletion requires confirmation, removes files and sessions and iso
   assert.notEqual(fresh.account.id, owner.account.id)
   assert.equal((await json('/account', fresh)).projects, 0)
 })
+
+test('лимит в 10 проектов действует для создания и копирования в одном аккаунте', async () => {
+  const account = await login(nonce())
+  const extra = { 'X-Skrinpak-Snapshot-Schema': '2' }
+  const create = (index: number, expected = 201) => json('/projects', account, {
+    method: 'POST', key: randomUUID(), expected, extra,
+    body: { projectName: 'Проект ' + index, template: { id: 'frameless', version: 1 } },
+  })
+  for (let i = 1; i < 10; i++) await create(i)
+  const tenth = await create(10)
+  assert.equal((await create(11, 409)).code, 'ProjectLimitReached')
+  const endpoint = '/projects/' + tenth.projectId
+  const copy = await json(endpoint + '/duplicate', account, { method: 'POST', etag: 1, key: randomUUID(), extra,
+    body: { projectName: 'Копия' }, expected: 409 })
+  assert.equal(copy.code, 'ProjectLimitReached')
+  assert.equal((await json('/projects', account, { extra })).projects.length, 10)
+})
