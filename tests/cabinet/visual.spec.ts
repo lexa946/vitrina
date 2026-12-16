@@ -76,6 +76,46 @@ test('карточка пустого кабинета открывает соз
   await expect(setup.getByRole('radio', { name: 'Крупный план' })).toBeChecked()
 })
 
+for (const hosted of [false, true]) {
+  test(`мобильная загрузка — ${hosted ? 'кабинет' : 'гость'}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    if (hosted) {
+      await login(page)
+      await page.getByRole('button', { name: 'Новый проект', exact: true }).click()
+      await page.getByLabel('Название проекта').fill('Мобильная серия')
+      await page.getByRole('button', { name: 'Создать проект', exact: true }).click()
+    } else await startGuestSeries(page)
+
+    const upload = page.locator('.upload')
+    const next = upload.getByRole('button', { name: 'Продолжить' })
+    await expect(next).toBeVisible()
+    for (const count of [0, 3]) {
+      if (count) {
+        await page.locator('input[type=file]').setInputFiles(
+          ['01-today', '02-calendar', '03-projects'].map(name => path.resolve(`assets/punkt-screens/${name}.png`)))
+        await expect(upload.locator('.upload-card')).toHaveCount(count)
+        await expect(next).toBeEnabled()
+      }
+      for (const width of [1920, 768, 320, 390]) {
+        await page.setViewportSize({ width, height: 844 })
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+        expect(await page.locator('.topbar button, .upload h1, .drop-zone, .upload-card, .upload button').evaluateAll(nodes =>
+          nodes.filter(node => {
+            const rect = node.getBoundingClientRect()
+            return rect.left < 0 || rect.right > innerWidth
+          }).map(node => node.className || node.textContent))).toEqual([])
+        if (width <= 390) {
+          expect(await upload.locator('.drop-zone').evaluate(zone =>
+            zone.querySelector('button')!.getBoundingClientRect().top >= zone.querySelector('.drop-copy')!.getBoundingClientRect().bottom)).toBe(true)
+        }
+      }
+    }
+    await next.click()
+    await expect(page.locator('main.editor')).toBeVisible()
+  })
+}
+
 for (const { width, height, touch } of [
   { width: 1440, height: 1000, touch: false },
   { width: 1280, height: 600, touch: false },
