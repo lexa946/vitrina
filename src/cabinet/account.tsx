@@ -58,7 +58,7 @@ export function AccountSettings({ auth, back, logout, deleted, onAuthError }: {
       <div><dt>Email</dt><dd>{auth.account.email}</dd></div>
       <div><dt>Текущий тариф</dt><dd className="account-plan">
         <span>Бесплатный</span>
-        <a className="upgrade-link" href="./pricing.html">Подключить PRO</a>
+        <a className="upgrade-link" href="/pricing">Подключить PRO</a>
       </dd></div>
       <div><dt>Проекты</dt><dd aria-live="polite">{failed
         ? <button className="plain" onClick={() => setRetry(retry + 1)}>Обновить</button>

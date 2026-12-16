@@ -1,3 +1,4 @@
+import { route } from './src/routes'
 import { readFile } from 'node:fs/promises'
 import { defineConfig, type Connect } from 'vite'
 
@@ -5,9 +6,14 @@ const pages = ['index.html', 'pricing.html', '404.html']
 
 // Vite runs post hooks after resolving static files and before serving HTML.
 function missingPage(middlewares: Connect.Server, file: string) {
-  middlewares.use((req, _res, next) => {
+  middlewares.use((req, res, next) => {
     const path = req.url?.split('?')[0]
-    if (path === '/help' || path === '/contacts' || path === '/privacy' || path === '/agreement' || path === '/requirements') req.url = req.url?.replace(path, '/index.html')
+    if (path === '/pricing.html') {
+      res.writeHead(308, { Location: req.url!.replace(path, '/pricing') })
+      res.end()
+      return
+    }
+    if (path && path !== '/' && route(path)) req.url = req.url?.replace(path, '/index.html')
     next()
   })
   return () => {

@@ -1,3 +1,4 @@
+import { templatePath } from '../routes'
 import type { ReactNode } from 'react'
 import { outputCount, type Project, type TemplateId } from '../model'
 import { templateDefinitions } from '../templates/template-registry'
@@ -19,7 +20,11 @@ export function TemplateCatalog({ examples, cover, error, select }: {
         return <article className="template-card" key={id}>
           <div className={`template-art ${id}`}>{cover(id)}</div>
           <div className="template-copy">
-            <h2>{item.name}</h2><p>{templateDefinitions[id].description}</p>
+            <h2><a href={templatePath(id)} style={{ color: 'inherit', textDecoration: 'none' }} onClick={event => {
+              if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+              event.preventDefault()
+              select(id)
+            }}>{item.name}</a></h2><p>{templateDefinitions[id].description}</p>
             <div><small>{outputCount(examples[id])} КАДРОВ · 9∶16</small>
               <button onClick={() => select(id)}>Смотреть шаблон</button></div>
           </div>

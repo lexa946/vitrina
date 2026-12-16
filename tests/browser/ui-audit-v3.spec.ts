@@ -93,7 +93,6 @@ test('UI-аудит: Моя палитра переживает смену ша�
   await page.getByRole('button', { name: 'Сменить шаблон' }).focus()
   await expect(page.getByText('Черновик сохранён')).toBeVisible()
   await page.reload()
-  await page.getByRole('button', { name: 'Продолжить черновик' }).click()
   await expect(custom).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('button', { name: 'Вернуть цвета шаблона' })).toHaveCount(0)
   await expect(page.getByLabel('Линия на ленте', { exact: true })).toBeVisible()

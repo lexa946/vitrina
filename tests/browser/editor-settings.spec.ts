@@ -160,7 +160,6 @@ test('мобильные настройки, тексты и подгонка п
     .toHaveValue('День под\nконтролем')
   await expect(page.getByText('Черновик сохранён')).toBeVisible()
   await page.reload()
-  await page.getByRole('button', { name: 'Продолжить черновик' }).click()
   await settings.click()
   await expect(panel.getByLabel('Заголовок кадра')).toHaveValue('День под\nконтролем')
   await expect(panel.getByLabel('Цвет текста', { exact: true })).toHaveValue('#f0e2ce')

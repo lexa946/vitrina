@@ -107,7 +107,6 @@ test('отмена смены, подгонка, история и предуп�
   await expect(page.getByLabel('Боковая подпись')).toHaveCount(0)
   await expect(page.getByText('Черновик сохранён')).toBeVisible()
   await page.reload()
-  await page.getByRole('button', { name: 'Продолжить черновик' }).click()
   await page.locator('.source-row.chosen').first().getByRole('button', { name: /Редактировать скриншот/ }).click()
   await expectCrop(fit.locator('.fit-source'), [10, 10, 70, 65])
   await expect(fit.getByLabel('Масштаб', { exact: true })).toHaveValue('1')

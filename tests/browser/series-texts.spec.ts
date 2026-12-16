@@ -58,7 +58,6 @@ test('тексты восьми кадров сохраняются, обнов�
   await expect(page.getByText('Кадр 07 выбран')).toBeVisible()
   await expect(page.getByText('Черновик сохранён')).toBeVisible()
   await page.reload()
-  await page.getByRole('button', { name: 'Продолжить черновик' }).click()
   const revised = await download(page)
   expect(revised['03.jpg']).not.toEqual(original['03.jpg'])
   expect(revised['07.jpg']).not.toEqual(original['07.jpg'])

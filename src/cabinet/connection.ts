@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, ApiError, cabinetEnabled, cabinetOrigin, type Credentials, type Identity } from './api'
 import * as cloud from './session'
 
@@ -6,6 +6,7 @@ export const accountChannel = cabinetEnabled ? new BroadcastChannel('skrinpak:ac
 
 export function useCabinetIdentity(getCredentials: () => Credentials | null,
   accept: (credentials: Credentials, initial: boolean) => Promise<void>, onError: (reason: unknown) => void) {
+  const [ready, setReady] = useState(!cabinetEnabled || location.origin !== cabinetOrigin)
   const callbacks = useRef({ getCredentials, accept, onError })
   callbacks.current = { getCredentials, accept, onError }
   useEffect(() => {
@@ -25,6 +26,9 @@ export function useCabinetIdentity(getCredentials: () => Credentials | null,
           await callbacks.current.accept({ account: identity.account, csrf: identity.csrf }, initial)
         }
       } catch { /* The guest workspace remains usable while the cabinet is offline. */ }
+      finally {
+        if (active && !request.signal.aborted) setReady(true)
+      }
     }
     const onFocus = () => void refresh(false)
     void refresh(true)
@@ -37,6 +41,7 @@ export function useCabinetIdentity(getCredentials: () => Credentials | null,
       accountChannel?.removeEventListener('message', onFocus)
     }
   }, [])
+  return ready
 }
 
 export function useCabinetOpening(getCredentials: () => Credentials | null, onOpened: () => void) {

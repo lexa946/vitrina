@@ -169,7 +169,6 @@ test('Конструктор восстанавливает настройки �
   await expect(heading).toHaveValue('Панорама')
   await expect(page.getByText('Черновик сохранён')).toBeVisible()
   await page.reload()
-  await page.getByRole('button', { name: 'Продолжить черновик' }).click()
   await switchTo('geometry')
   await expectGeometry()
   await page.getByRole('button', { name: 'Предпросмотр', exact: true }).click()

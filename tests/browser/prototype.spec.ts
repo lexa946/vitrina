@@ -164,7 +164,7 @@ test('с главной можно изменить пример и начать
   await page.getByRole('article').filter({ hasText: 'Сдвиг' }).getByRole('button').click()
   await button('Использовать шаблон').click()
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
-  await expect(page).toHaveURL('/')
+  await expect(page).toHaveURL('/upload')
   await expect(page.locator('.demo-banner')).toHaveCount(0)
   await expect(page.getByRole('navigation', { name: 'Этапы проекта' })).toHaveCount(0)
 })

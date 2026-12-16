@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { paths, route, templatePath, titles } from './routes'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import logo from '../assets/brand/skrinpak-logo.svg'
 import { demoProject, demoProjects, loadDemo } from './templates/demo'
@@ -16,7 +17,7 @@ import { AccountSettings } from './cabinet/account'
 import { Login, Logout, NewProject, Projects, RenameProject, Transfer } from './cabinet/ui'
 import { CabinetIcon, CabinetMenu, ProfileIcon } from './cabinet/visual'
 import { readHead, readImport } from './storage'
-import { two, seriesCatalogUrl } from './templates/templates'
+import { two, seriesCatalogUrl, selectableTemplates, templateFor } from './templates/templates'
 import { newProject } from './model'
 import { work } from './rendering/worker-client'
 import { Editor } from './screens/editor'
@@ -42,18 +43,9 @@ const statusNames = {
   idle: '', changed: 'Есть несохранённые изменения', saving: 'Сохранение…',
   saved: 'Черновик сохранён', error: 'Черновик не сохранён',
 }
-const initialPage = location.pathname === '/requirements' ? 'requirements'
-  : location.pathname === '/agreement' ? 'agreement'
-  : location.pathname === '/privacy' ? 'privacy'
-  : location.pathname === '/contacts' ? 'contacts'
-  : location.pathname === '/help' ? 'help'
-  : location.pathname === '/pricing.html' ? 'pricing' : undefined
-if (initialPage === 'requirements') document.title = 'Требования к скриншотам — СкринПак'
-if (initialPage === 'agreement') document.title = 'Пользовательское соглашение — СкринПак'
-if (initialPage === 'privacy') document.title = 'Политика конфиденциальности — СкринПак'
-if (initialPage === 'help') document.title = 'Помощь — СкринПак'
-if (initialPage === 'contacts') document.title = 'Контакты — СкринПак'
-const initialPrototype = location.hash === '#prototype'
+const initialRoute = route(location.pathname)
+const initialPrototype = location.hash === '#prototype' && ['/', '/editor', '/preview', '/editor/texts'].includes(location.pathname)
+const initialPage = initialRoute?.view === 'home' ? undefined : initialRoute?.view
 function App() {
   const state = useSyncExternalStore(session.subscribe, session.getState)
   const hasGuestDraft = useSyncExternalStore(session.subscribe, session.hasGuestDraft)
@@ -61,7 +53,7 @@ function App() {
   const navigation = useWorkspaceNavigation(initialPage ?? (initialPrototype ? 'editor' : 'home'))
   const { view, selected, setSelected, exporting, correction: exportCorrection, returnToExport } = navigation
   const [prototype, setPrototype] = useState(initialPrototype)
-  const [templateId, setTemplateId] = useState<TemplateId>('clean')
+  const [templateId, setTemplateId] = useState<TemplateId>(initialRoute?.id ?? 'clean')
   const [demoError, setDemoError] = useState('')
   const [demoAttempt, setDemoAttempt] = useState(0)
   const [capabilityError, setCapabilityError] = useState('')
@@ -146,15 +138,16 @@ function App() {
     setLogin(true)
   }, [])
 
-  useCabinetIdentity(() => authRef.current, async (current, initial) => {
+  const identityReady = useCabinetIdentity(() => authRef.current, async (current, initial) => {
     setCredentials(current)
     const signal = authWork.current.signal
-    if (initial && !initialPage && location.hash !== '#prototype') {
+    if (initial && (location.pathname === '/' || location.pathname === '/projects') && location.hash !== '#prototype') {
+      history.replaceState(null, '', paths.projects)
       navigation.show('projects')
     }
     if (signal.aborted) return
     if (cloud.owner()) void cloud.resume(current)
-    if (initial && !initialPage && location.hash !== '#prototype' && !session.isCloud() && await readImport(current.account.id) && !signal.aborted) setTransfer(true)
+    if (initial && (location.pathname === '/' || location.pathname === '/projects') && location.hash !== '#prototype' && !session.isCloud() && await readImport(current.account.id) && !signal.aborted) setTransfer(true)
   }, onAuthError)
 
   useEffect(() => {
@@ -201,12 +194,101 @@ function App() {
   const publicPage = view === 'pricing' || view === 'help' || view === 'contacts' || view === 'privacy' || view === 'agreement' || view === 'requirements'
   function navigate(next: View, correction?: ExportCorrection) {
     if (next === 'editor' || next === 'upload' || next === 'home') restoreCreateFocus.current = false
-    if (publicPage && next !== view) {
-      history.replaceState(null, '', '/')
-      document.title = 'СкринПак — скриншоты для RuStore'
-    }
     navigation.show(next, correction)
   }
+  const workspace = editorStep || view === 'upload' || view === 'preview'
+  useLayoutEffect(() => {
+    const path = view === 'template' ? templatePath(templateId) : paths[view]
+    const title = view === 'template' ? templateFor(templateId).name : titles[view]
+    document.title = title ? title + ' — СкринПак' : 'СкринПак — скриншоты для RuStore'
+    const url = path + (prototype ? '#prototype' : '')
+    const entry = workspace && hosted ? { cloudId: project?.id } :
+      view === 'upload' && project ? { template: project.template.id } : null
+    if (location.pathname !== path || (prototype && location.hash !== '#prototype')) {
+      history.pushState(entry, '', url)
+    } else if (project && workspace) {
+      history.replaceState(entry, '')
+    }
+  }, [view, templateId, prototype, hosted, project?.id])
+
+  useEffect(() => {
+    const pop = async () => {
+      const target = route(location.pathname)
+      if (!target) return
+      const demo = location.hash === '#prototype' && ['editor', 'preview', 'series-texts'].includes(target.view)
+      const leaving = ['home', 'projects', 'account', 'new-project'].includes(target.view) || demo
+      if (prototype && !demo) {
+        session.closeDemo()
+        setDemoError('')
+      } else if (!prototype && project && leaving) {
+        if (!await session.leave()) {
+          history.pushState(hosted ? { cloudId: project.id } : null, '', view === 'template' ? templatePath(templateId) : paths[view])
+          return
+        }
+        session.activate('guest')
+      } else if (project && !prototype) void session.save()
+      setPrototype(demo)
+      if (target.id) setTemplateId(target.id)
+      navigate(target.view)
+    }
+    window.addEventListener('popstate', pop)
+    return () => window.removeEventListener('popstate', pop)
+  })
+
+  const cloudId = workspace && !prototype && !project ? history.state?.cloudId : undefined
+  useEffect(() => {
+    if (!cloudId || !identityReady) return
+    const controller = new AbortController()
+    const signal = AbortSignal.any([controller.signal, authWork.current.signal])
+    async function reopenCloud() {
+      if (auth) {
+        try {
+          await cloud.open(cloudId, auth, signal)
+          if (signal.aborted) return
+          session.activate('cloud')
+          setSelected('')
+          if (view !== 'upload' && !canEditProject(cloud.getState().snapshot?.project)) {
+            history.replaceState({ cloudId }, '', paths.upload)
+            navigate('upload')
+          }
+          return
+        } catch (error) {
+          if (signal.aborted) return
+          onAuthError(error)
+        }
+      }
+      history.replaceState(null, '', paths.projects)
+      navigate('projects')
+    }
+    void reopenCloud()
+    return () => controller.abort()
+  }, [cloudId, identityReady, auth, view])
+
+  useEffect(() => {
+    if (view === 'template' && !selectableTemplates.some(item => item.id === templateId)) {
+      history.replaceState(null, '', paths.catalog)
+      navigate('catalog')
+      return
+    }
+    if (!workspace || prototype || project) return
+    let active = true
+    async function reopen() {
+      const entry = history.state
+      if (entry?.cloudId) return
+      const restored = await session.restore()
+      if (!active) return
+      if (!restored && view === 'upload' && selectableTemplates.some(item => item.id === entry?.template)) {
+        if (await session.start(entry.template) || !active) return
+      }
+      if (restored && (view === 'upload' || canEditProject(session.getState().snapshot?.project))) return
+      const next = restored ? 'upload' : 'catalog'
+      history.replaceState(null, '', paths[next])
+      navigate(next)
+    }
+    void reopen()
+    return () => { active = false }
+  }, [view, prototype, templateId])
+
   function backFromTexts() {
     if (activeTextTarget) setSelected(activeTextTarget.frame.id)
     void session.save()
@@ -255,7 +337,6 @@ function App() {
     session.closeDemo()
     setPrototype(false)
     setDemoError('')
-    history.replaceState(null, '', location.pathname + location.search)
     setSelected('')
   }
   const home = async () => {
@@ -281,7 +362,7 @@ function App() {
     if (cloud.owner()) cloud.discard()
     session.activate('guest')
     if (prototype) exitDemo()
-    navigate('projects')
+    navigate(view === 'account' || view === 'new-project' ? view : 'projects')
     const signal = authWork.current.signal
     if (session.isCloud() || signal.aborted) return
     try {
@@ -323,6 +404,8 @@ function App() {
   const demoErrorPanel = demoError && <p className="alert">{demoError} <button onClick={() => setDemoAttempt(x => x + 1)}>Повторить</button></p>
   const loginDialog = login && <Login key={loginAttempt} emailHint={cabinet.locked ? emailHint.current : ''}
     close={() => setLogin(false)} onSuccess={value => void signedIn(value)} />
+
+  if (cloudId) return <main className="shell public-page"><p role="status">Открываем проект…</p></main>
 
   if (hosted && cabinet.locked) return <main className="shell public-page cabinet">
     <h1>Войдите снова</h1>
@@ -384,7 +467,7 @@ function App() {
             <div className="profile-info">
               <strong>{auth.account.email}</strong>
               <span>Бесплатный тариф</span>
-              <a className="upgrade-link" href="./pricing.html">Подключить PRO</a>
+              <a className="upgrade-link" href="/pricing">Подключить PRO</a>
             </div>
             <button disabled={creating} onClick={() => navigate('account')}><ProfileIcon name="settings" />Настройки аккаунта</button>
             {canTransfer && <button onClick={() => setTransfer(true)}><ProfileIcon name="transfer" />Перенести локальный черновик</button>}
@@ -441,7 +524,7 @@ function App() {
       create={() => { restoreCreateFocus.current = true; void start('clean') }} createRef={focusCreateCard}
       createDisabled={checking || Boolean(capabilityError) || state.busy || creating}
       order={projectOrder} changeOrder={() => setProjectOrder(order => order === 'desc' ? 'asc' : 'desc')} onAuthError={onAuthError} />}
-    {view === 'projects' && !auth && <main className="shell public-page"><h1>Мои проекты</h1>
+    {(view === 'projects' || view === 'account' || view === 'new-project') && !auth && <main className="shell public-page"><h1>{titles[view]}</h1>
       <button className="primary" onClick={() => setLogin(true)}>Войти</button></main>}
     {setupPage && auth && <NewProject initialTemplate={setupTemplate} initialName={creation.pending(auth.account.id)?.name} submit={createProject}
       preview={cover}>
@@ -459,7 +542,6 @@ function App() {
       removeDraft={() => void session.removeDraft()} start={() => navigate('catalog')} tryDemo={() => {
         setSelected('')
         setPrototype(true)
-        history.replaceState(null, '', '#prototype')
         navigate('editor')
       }} restore={() => void restore()} />}
 
@@ -508,7 +590,7 @@ function App() {
         navigate('editor', { slot: slot.key })
       }}
       onEdit={() => navigate('editor')} onExport={navigation.openExport} />}
-    {!editorStep && !setupPage && <SiteFooter openTemplates={() => auth ? void start('clean') : navigate('catalog')}
+    {!editorStep && !setupPage && <SiteFooter openTemplates={() => { if (prototype) exitDemo(); navigate('catalog') }}
       disabled={checking || Boolean(capabilityError) || state.busy || state.importing || creating} />}
     {exporting && project && <ExportDialog project={project} sources={sources} onClose={navigation.closeExport}
       projectName={hosted ? cabinet.projectName : project.series.appName}

@@ -21,11 +21,12 @@ export function SiteFooter({ openTemplates, disabled }: { openTemplates: () => v
         <small>© {new Date().getFullYear()} СкринПак</small>
       </div>
       <FooterGroup title="Продукт">
-        <button className="plain" disabled={disabled} onClick={() => {
-          openTemplates()
-          window.scrollTo(0, 0)
-        }}>Шаблоны</button>
-        <a href="./pricing.html">Тарифы</a>
+        <a href="/templates" aria-disabled={disabled} onClick={event => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+          event.preventDefault()
+          if (!disabled) openTemplates()
+        }}>Шаблоны</a>
+        <a href="/pricing">Тарифы</a>
         <a href="/requirements">Требования</a>
       </FooterGroup>
       <FooterGroup title="Поддержка">

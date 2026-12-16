@@ -68,7 +68,7 @@ export function Help({ openTemplates }: { openTemplates: () => void }) {
     <section className="help-list">
       <h2 aria-live="polite">{search ? 'Найдено ответов — ' + matches.length : 'Частые вопросы'}</h2>
       {matches.map(({ topic, item: [title, answer] }) => <details key={title}>
-        <summary>{title}</summary><p>{answer} {topic === topics[5] && <a href="/pricing.html">Тарифы</a>}</p>
+        <summary>{title}</summary><p>{answer} {topic === topics[5] && <a href="/pricing">Тарифы</a>}</p>
       </details>)}
       {!matches.length && <p>Попробуйте другое слово, например «архив» или «черновик».</p>}
       {search && <button onClick={() => setQuery('')}>← Все разделы</button>}

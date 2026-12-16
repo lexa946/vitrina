@@ -56,7 +56,6 @@ test('C: параллельный старт, передача блокиров�
   await pending.locator('input[type=file]').setInputFiles(fixtures[2])
   await expect(pending.getByText('Черновик сохранён')).toBeVisible()
   await observing.reload()
-  await observing.getByRole('button', { name: 'Продолжить черновик' }).click()
   await expect(observing.getByText('Принято 1 из 10')).toBeVisible()
   await expect(observing.locator('.filename')).toHaveText('03-projects.png')
 })
@@ -99,8 +98,7 @@ test('C: реальный abort после записи сохраняет HEAD 
   })
   expect(results).toEqual({ aborted: true, exceeded: true, equal: true, conflict: true, revisionAdvanced: true })
   await page.reload()
-  await page.getByRole('button', { name: 'Продолжить черновик' }).click()
-  await expect(page.locator('.source-row').nth(1)).toContainText('замена.png')
+  await expect(page.locator('.filename').nth(1)).toHaveText('замена.png')
 })
 
 test('C: ошибка записи видна, экспорт текущего состояния и повтор сохранения доступны', async ({ page }) => {
@@ -136,7 +134,6 @@ test('C: ошибка записи видна, экспорт текущего �
   await page.getByRole('button', { name: 'Повторить сохранение' }).click()
   await expect(page.getByText('Черновик сохранён')).toBeVisible()
   await page.reload()
-  await page.getByRole('button', { name: 'Продолжить черновик' }).click()
   await expect(page.getByLabel('Имя приложения')).toHaveValue('Изменение во вкладке')
 })
 
