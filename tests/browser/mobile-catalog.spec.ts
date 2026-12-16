@@ -12,6 +12,34 @@ async function fitsWidth(page: Page, elements: Locator, width: number) {
   }))).toBe(true)
 }
 
+test('на телефоне под кадрами всех шаблонов только номера, кадр можно увеличить', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Создать серию', exact: true }).click()
+  const cards = page.locator('.catalog article')
+  await expect(cards).toHaveCount(12)
+  for (let i = 0; i < 12; i++) {
+    await cards.nth(i).getByRole('button', { name: 'Смотреть шаблон' }).click()
+    const captions = page.locator('.template-board figcaption')
+    await expect(captions.first()).toBeVisible()
+    const numbers = Array.from({ length: await captions.count() }, (_, index) => String(index + 1).padStart(2, '0'))
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 })
+      await expect(captions).toHaveText(numbers, { useInnerText: true })
+      expect(await captions.evaluateAll(nodes => nodes.every(node => node.scrollWidth <= node.clientWidth))).toBe(true)
+    }
+    const first = page.getByRole('button', { name: 'Увеличить кадр 01' })
+    await first.click()
+    const dialog = page.getByRole('dialog', { name: 'Кадр 01' })
+    await expect(dialog.locator('img:not(.cabinet-icon)')).toHaveAttribute('src', (await first.locator('img').getAttribute('src'))!)
+    await dialog.getByRole('button', { name: 'Закрыть' }).click()
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expect(captions.first().locator('span')).toBeVisible()
+    await page.getByRole('button', { name: 'Назад', exact: true }).click()
+    await page.setViewportSize({ width: 390, height: 844 })
+  }
+})
+
 async function capture(page: Page, width: number, name: string) {
   const folder = process.env.SKRINPAK_MOBILE_CATALOG_EVIDENCE
   if (!folder || width !== 390) return

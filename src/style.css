@@ -159,7 +159,12 @@ img, canvas { display: block; max-width: 100%; }
   .guest-template-layout .template-art { grid-template-columns: minmax(0, 1fr); }
   .guest-template-layout .page-heading { flex-direction: column; align-items: flex-start; }
   .guest-template-layout .template-board { padding: 12px; }
+  .template-board figcaption span { display: none; }
 }
+.enlarge-frame { display: block; width: 100%; cursor: zoom-in; }
+.cabinet-dialog.frame-preview { width: min(94vw, max(240px, 44dvh + 24px)); padding: 12px; }
+.frame-preview .dialog-heading h2 { font-size: 22px; }
+.frame-preview > img { margin: 10px auto 0; max-height: calc(90dvh - 74px); }
 .template-board { margin-top: 26px; padding: 20px 26px; }
 .stage { padding: 24px 4%; border-radius: 12px; background: radial-gradient(circle, #385046 1px, transparent 1px) #20362b; background-size: 16px 16px; }
 figcaption { margin-top: 10px; text-align: center; font-size: .83rem; color: #d9e8d8; }
