@@ -156,7 +156,7 @@ test('с главной можно изменить пример и начать
   await first.selectOption('demo-1')
   await expect(first).toHaveValue('demo-1')
   await button('Сменить шаблон').click()
-  await page.getByLabel('Выбранный шаблон').selectOption('offset')
+  await page.getByTestId('switch-offset').click()
   await button('Применить шаблон').click()
   await expect(page.locator('.editor-toolbar')).toContainText('Сдвиг')
   await button('Создать свой проект').click()

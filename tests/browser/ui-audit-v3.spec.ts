@@ -34,7 +34,7 @@ async function openEditorWithFiles(page: Page, template: string, inputs: Paramet
 async function switchTo(page: Page, id: string) {
   await page.getByRole('button', { name: 'Сменить шаблон' }).click()
   const dialog = page.getByRole('dialog', { name: 'Сменить шаблон' })
-  await dialog.getByLabel('Выбранный шаблон').selectOption(id)
+  await dialog.getByTestId(`switch-${id}`).click()
   return dialog
 }
 

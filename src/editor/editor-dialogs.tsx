@@ -6,7 +6,7 @@ import { FramePicture, SourcePicture } from '../rendering/pictures'
 import { outputFrames } from '../templates/output-frames'
 import { renderWarningMessage } from '../rendering/render-warning'
 import { templateKey } from '../templates/template-registry'
-import { compose, contain, selectableTemplates, templateFor, two } from '../templates/templates'
+import { compose, contain, selectableTemplates, seriesCatalogUrl, templateFor, two } from '../templates/templates'
 import { type Phone } from '../templates/series-layout'
 import { work } from '../rendering/worker-client'
 import * as session from './editor-session'
@@ -32,32 +32,48 @@ export function TemplateSwitch({ project, sources, close, confirm }: {
   })
   const [warnings, setWarnings] = useState<Record<string, string[]>>({})
   const candidate = useMemo(() => apply(project, { type: 'template', id: selected, base: project }), [project, selected])
+  const [comparing, setComparing] = useState(false)
+  const item = comparing ? project : candidate
+  const frames = outputFrames(item, sources)
   return <EditorDialog title="Сменить шаблон" className="switch-dialog" close={close}>
-    <p className="caption">Сравните оформление серии на тех же скриншотах.</p>
-    <div className="editor-comparison">
-      {[project, candidate].map((item, side) => <section key={side}>
-        <div className="board-heading"><strong>{side ? 'Выбранный шаблон' : 'Текущий шаблон'}</strong>
-          {side ? <select aria-label="Выбранный шаблон" value={selected} onChange={event => {
-            setWarnings({})
-            setSelected(event.target.value as TemplateId)
-          }}>{selectableTemplates.map(template => <option disabled={template.id === project.template.id} key={template.id} value={template.id}>{template.name}</option>)}</select>
-            : <span>{templateFor(item.template.id).name}</span>}</div>
-        <div className="comparison-strip" key={item.template.id}>{outputFrames(item, sources).map(target =>
+    <div className="switch-layout">
+      <div className="switch-list" role="group" aria-label="Шаблоны">
+        {selectableTemplates.map(template => {
+          const current = template.id === project.template.id
+          return <button key={template.id} data-testid={`switch-${template.id}`} disabled={current}
+            aria-pressed={template.id === selected} onClick={() => {
+              setComparing(false)
+              if (template.id !== selected) setWarnings({})
+              setSelected(template.id as TemplateId)
+            }}>
+            <img src={seriesCatalogUrl(template.id)} alt="" width={54} height={42} />
+            <span>{template.name}{current && <small>Текущий</small>}</span>
+            {template.id === selected && <b aria-hidden="true">✓</b>}
+          </button>
+        })}
+      </div>
+      <section className="switch-preview">
+        <strong aria-live="polite">{templateFor(item.template.id).name} · Кадров в серии — {frames.length}</strong>
+        <div className="comparison-strip" key={item.template.id}>{frames.map(target =>
           <figure key={target.frame.id}>
-            <FramePicture target={target} width={180}
-              onRendered={side ? (warnings, rendered) => setWarnings(previous => ({ ...previous,
+            <FramePicture target={target} width={360}
+              onRendered={comparing ? undefined : (warnings, rendered) => setWarnings(previous => ({ ...previous,
                 [rendered.frame.id]: warnings.map(renderWarningMessage),
-              })) : undefined} />
+              }))} />
             <figcaption>{two(target.index + 1)}</figcaption>
           </figure>)}</div>
-      </section>)}
+        <button className="switch-compare" aria-pressed={comparing} onClick={() => setComparing(!comparing)}>
+          {comparing ? 'Вернуться к выбору' : 'Показать текущий'}
+        </button>
+        {!comparing && frames.flatMap(({ frame, index }) => (warnings[frame.id] ?? []).map(message =>
+          <p className="caption" key={frame.id + message}>Кадр {two(index + 1)} · {message}</p>))}
+      </section>
     </div>
-    {outputFrames(candidate, sources).flatMap(({ frame, index }) => (warnings[frame.id] ?? []).map(message =>
-      <p className="caption" key={frame.id + message}>Кадр {two(index + 1)} · {message}</p>))}
     <div className="editor-dialog-actions">
-      <p className="caption">При возврате к шаблону «{templateFor(project.template.id).name}» его настройки восстановятся.</p>
+      <p className="caption">Настройки каждого шаблона сохраняются.</p>
       <div className="actions">
-        <button className="primary" disabled={selected === project.template.id} onClick={() => confirm(selected)}>Применить шаблон</button></div>
+        <button className="switch-cancel" onClick={close}>Отмена</button>
+        <button className="primary" disabled={comparing || selected === project.template.id} onClick={() => confirm(selected)}>Применить шаблон</button></div>
     </div>
   </EditorDialog>
 }
