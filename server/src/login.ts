@@ -15,7 +15,8 @@ const randomToken = () => randomBytes(32).toString('base64url')
 const tokenFormat = /^[A-Za-z0-9_-]{43}$/
 const invalidCode = () => new CabinetError(422, 'InvalidOrExpiredCode')
 
-export function registerLogin(app: FastifyInstance, pool: Pool, origin: string, secret: string, sendCode?: import('./mailer').SendCode) {
+export function registerLogin(app: FastifyInstance, pool: Pool, origin: string, secret: string, sendCode?: import('./mailer').SendCode,
+  isAdmin: (email: string, verified: boolean) => boolean = () => false) {
   const parsed = new URL(origin)
   if (!['http:', 'https:'].includes(parsed.protocol) ||
       (parsed.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname)) || secret.length < 32) {
@@ -90,10 +91,10 @@ export function registerLogin(app: FastifyInstance, pool: Pool, origin: string, 
       const { rows: [identity] } = await db.query<{ id: string; email: string }>(`
         INSERT INTO cabinet_accounts(id,email) VALUES ($1,$2) ON CONFLICT(email) DO UPDATE SET email=excluded.email
         RETURNING id,email`, [randomUUID(), row.email])
-      await db.query('INSERT INTO cabinet_sessions(token_hash,account_id,csrf) VALUES ($1,$2,$3)', [hash(token), identity.id, csrf])
+      await db.query('INSERT INTO cabinet_sessions(token_hash,account_id,csrf,email_verified) VALUES ($1,$2,$3,$4)', [hash(token), identity.id, csrf, Boolean(sendCode)])
       return identity
     })
     if (!account) throw invalidCode()
-    return reply.header('Set-Cookie', [temporary('', 0), sessionCookie(token, 30 * 86400)]).send({ account, csrf, testMode: !sendCode })
+    return reply.header('Set-Cookie', [temporary('', 0), sessionCookie(token, 30 * 86400)]).send({ account: { ...account, isAdmin: isAdmin(account.email, Boolean(sendCode)) }, csrf, testMode: !sendCode })
   })
 }

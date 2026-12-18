@@ -53,7 +53,9 @@ docker compose ps
 
 ### Разработка
 
-Используйте отдельный файл `.env.local` с собственными секретами и `SKRINPAK_ORIGIN=http://localhost:5173`. Для существующего тома разработки также сохраните действующий пароль или смените его отдельно.
+Для запуска с настройками из `.env` используйте `docker compose -p skrinpak-dev --profile dev up -d --build --wait dev`. Если существующий том PostgreSQL разработки создавался с другим паролем, укажите его в `SKRINPAK_DEV_POSTGRES_PASSWORD` в `.env`. Этот параметр меняет только подключение API разработки. Для нового тома используется `POSTGRES_PASSWORD`.
+
+Для полностью отдельной конфигурации используйте файл `.env.local` с собственными секретами и `SKRINPAK_ORIGIN=http://localhost:5173`. При смене ключей S3 пересоздайте контейнер `cabinet-objects` с тем же файлом окружения, чтобы SeaweedFS перечитал настройки доступа.
 
 ```sh
 docker compose --env-file .env.local -p skrinpak-dev --profile dev up -d --build --wait dev

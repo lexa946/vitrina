@@ -1,3 +1,4 @@
+import { adminAccess, registerAdmin } from './admin'
 import { randomUUID } from 'node:crypto'
 import { type S3Client } from '@aws-sdk/client-s3'
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify'
@@ -15,6 +16,7 @@ import { registerWorkflowRoutes } from './workflow-routes'
 
 export type CabinetOptions = {
   pool: Pool; client: S3Client; bucket: string; origin: string
+  localTestAuth?: boolean; adminEmails?: string; analyticsSecret?: string
   sendCode?: import('./mailer').SendCode; loginSecret?: string; journalBucket?: string; editorV2Write?: boolean
   afterCommit?: (request: FastifyRequest, reply: FastifyReply) => void
 }
@@ -25,6 +27,8 @@ export function createCabinet(options: CabinetOptions) {
   if (new URL(origin).origin !== origin) throw Error('Expected a canonical application origin')
   const store = { client, bucket }
   const app = Fastify({ logger: false, bodyLimit: 160 * 1024, requestIdHeader: false, genReqId: () => randomUUID() })
+  const isAdmin = adminAccess(options)
+  registerAdmin(app, options, isAdmin)
   if (options.journalBucket) {
     const jobs = { pool, client, bucket, journalBucket: options.journalBucket }
     let active: Promise<void> | null = null
@@ -60,10 +64,10 @@ export function createCabinet(options: CabinetOptions) {
         new CabinetError(503, 'ServiceUnavailable')
       return reply.code(body.status).send({ code: body.code, requestId: request.id, ...body.details })
     })
-    if (options.loginSecret) registerLogin(api, pool, origin, options.loginSecret, options.sendCode)
+    if (options.loginSecret) registerLogin(api, pool, origin, options.loginSecret, options.sendCode, isAdmin)
     api.get('/session', async request => {
       const current = await readSession(pool, request)
-      return { account: current ? { id: current.accountId, email: current.email } : null,
+      return { account: current ? { id: current.accountId, email: current.email, isAdmin: isAdmin(current.email, current.emailVerified) } : null,
         ...(current ? { csrf: current.csrf } : {}), testMode: Boolean(options.loginSecret && !options.sendCode) }
     })
     api.post('/auth/logout', async (request, reply) => {

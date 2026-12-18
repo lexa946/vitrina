@@ -1835,6 +1835,221 @@
           }
         }
       }
+    },
+    "/analytics/start": {
+      "post": {
+        "operationId": "startAnalytics",
+        "security": [],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Skrinpak-Metrics",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Invalid event"
+          },
+          "403": {
+            "description": "Rejected"
+          },
+          "429": {
+            "description": "Rate limit"
+          }
+        }
+      }
+    },
+    "/analytics/events": {
+      "post": {
+        "operationId": "recordAnalyticsEvent",
+        "security": [
+          {
+            "VisitorCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Skrinpak-Metrics",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "visit",
+                          "home",
+                          "catalog",
+                          "demo",
+                          "pricing",
+                          "pro"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "open",
+                          "template",
+                          "import",
+                          "accepted",
+                          "rejected",
+                          "editor",
+                          "preview",
+                          "export",
+                          "ready",
+                          "download",
+                          "export_error",
+                          "local_error",
+                          "cloud_error"
+                        ]
+                      },
+                      "series": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                      },
+                      "template": {
+                        "type": "string",
+                        "enum": [
+                          "clean",
+                          "offset",
+                          "detail",
+                          "frameless",
+                          "title-bottom",
+                          "red-ribbon",
+                          "soft-diagonal",
+                          "geometry",
+                          "gradient-collection",
+                          "acid-accent",
+                          "panorama",
+                          "neon-events"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind",
+                      "series",
+                      "template"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Invalid event"
+          },
+          "403": {
+            "description": "Rejected"
+          },
+          "429": {
+            "description": "Rate limit"
+          }
+        }
+      }
+    },
+    "/admin/overview": {
+      "get": {
+        "operationId": "adminOverview",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "7",
+                "30"
+              ],
+              "default": "7"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Aggregate metrics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "429": {
+            "description": "Rate limit"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3034,11 +3249,15 @@
           "email": {
             "type": "string",
             "format": "email"
+          },
+          "isAdmin": {
+            "type": "boolean"
           }
         },
         "required": [
           "id",
-          "email"
+          "email",
+          "isAdmin"
         ]
       },
       "Error": {
@@ -3495,6 +3714,11 @@
       }
     },
     "securitySchemes": {
+      "VisitorCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-skrinpak-visitor"
+      },
       "SessionCookie": {
         "type": "apiKey",
         "in": "cookie",

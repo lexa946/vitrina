@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { z } from 'zod'
+import { eventSchema } from './admin'
 import {
   createProjectBody, draftImportBody, exportBody, forkBody, renameBody, snapshot, template, uploadBody,
 } from './contracts'
@@ -25,7 +26,7 @@ const schemas: Record<string, object> = {
   Fork: z.toJSONSchema(forkBody, { io: 'input' }),
   Challenge: z.toJSONSchema(challengeBody, { io: 'input' }),
   Verify: z.toJSONSchema(verifyBody, { io: 'input' }),
-  Account: required({ id, email: { type: 'string', format: 'email' } }),
+  Account: required({ id, email: { type: 'string', format: 'email' }, isAdmin: { type: 'boolean' } }),
   Error: required({ code: { type: 'string' }, requestId: id }),
   AccountSummary: required({ projects: count }),
   Session: {
@@ -109,13 +110,27 @@ for (const route of routes) {
     responses: { ...Object.fromEntries(codes.map(code => [code, { description: 'Успех', ...(content ? { content } : {}) }])), default: error },
   }
 }
+for (const name of ['start','events']) {
+  paths['/analytics/'+name] = { post: {
+    operationId: name === 'start' ? 'startAnalytics' : 'recordAnalyticsEvent',
+    security: name === 'start' ? [] : [{ VisitorCookie: [] }],
+    parameters: [header('Origin'), header('X-Skrinpak-Metrics',{type:'string',const:'1'})],
+    ...(name === 'events' ? {requestBody:{required:true,content:json(z.toJSONSchema(eventSchema))}} : {}),
+    responses: {204:{description:'Accepted'},400:{description:'Invalid event'},403:{description:'Rejected'},429:{description:'Rate limit'}},
+  }}
+}
+paths['/admin/overview'] = { get: {
+  operationId:'adminOverview',
+  parameters:[{name:'days',in:'query',schema:{type:'string',enum:['1','7','30'],default:'7'}}],
+  responses:{200:{description:'Aggregate metrics',content:json({type:'object'})},404:{description:'Not found'},429:{description:'Rate limit'}},
+}}
 const schema = {
   openapi: '3.1.0', info: { title: 'СкринПак · API локальной пробы кабинета', version: '0.1.0' },
   servers: [{ url: '/api/v1' }],
   security: [{ SessionCookie: [] }],
   paths,
   components: { schemas,
-    securitySchemes: { SessionCookie: { type: 'apiKey', in: 'cookie', name: '__Host-skrinpak-session' } } },
+    securitySchemes: { VisitorCookie: { type:'apiKey', in:'cookie', name:'__Host-skrinpak-visitor' }, SessionCookie: { type: 'apiKey', in: 'cookie', name: '__Host-skrinpak-session' } } },
 }
 const destination = new URL('../openapi.json', import.meta.url)
 const content = JSON.stringify(schema, null, 2) + '\n'

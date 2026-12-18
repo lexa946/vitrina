@@ -7,7 +7,7 @@ import { outputFrames } from '../templates/output-frames'
 export const cabinetEnabled = import.meta.env.VITE_CABINET_ENABLED === '1' ||
   (import.meta.env.DEV && import.meta.env.VITE_CABINET_TEST === '1')
 export const cabinetOrigin = import.meta.env.VITE_CABINET_ORIGIN ?? location.origin
-export type Account = { id: string; email: string }
+export type Account = { id: string; email: string; isAdmin: boolean }
 export type Identity = { account: Account | null; csrf?: string; testMode: boolean }
 export type Credentials = { account: Account; csrf: string }
 export type CloudSnapshot = ProjectSnapshot

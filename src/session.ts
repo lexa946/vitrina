@@ -1,3 +1,4 @@
+import { track } from './analytics'
 import { messageFor } from './error-message'
 import { addTarget, prepareProjectImport, type ImportTarget, type Rejected } from './editor/import-batch'
 import { maxFrames, newProject, type Command, type Snapshot, type Source, type TemplateId } from './model'
@@ -232,6 +233,7 @@ export function save(retry = false): Promise<void> {
       error instanceof Error && ['HeadConflict', 'UnsupportedVersion'].includes(error.message)
         ? messageFor(error) : 'Запись прервалась. Предыдущая ревизия осталась в хранилище.'
     if (error instanceof Error && ['HeadConflict', 'UnsupportedVersion'].includes(error.message)) writeConflict = true
+    track('local_error', snapshot.project)
     update({ status: 'error', storageError })
   }).finally(() => {
     activeWrite = null
@@ -289,6 +291,7 @@ export async function clearHistory() {
 export async function importFiles(files: File[], target: ImportTarget = addTarget, retryId?: string) {
   if (!files.length || state.importing || !(await editing()) || !state.snapshot || state.importing) return
   const starting = state.snapshot.project
+  track('import', starting)
   const controller = new AbortController()
   importRequest = controller
   update({ importing: true })
@@ -297,6 +300,7 @@ export async function importFiles(files: File[], target: ImportTarget = addTarge
       state.rejected, retryId, () => state.snapshot?.project)
     if (result) {
       if (result.command) applyCommand(result.command)
+      track(result.command ? 'accepted' : 'rejected', starting)
       update({ rejected: result.rejected })
     }
   } finally {

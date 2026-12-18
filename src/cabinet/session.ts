@@ -1,3 +1,4 @@
+import { track } from '../analytics'
 import { addTarget, prepareProjectImport, type ImportTarget } from '../editor/import-batch'
 import { thumbnailComposition, type Command, type Project, type Source } from '../model'
 import { sameProjectValue } from '../project-equality'
@@ -182,6 +183,7 @@ export async function importFiles(files: File[], target: ImportTarget = addTarge
   const project = state.snapshot?.project
   if (!project || state.importing || state.locked || !files.length) return
   const signal = lifetime.signal
+  track('import', project)
   update({ importing: true })
   try {
     const result = await prepareProjectImport(files, project, target, signal, messageFor,
@@ -189,6 +191,7 @@ export async function importFiles(files: File[], target: ImportTarget = addTarge
     if (!result) return
     update({ importing: false, rejected: result.rejected })
     if (result.command && !signal.aborted) await command(result.command)
+    if (!signal.aborted) track(result.command ? 'accepted' : 'rejected', project)
   } finally { if (!signal.aborted && state.importing) update({ importing: false }) }
 }
 
@@ -226,6 +229,7 @@ export function save(retryFailed = false): Promise<void> {
       statusGuard()
     } catch (error) {
       if (!signal.aborted) {
+        track('cloud_error', job.project)
         if (error instanceof ApiError && error.status === 422) pending = null
         if (error instanceof ApiError && error.code === 'AssetsNotReady') {
           job.body = undefined

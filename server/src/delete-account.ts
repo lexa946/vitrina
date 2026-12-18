@@ -1,6 +1,6 @@
 import { PutObjectCommand, type S3Client } from '@aws-sdk/client-s3'
 import type { Pool } from 'pg'
-import { checkSession, type Session } from './auth'
+import { hash, checkSession, type Session } from './auth'
 import { CabinetError } from './contracts'
 import { transaction } from './db'
 
@@ -29,6 +29,7 @@ export async function deleteAccount(pool: Pool, client: S3Client, journalBucket:
       WHERE t.intent_id=u.id AND u.owner_id=$1`, [owner])
     await db.query('DELETE FROM cabinet_upload_intents WHERE owner_id=$1', [owner])
     await db.query('DELETE FROM cabinet_sessions WHERE account_id=$1', [owner])
+    await db.query('DELETE FROM analytics_events WHERE actor=$1', [hash('account:'+owner)])
     await db.query('DELETE FROM cabinet_accounts WHERE id=$1', [owner])
     await db.query('SET CONSTRAINTS ALL IMMEDIATE')
     try {

@@ -1,3 +1,4 @@
+import { transferMetrics } from '../analytics'
 export { NewProject } from './new-project'
 import { useEffect, useRef, useState } from 'react'
 import { FramePicture } from '../rendering/pictures'
@@ -276,6 +277,7 @@ export function Transfer({ auth, close, open, onAuthError }: {
         project = result.projectId
       }
       signal.throwIfAborted()
+      transferMetrics(pin.head.draftId, project)
       await releaseImport(auth.account.id)
       await open(project)
       close()

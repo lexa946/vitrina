@@ -1,3 +1,4 @@
+import { track } from '../analytics'
 import { useEffect, useRef, useState } from 'react'
 import type { Format, Project, Source } from '../model'
 import { validCount } from '../model'
@@ -37,7 +38,8 @@ export function archiveName(name: string) {
   return /(^|-)rustore$/.test(slug) ? `${slug}.zip` : `${slug}-rustore.zip`
 }
 
-export function ExportDialog({ project, projectName, sources, onClose, onFormat, onFrame, onText, onDownload, unsaved }: {
+export function ExportDialog({ demo, project, projectName, sources, onClose, onFormat, onFrame, onText, onDownload, unsaved }: {
+  demo?: boolean
   projectName: string
   project: Project; sources: ReadonlyMap<string, Source>; onClose: () => void
   onFormat: (format: Format) => void; onFrame: (id: string) => void
@@ -68,11 +70,15 @@ export function ExportDialog({ project, projectName, sources, onClose, onFormat,
     const publish = (next: ExportProgress | ExportOutcome) => {
       if (active()) setResult({ ...next, key: project, sources, run })
     }
+    if (!demo) track('export', project)
     void prepareExport(project, sources, abort.signal, publish).then(outcome => {
-      if (outcome) publish(outcome)
+      if (outcome && active()) {
+        if (!demo) track(outcome.phase === 'ready' ? 'ready' : 'export_error', project)
+        publish(outcome)
+      }
     })
     return () => { abort.abort(); generation.current++ }
-  }, [project, sources, run, cancelled, total, missing])
+  }, [project, sources, run, cancelled, total, missing, demo])
 
   const close = () => {
     controller.current?.abort()
@@ -188,6 +194,7 @@ export function ExportDialog({ project, projectName, sources, onClose, onFormat,
         if (current?.phase === 'ready' && current.key === project && current.sources === sources && current.run === run &&
           !controller.current?.signal.aborted) {
           saveFile(current.zip, zipName)
+          if (!demo) track('download', project)
           onDownload?.(project)
         }
       }}>Скачать ZIP</button>

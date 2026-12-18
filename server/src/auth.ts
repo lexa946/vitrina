@@ -6,13 +6,13 @@ import { CabinetError } from './contracts'
 export const cookieName = '__Host-skrinpak-session'
 export const hash = (data: string | Buffer) => createHash('sha256').update(data).digest('hex')
 
-export type Session = { tokenHash: string; accountId: string; csrf: string; email: string }
-type SessionRow = { account_id: string; csrf: string; email: string }
+export type Session = { emailVerified: boolean; tokenHash: string; accountId: string; csrf: string; email: string }
+type SessionRow = { email_verified: boolean; account_id: string; csrf: string; email: string }
 export const getCookie = (request: FastifyRequest, name = cookieName) => request.headers.cookie?.split(';')
   .map(part => part.trim()).find(part => part.startsWith(`${name}=`))?.slice(name.length + 1)
 
 const activeSession = `
-  SELECT s.account_id, s.csrf, a.email
+  SELECT s.account_id, s.csrf, s.email_verified, a.email
   FROM cabinet_sessions s JOIN cabinet_accounts a ON a.id=s.account_id
   WHERE s.token_hash=$1 AND s.revoked_at IS NULL
     AND s.last_seen > now() - interval '7 days' AND s.created_at > now() - interval '30 days'`
@@ -26,7 +26,7 @@ export async function readSession(pool: Pool, request: FastifyRequest): Promise<
   await pool.query(`
     UPDATE cabinet_sessions SET last_seen=now()
     WHERE token_hash=$1 AND revoked_at IS NULL AND last_seen < now() - interval '15 minutes'`, [tokenHash])
-  return { tokenHash, accountId: row.account_id, csrf: row.csrf, email: row.email }
+  return { emailVerified: row.email_verified, tokenHash, accountId: row.account_id, csrf: row.csrf, email: row.email }
 }
 
 export async function checkSession(db: PoolClient, session: Session) {

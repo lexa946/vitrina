@@ -9,7 +9,7 @@ services:
         VITE_SUPPORT_EMAIL: "${VITE_SUPPORT_EMAIL:-}"
         VITE_CABINET_ORIGIN: "${SKRINPAK_ORIGIN:-https://skrinpak.pozhar.keenetic.pro}"
     ports:
-      - "${SKRINPAK_PORT:-8905}:80"
+      - "${SKRINPAK_BIND_IP:+${SKRINPAK_BIND_IP}:}${SKRINPAK_PORT:-8905}:80"
     restart: unless-stopped
     depends_on:
       cabinet-api:
@@ -25,7 +25,10 @@ services:
       context: .
       target: cabinet-api
     environment:
-      CABINET_TEST_AUTH: "0"
+      SKRINPAK_BIND_IP: "${SKRINPAK_BIND_IP:-}"
+      ADMIN_EMAILS: "${ADMIN_EMAILS:-}"
+      ANALYTICS_SECRET: "${ANALYTICS_SECRET:-}"
+      CABINET_TEST_AUTH: "${CABINET_TEST_AUTH:-0}"
       SMTP_HOST: "${SMTP_HOST:-}"
       SMTP_PORT: "${SMTP_PORT:-587}"
       SMTP_USER: "${SMTP_USER:-}"
@@ -98,6 +101,7 @@ services:
       service: cabinet-api
     profiles: [dev]
     environment:
+      PGPASSWORD: "${SKRINPAK_DEV_POSTGRES_PASSWORD:-${POSTGRES_PASSWORD}}"
       CABINET_ORIGIN: "http://localhost:${SKRINPAK_DEV_PORT:-5173}"
 
   dev:

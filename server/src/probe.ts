@@ -7,7 +7,9 @@ const options = probeDependencies()
 const sendCode = loginMailer(process.env, options.origin)
 await migrate(options.pool)
 await awaitBuckets(options)
-const app = createCabinet({ ...options, sendCode, editorV2Write: process.env.CABINET_EDITOR_V2_WRITE !== '0' })
+const app = createCabinet({ ...options, sendCode,
+  localTestAuth: process.env.CABINET_TEST_AUTH === '1' && process.env.SKRINPAK_BIND_IP === '127.0.0.1',
+  adminEmails: process.env.ADMIN_EMAILS, analyticsSecret: process.env.ANALYTICS_SECRET, editorV2Write: process.env.CABINET_EDITOR_V2_WRITE !== '0' })
 app.addHook('onClose', async () => { options.client.destroy(); await options.pool.end() })
 process.on('SIGINT', () => void app.close())
 process.on('SIGTERM', () => void app.close())

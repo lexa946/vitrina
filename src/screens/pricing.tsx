@@ -1,3 +1,4 @@
+import { track } from '../analytics'
 import { useState } from 'react'
 import first from '../../assets/brand/home-01.png'
 import second from '../../assets/brand/home-02.png'
@@ -55,7 +56,7 @@ export function Pricing() {
           <h2>Проект <em>PRO</em></h2>
           <div className="price">490 ₽ <small>за 12 месяцев</small></div>
           <ul><li>Все 12 базовых шаблонов</li><li>Любое число проектов в облаке</li></ul>
-          <button type="button" className="connect" onClick={() => setUnavailable(true)}>Подключить PRO</button>
+          <button type="button" className="connect" onClick={() => { track('pro'); setUnavailable(true) }}>Подключить PRO</button>
           <span id="availability" role="status">{unavailable && 'Подключение PRO пока недоступно.'}</span>
           {art || <div className="screens" aria-hidden="true">
             <img src={first} alt="" /><img src={third} alt="" /><img src={second} alt="" />

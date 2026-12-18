@@ -1,3 +1,4 @@
+import { track } from './analytics'
 import { paths, route, templatePath, titles } from './routes'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -14,6 +15,7 @@ import { api, ApiError, cabinetEnabled, cabinetOrigin, type Credentials } from '
 import { projectLimit } from './cabinet/contracts'
 import { useProjectCreation } from './cabinet/project-creation'
 import { accountChannel, useCabinetIdentity, useCabinetOpening } from './cabinet/connection'
+import { Admin } from './cabinet/admin'
 import { AccountSettings } from './cabinet/account'
 import { Login, Logout, NewProject, Projects, RenameProject, Transfer } from './cabinet/ui'
 import { CabinetIcon, CabinetMenu, ProfileIcon } from './cabinet/visual'
@@ -92,6 +94,19 @@ function App() {
   const fileInput = useRef<HTMLInputElement>(null)
   const fileContext = useRef<{ target: ImportTarget; retryId?: string; projectId?: string } | null>(null)
   const project = state.snapshot?.project
+  useEffect(() => { if (initialPage !== 'admin') track('visit') }, [])
+  useEffect(() => {
+    if (!prototype && (view === 'home' || view === 'catalog' || view === 'pricing')) track(view)
+  }, [view, prototype])
+  useEffect(() => {
+    if (project && !prototype) track('open', project)
+  }, [project?.id, prototype])
+  useEffect(() => {
+    if (project && !prototype && (view === 'editor' || view === 'preview')) track(view, project)
+  }, [view, project?.id, prototype])
+  useEffect(() => {
+    if (project && !prototype && view === 'upload') track('template', project)
+  }, [view, project?.id, project?.template.id, prototype])
   const sources = state.sources
   const currentFrame = project?.frames.find(frame => frame.id === selected) ?? project?.frames[0]
   const textsPage = view === 'series-texts'
@@ -173,7 +188,7 @@ function App() {
   useEffect(() => { void session.refreshAvailability() }, [])
   useEffect(() => {
     setCanTransfer(false)
-    if (!auth || view !== 'projects') return
+    if (!auth || (view !== 'projects' && view !== 'admin')) return
     let active = true
     void Promise.all([readHead(), readImport(auth.account.id)]).then(found => {
       if (active) setCanTransfer(found.some(Boolean))
@@ -189,7 +204,7 @@ function App() {
   useEffect(() => {
     if (!prototype) return
     let active = true
-    void loadDemo().then(data => { if (active) { session.openDemo(demoProject, data); setDemoError('') } })
+    void loadDemo().then(data => { if (active) { session.openDemo(demoProject, data); track('demo'); setDemoError('') } })
       .catch(error => { if (active) setDemoError(session.messageFor(error)) })
     return () => { active = false }
   }, [prototype, demoAttempt])
@@ -229,7 +244,7 @@ function App() {
       const target = route(location.pathname)
       if (!target) return
       const demo = location.hash === '#prototype' && ['editor', 'preview', 'series-texts'].includes(target.view)
-      const leaving = ['home', 'projects', 'account', 'new-project'].includes(target.view) || demo
+      const leaving = ['home', 'projects', 'account', 'admin', 'new-project'].includes(target.view) || demo
       if (prototype && !demo) {
         session.closeDemo()
         setDemoError('')
@@ -419,6 +434,10 @@ function App() {
   const loginDialog = login && <Login key={loginAttempt} emailHint={cabinet.locked ? emailHint.current : ''}
     close={() => setLogin(false)} onSuccess={value => void signedIn(value)} />
 
+  if (view === 'admin' && !auth?.account.isAdmin) return <main className="shell public-page">
+    {identityReady ? <><h1>Страница недоступна</h1><a href="/">На главную</a></> : <p role="status">Загружаем кабинет…</p>}
+  </main>
+
   if (cloudId) return <main className="shell public-page"><p role="status">Открываем проект…</p></main>
 
   if (hosted && cabinet.locked) return <main className="shell public-page cabinet">
@@ -430,7 +449,7 @@ function App() {
     </div>{loginDialog}
   </main>
 
-  const cabinetHeader = cabinetPage || view === 'account' || (publicPage && Boolean(auth))
+  const cabinetHeader = cabinetPage || view === 'admin' || view === 'account' || (publicPage && Boolean(auth))
   const cabinetLayout = cabinetHeader || setupPage || cloudStep
   const guestTemplates = !auth && (view === 'home' || publicPage || choosingTemplate)
   const saveStatus = <div className={`cabinet-save ${state.status}`}>
@@ -484,6 +503,7 @@ function App() {
               <a className="upgrade-link" href="/pricing">Подключить PRO</a>
             </div>
             <button disabled={creating} onClick={() => navigate('account')}><ProfileIcon name="settings" />Настройки аккаунта</button>
+            {auth.account.isAdmin && <button disabled={creating} onClick={() => location.assign('/admin')}><ProfileIcon name="admin" />Админка</button>}
             {canTransfer && <button onClick={() => setTransfer(true)}><ProfileIcon name="transfer" />Перенести локальный черновик</button>}
             <hr />
             <button className="profile-logout" onClick={() => setLogout(true)} disabled={creating}><ProfileIcon name="logout" />Выйти</button>
@@ -523,6 +543,7 @@ function App() {
       </> : !cloudEditor && <button onClick={() => void session.save(true)}>Повторить сохранение</button> :
         <button onClick={restore}>{state.status === 'error' ? 'Перечитать черновик' : 'Повторить открытие'}</button>}
     </div>}
+    {view === 'admin' && auth?.account.isAdmin && <Admin auth={auth} />}
     {auth && view === 'account' && <AccountSettings auth={auth} back={() => navigate('projects')}
       logout={() => signOut(false, true)} onAuthError={onAuthError} deleted={() => {
         emailHint.current = ''
@@ -606,7 +627,7 @@ function App() {
       onEdit={() => navigate('editor')} onExport={navigation.openExport} />}
     {!editorStep && !setupPage && <SiteFooter openTemplates={() => { if (prototype) exitDemo(); navigate('catalog') }}
       disabled={checking || Boolean(capabilityError) || state.busy || state.importing || creating || Boolean(auth && atProjectLimit !== false)} />}
-    {exporting && project && <ExportDialog project={project} sources={sources} onClose={navigation.closeExport}
+    {exporting && project && <ExportDialog demo={prototype} project={project} sources={sources} onClose={navigation.closeExport}
       projectName={hosted ? cabinet.projectName : project.series.appName}
       unsaved={hosted && cloud.dirty()} onDownload={hosted ? cloud.downloaded : undefined}
       onFormat={format => {
@@ -626,7 +647,7 @@ function App() {
     {auth && renaming && cloudEditor && <RenameProject initialName={projectLabel} close={() => setRenaming(false)}
       submit={cloud.rename} />}
     {logout && auth && <Logout dirty={cloud.dirty()} run={signOut} close={() => setLogout(false)} />}
-    {transfer && auth && view === 'projects' && <Transfer auth={auth} close={() => setTransfer(false)} open={openProject} onAuthError={onAuthError} />}
+    {transfer && auth && (view === 'projects' || view === 'admin') && <Transfer auth={auth} close={() => setTransfer(false)} open={openProject} onAuthError={onAuthError} />}
   </div>
 }
 
