@@ -340,6 +340,8 @@ body:has(.cabinet-setup-layout) { min-width: 0; }
 .new-project-name label { font-weight: 700; }
 .new-project-name input { min-height: 46px; margin-top: 2px; padding-inline: 12px; font-size: 16px; }
 .new-project-name p, .new-project-next p { font-size: 13px; color: var(--muted); }
+.new-project-name input[aria-invalid="true"] { border-color: #b42318; outline-color: #b42318; }
+.new-project-name input[aria-invalid="true"] + p { color: #b42318; }
 .new-project fieldset {
   display: grid;
   grid-template-rows: minmax(0, 1fr);

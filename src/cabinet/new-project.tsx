@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import type { TemplateId } from '../model'
 import { selectableTemplates } from '../templates/templates'
 import { templateDefinitions } from '../templates/template-registry'
@@ -10,15 +10,22 @@ export function NewProject({ initialTemplate, initialName = '', preview, submit,
   submit: (name: string, template: TemplateId) => Promise<void>; children?: ReactNode
 }) {
   const [name, setName] = useState(initialName)
+  const nameInput = useRef<HTMLInputElement>(null)
+  const [nameMissing, setNameMissing] = useState(false)
   const [template, setTemplate] = useState(initialTemplate)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   return <main className="shell public-page new-project" aria-labelledby="new-project-heading">
     <h1 id="new-project-heading">Новый проект</h1>
-    <form onSubmit={async event => {
+    <form noValidate onSubmit={async event => {
       event.preventDefault()
-      if (busy || !name.trim()) return
+      if (busy) return
       setProblem('')
+      if (!name.trim()) {
+        setNameMissing(true)
+        nameInput.current?.focus()
+        return
+      }
       setBusy(true)
       try { await submit(name.trim(), template) }
       catch (reason) { setProblem(errorText(reason)) }
@@ -27,8 +34,13 @@ export function NewProject({ initialTemplate, initialName = '', preview, submit,
       <div className="new-project-name">
         <label htmlFor="new-project-name">Название проекта</label>
         <input id="new-project-name" aria-describedby="new-project-name-help" required maxLength={120} disabled={busy}
-          value={name} onChange={event => setName(event.target.value)} />
-        <p id="new-project-name-help">Это название будет видно в «Моих проектах».</p>
+          ref={nameInput} aria-invalid={nameMissing} value={name} onChange={event => {
+            setName(event.target.value)
+            if (event.target.value.trim()) setNameMissing(false)
+          }} />
+        <p id="new-project-name-help" aria-live="polite">
+          {nameMissing ? 'Введите название проекта.' : 'Это название будет видно в «Моих проектах».'}
+        </p>
       </div>
       <fieldset disabled={busy} onFocus={event => {
         const radio = event.target
@@ -59,7 +71,7 @@ export function NewProject({ initialTemplate, initialName = '', preview, submit,
       {problem && <p className="alert" role="alert">{problem}</p>}
       <div className="actions new-project-next">
         <p>Далее — загрузка скриншотов.</p>
-        <button className="primary" type="submit" disabled={busy || !name.trim()}>
+        <button className="primary" type="submit" disabled={busy}>
           {busy ? 'Создаём…' : 'Создать проект'}<CabinetIcon name="arrow-right" />
         </button>
       </div>

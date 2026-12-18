@@ -135,7 +135,7 @@ for (const { width, height, touch } of [
     await expect(name).toBeInViewport({ ratio: 1 })
     await expect(grid.locator('.template-card').first()).toBeInViewport()
     await expect(submit).toBeInViewport({ ratio: 1 })
-    await expect(submit).toBeDisabled()
+    await expect(submit).toBeEnabled()
     await name.fill(`Серия ${width} × ${height}`)
     const fixedPositions = async () => Promise.all([heading, name, submit].map(element =>
       element.evaluate(node => node.getBoundingClientRect().top)))
