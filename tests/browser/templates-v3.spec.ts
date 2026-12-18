@@ -55,13 +55,16 @@ test('Смена шаблона сразу показывает следующи
   const previews = dialog.locator('.comparison-strip canvas')
   for (const id of ['neon-events', 'geometry']) {
     await page.getByRole('button', { name: 'Сменить шаблон' }).click()
-    await expect(previews).toHaveCount(8)
-    const select = dialog.getByLabel('Выбранный шаблон')
-    await select.selectOption(id)
-    await expect(previews).toHaveCount(8)
-    await expect(dialog.locator('canvas[width="180"]')).toHaveCount(8)
-    await expect(select.locator('option[value="red-ribbon"]')).toBeDisabled()
-    await select.selectOption('panorama')
+    await expect(previews).toHaveCount(4)
+    const select = dialog.getByTestId(`switch-${id}`)
+    await select.click()
+    await expect(previews).toHaveCount(4)
+    await expect(select).toHaveAttribute('aria-pressed', 'true')
+    await expect(dialog.getByTestId('switch-red-ribbon')).toBeDisabled()
+    await dialog.getByRole('button', { name: 'Показать текущий' }).click()
+    await expect(dialog.getByRole('button', { name: 'Применить шаблон' })).toBeDisabled()
+    await dialog.getByRole('button', { name: 'Вернуться к выбору' }).click()
+    await dialog.getByTestId('switch-panorama').click()
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
   }
@@ -145,7 +148,7 @@ test('Конструктор восстанавливает настройки �
   const switchTo = async (id: string) => {
     await page.getByRole('button', { name: 'Сменить шаблон' }).click()
     const dialog = page.getByRole('dialog', { name: 'Сменить шаблон' })
-    await dialog.getByLabel('Выбранный шаблон').selectOption(id)
+    await dialog.getByTestId(`switch-${id}`).click()
     await dialog.getByRole('button', { name: 'Применить шаблон' }).click()
   }
   const expectGeometry = async () => {

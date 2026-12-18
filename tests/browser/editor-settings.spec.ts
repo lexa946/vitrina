@@ -19,7 +19,7 @@ async function openOffset(page: Page) {
 async function switchTo(page: Page, id: string) {
   await page.getByRole('button', { name: 'Сменить шаблон' }).click()
   const dialog = page.getByRole('dialog', { name: 'Сменить шаблон' })
-  await dialog.getByLabel('Выбранный шаблон').selectOption(id)
+  await dialog.getByTestId(`switch-${id}`).click()
   await dialog.getByRole('button', { name: 'Применить шаблон' }).click()
 }
 

@@ -35,7 +35,7 @@ async function capture(page: Page, name: string) {
 async function switchTo(page: Page, id: string, apply = true) {
   await page.getByRole('button', { name: 'Сменить шаблон' }).click()
   const dialog = page.getByRole('dialog', { name: 'Сменить шаблон' })
-  await dialog.getByLabel('Выбранный шаблон').selectOption(id)
+  await dialog.getByTestId(`switch-${id}`).click()
   await expect(dialog.locator('section').last().locator('canvas').first()).toBeVisible()
   if (id === 'detail' && !apply && evidence) {
     const count = await page.locator('.switch-dialog .comparison-strip figure').count()

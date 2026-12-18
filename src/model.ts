@@ -1,4 +1,5 @@
 import { addFrames, assignFrame, frameOrder } from './frame-order'
+import { transferTemplateText } from './templates/transfer-text'
 import { validCrop } from './editor/crop'
 import { sameProjectValue } from './project-equality'
 import { projectError } from './project-validation'
@@ -64,7 +65,7 @@ function applyCommand(project: Project, command: Command): Project {
     const needsFrames = !isSeriesComposition(command.id) && !rest.frameCount && project.frames.length < minFrames
     const series = { ...rest, ...(needsFrames && { frameCount: minFrames }), ...(next && { v3: next }),
       ...(Object.keys(saved).length > 0 && { v3ByTemplate: saved }) }
-    return { ...project, series, schemaVersion: 2, template: { id: command.id, version: 1 } }
+    return transferTemplateText(project, { ...project, series, schemaVersion: 2, template: { id: command.id, version: 1 } })
   }
   if (command.type === 'v3') {
     if (!command.value) return project

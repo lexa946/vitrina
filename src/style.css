@@ -358,7 +358,30 @@ figcaption { margin-top: 10px; text-align: center; font-size: .83rem; color: #d9
 .export-dialog::backdrop { background: #142820d1; }
 .editor-dialog { width: min(940px, 92vw); }
 .switch-dialog { width: min(1210px, 94vw); }
-.switch-dialog .comparison-strip figure { flex-basis: calc((100% - 28px) / 5); }
+.switch-dialog .dialog-heading h2 { font-size: 26px; }
+.switch-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 22px; margin-top: 20px; }
+.switch-list { display: grid; align-content: start; gap: 6px; max-height: min(52vh, 500px); overflow: auto; padding-right: 12px; border-right: 1px solid var(--line); }
+.switch-list button, .switch-compare, .switch-cancel {
+  display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid transparent;
+  background: transparent; color: inherit; font: inherit; font-size: 14px; font-weight: 600; text-align: left; border-radius: 9px;
+}
+.switch-list button:disabled { opacity: 1; cursor: default; }
+.switch-list button:hover, .switch-compare:hover, .switch-cancel:hover { background: #f0f5eb; }
+.switch-list button[aria-pressed=true] { border-color: #638861; background: #edf5e6; }
+.switch-list img { object-fit: cover; border-radius: 5px; }
+.switch-list small { display: block; color: var(--muted); font-weight: 400; }
+.switch-list b { margin-left: auto; background: #20553b; color: white; border-radius: 50%; text-align: center; width: 20px; line-height: 20px; flex: none; }
+.switch-preview { align-self: center; min-width: 0; }
+.switch-dialog .comparison-strip { padding: 0 0 6px; margin: 14px 0; gap: 10px; }
+.switch-dialog .comparison-strip figure { flex: 0 0 max(112px, (100% - 40px) / 5); }
+.switch-compare { margin: auto; border-color: var(--line); padding-inline: 16px; }
+.switch-dialog .editor-dialog-actions { border-top: 1px solid var(--line); padding-top: 16px; }
+@media (max-width: 760px) {
+  .switch-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .switch-list { display: flex; border: none; padding: 0 0 6px; }
+  .switch-list button { flex: none; }
+  .switch-dialog .actions { flex-wrap: wrap; }
+}
 .editor-dialog > .caption { margin-top: 4px; }
 .editor-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-block: 14px; }
 .editor-comparison section { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #edf3e6; }

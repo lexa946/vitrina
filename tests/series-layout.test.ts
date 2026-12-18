@@ -9,6 +9,30 @@ import { frameRenderKey } from '../src/rendering/frame-render-key'
 import { ribbonPath } from '../src/templates/red-ribbon'
 
 describe('композиции серии', () => {
+  it('переносит текст между композициями и на кадр без исходника', () => {
+    const original = newProject('geometry')
+    original.frames = ['a', 'b', 'c'].map(id => ({ id, sourceId: id, title: '' }))
+    const zone = resolveSeries(original, 'geometry').frames[3].texts.find(({ text }) => text.kind === 'headline')!
+    original.series.v3 = { count: 4, texts: { [zone.index]: 'Финал' } }
+    const next = apply(original, { type: 'template', id: 'gradient-collection', base: original })
+    expect(next.series.v3?.texts?.[4]).toBe('Финал')
+    const clean = apply(next, { type: 'template', id: 'clean', base: next })
+    expect(clean.series.emptyFrames?.[3].title).toBe('Финал')
+  })
+
+  it.each(seriesTemplateIds)('%s переносит надписи по кадрам и ролям', id => {
+    const original = newProject('offset')
+    original.frames = ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, sourceId: id, title: id, sideText: id + '!' }))
+    const next = apply(original, { type: 'template', id, base: original })
+    expect(next.series.v3?.count).toBe(5)
+    resolveSeries(next, id).frames.forEach(({ texts }, position) => {
+      for (const { index, text } of texts) {
+        const frame = original.frames[position]
+        expect(next.series.v3?.texts?.[index]).toBe(text.kind === 'subtitle' ? frame.sideText : frame.title)
+      }
+    })
+  })
+
   it.each(['acid-accent', 'gradient-collection'] as const)('%s продолжает композицию до десятого кадра', id => {
     for (let count = 5; count <= 10; count++) {
       const project = newProject(id)
@@ -241,7 +265,8 @@ describe('композиции серии', () => {
     const restored = apply(legacy, { type: 'template', id: 'geometry', base: legacy })
     expect(restored.series.v3).toEqual(geometry)
     expect(restored.series.v3ByTemplate?.panorama).toEqual(edited.series.v3)
-    expect(restored.frames).toEqual(project.frames)
+    expect(restored.frames[0].title).toBe('Панорама')
+    expect(project.frames[0].title).toBe('')
     const removed = apply(legacy, { type: 'remove', id: 'e' })
     const restoredAfterRemoval = apply(removed, { type: 'template', id: 'geometry', base: removed })
     expect(restoredAfterRemoval.series.v3).toEqual({ ...geometry, slots: {} })
