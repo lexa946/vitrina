@@ -1,13 +1,13 @@
 import type { Frame, Project, Source, TemplateId } from '../model'
 import { encodeProject } from '../project-codec'
-import { projectLimit, type ProjectHead, type ProjectSnapshot } from './contracts'
+import { type ProjectHead, type ProjectSnapshot } from './contracts'
 import { work } from '../rendering/worker-client'
 import { outputFrames } from '../templates/output-frames'
 
 export const cabinetEnabled = import.meta.env.VITE_CABINET_ENABLED === '1' ||
   (import.meta.env.DEV && import.meta.env.VITE_CABINET_TEST === '1')
 export const cabinetOrigin = import.meta.env.VITE_CABINET_ORIGIN ?? location.origin
-export type Account = { id: string; email: string; isAdmin: boolean }
+export type Account = { id: string; email: string; isAdmin: boolean; isPro?: boolean }
 export type Identity = { account: Account | null; csrf?: string; testMode: boolean }
 export type Credentials = { account: Account; csrf: string }
 export type CloudSnapshot = ProjectSnapshot
@@ -18,7 +18,7 @@ export type FileRef = Omit<Source, 'id' | 'draftId' | 'blob' | 'name' | 'byteLen
 export type CloudDetail = CloudHead & { files: FileRef[] }
 export type Card = Omit<CloudHead, 'snapshot'> & {
   projectName: string; frameCount: number; template: { id: TemplateId; version: 1 };
-  thumbnailUrl: string | null; deletionPending: boolean
+  thumbnailUrl: string | null; locked?: boolean; deletionPending: boolean
 }
 
 export class ApiError extends Error {
@@ -88,7 +88,9 @@ export const errorText = (error: unknown) => {
     case 'RevisionConflict': return 'Проект изменился на другом устройстве.'
     case 'NotFound': return 'Проект или файл недоступен.'
     case 'ProjectNameTaken': return 'Проект с таким названием уже есть. Выберите другое название.'
-    case 'ProjectLimitReached': return `Достигнут максимум в ${projectLimit} проектов. Удалите один проект, чтобы создать новый.`
+    case 'ProjectLocked': return 'Этот проект доступен только с PRO.'
+    case 'ProRequired': return 'Для этого шаблона нужен PRO.'
+    case 'ProjectLimitReached': return 'Достигнут лимит облачных проектов.'
     case 'QuotaExceeded':
     case 'UploadQuotaExceeded': return 'Достигнут лимит места.'
     case 'InvalidProject': return 'Сервер отклонил данные проекта. Проверьте доступность шаблона и длину полей: до 120 символов в названии проекта, до 80 в имени приложения и до 500 в заголовке и подписи.'

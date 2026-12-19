@@ -1,19 +1,23 @@
 import { outputCount, type Project, type TemplateId } from '../model'
 import { DemoFrames } from '../templates/demo-frames'
 import { templateFor } from '../templates/templates'
+import { TemplateLock } from '../templates/template-collection'
 import { templateDefinitions } from '../templates/template-registry'
 
-export function TemplateDetail({ id, demoProject,
+export function TemplateDetail({ id, demoProject, locked,
   disabled, start }: {
   id: TemplateId
   demoProject: Project
+  locked?: boolean
   disabled: boolean
   start: () => void
 }) {
   const template = templateFor(id)
   return <main className="shell public-page">
     <div className="page-heading"><div><h1>{template.name}</h1><p className="lede">{templateDefinitions[id].description}</p></div>
-      <button className="primary" disabled={disabled} onClick={start}>Использовать шаблон</button>
+      {locked
+        ? <a className="primary template-pro-link" href="/pricing"><TemplateLock />Доступно с PRO</a>
+        : <button className="primary" disabled={disabled} onClick={start}>Использовать шаблон</button>}
     </div>
     <section className="demo-board template-board">
       <div className="board-heading"><strong>Пример серии · Пункт</strong>

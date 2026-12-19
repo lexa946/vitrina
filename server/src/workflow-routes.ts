@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify'
 import type { Pool } from 'pg'
 import type { Session } from './auth'
 import { conflict, draftImportBody, forkBody, notFound, parse, parseSnapshot } from './contracts'
+import { requireProject } from './project-access'
 import { operation } from './operations'
 import { publishNew } from './projects'
 import { ok, respond } from './route-responses'
@@ -46,7 +47,7 @@ export function registerWorkflowRoutes(scoped: FastifyInstance, { pool, access, 
             SELECT * FROM cabinet_draft_imports WHERE owner_id=$1 AND id=$2 FOR UPDATE`, [auth.accountId, intent])
           if (!row) return notFound()
           if (row.result_project_id) return ok(importResult(row))
-          const head = await publishNew(db, auth.accountId, input, { kind: 'draft-import', id: intent })
+          const head = await publishNew(db, auth, input, { kind: 'draft-import', id: intent })
           await db.query('UPDATE cabinet_draft_imports SET result_project_id=$2 WHERE id=$1', [intent, head.projectId])
           return ok(importResult({ ...row, result_project_id: head.projectId }), 201)
         }))
@@ -55,6 +56,7 @@ export function registerWorkflowRoutes(scoped: FastifyInstance, { pool, access, 
         const auth = access(request)
         const input = parse(forkBody, request.body)
         return respond(reply, await operation(pool, auth, key(request), ['fork', input], async db => {
+          await requireProject(db, auth, input.originalId)
           if (!(await db.query('SELECT 1 FROM cabinet_projects WHERE owner_id=$1 AND id=$2',
             [auth.accountId, input.originalId])).rowCount) return notFound()
           const forkId = randomUUID()
@@ -73,8 +75,9 @@ export function registerWorkflowRoutes(scoped: FastifyInstance, { pool, access, 
             SELECT * FROM cabinet_project_forks WHERE owner_id=$1 AND id=$2 FOR UPDATE`, [auth.accountId, intent])
           if (!row) return notFound()
           if (row.result_project_id) return ok({ projectId: row.result_project_id })
+          await requireProject(db, auth, row.original_id)
           if (input.projectName !== row.project_name) return conflict('ForkNameMismatch')
-          const head = await publishNew(db, auth.accountId, input, { kind: 'project-fork', id: intent }, row.original_id)
+          const head = await publishNew(db, auth, input, { kind: 'project-fork', id: intent }, row.original_id)
           await db.query('UPDATE cabinet_project_forks SET result_project_id=$2 WHERE id=$1', [intent, head.projectId])
           return ok({ projectId: head.projectId }, 201)
         }))

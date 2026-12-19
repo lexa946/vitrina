@@ -62,6 +62,39 @@ test('private reports, browser event limits and cohort counts', { skip: !process
   const testAdmin = {cookie:cookieName+'='+checked.cookies.find(c=>c.name===cookieName)!.value}
   const user = await login('user@example.org')
   const sessionUrl = '/api/v1/session'
+  async function mutate(actor: {cookie: string}, url: string, payload: object) {
+    const session = (await app.inject({url: sessionUrl, headers: actor})).json()
+    return app.inject({method: url === '/projects' ? 'POST' : 'PUT', url: '/api/v1' + url,
+      headers: {...actor, origin, 'x-csrf-token': session.csrf, 'x-skrinpak-account': session.account.id,
+        'idempotency-key': randomUUID(), 'x-skrinpak-snapshot-schema': '2'}, payload})
+  }
+  const setPro = (actor: typeof user, isPro: boolean) =>
+    mutate(actor, '/admin/subscription', { email: 'user@example.org', isPro })
+  const create = (actor: typeof user, id: string) =>
+    mutate(actor, '/projects', {projectName: randomUUID(), template: {id, version: 1}})
+  assert.equal((await setPro(user, true)).statusCode, 404)
+  assert.equal((await create(user, 'frameless')).json().code, 'ProRequired')
+  assert.equal((await create(user, 'clean')).statusCode, 201)
+  assert.equal((await create(user, 'offset')).json().code, 'ProjectLimitReached')
+  assert.equal((await setPro(admin, true)).statusCode, 200)
+  assert.equal((await create(user, 'frameless')).statusCode, 201)
+  const older = (await create(user, 'offset')).json().projectId
+  const newest = (await create(user, 'detail')).json().projectId
+  assert.equal((await setPro(admin, false)).statusCode, 200)
+  const projectHeaders = {...user, 'x-skrinpak-account': (await app.inject({url: sessionUrl, headers: user})).json().account.id,
+    'x-skrinpak-snapshot-schema': '2'}
+  const read = (suffix: string) => app.inject({url: '/api/v1/projects' + suffix, headers: projectHeaders})
+  const cards = (await read('?order=asc')).json().projects
+  assert.equal(cards.length, 4)
+  assert.deepEqual(cards.filter((card: {locked: boolean}) => !card.locked).map((card: {projectId: string}) => card.projectId), [newest])
+  assert.equal((await read('/' + older)).statusCode, 403)
+  assert.equal((await read('/' + newest)).statusCode, 200)
+  assert.equal((await setPro(admin, true)).statusCode, 200)
+  assert.equal((await read('/' + older)).statusCode, 200)
+  assert.equal((await setPro(admin, false)).statusCode, 200)
+  assert.equal((await create(user, 'frameless')).json().code, 'ProRequired')
+  for (let i = 0; i < 10; i++) assert.equal((await create(admin, 'frameless')).statusCode, 201)
+  assert.equal((await create(admin, 'detail')).json().code, 'ProjectLimitReached')
   assert.equal((await app.inject({url:sessionUrl,headers:admin})).json().account.isAdmin,true)
   assert.equal((await local.inject({url:sessionUrl,headers:testAdmin})).json().account.isAdmin,true)
   assert.equal((await local.inject({url:sessionUrl,headers:user})).json().account.isAdmin,false)

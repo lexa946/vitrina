@@ -2013,6 +2013,42 @@
         }
       }
     },
+    "/admin/subscription": {
+      "put": {
+        "operationId": "setSubscription",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "isPro": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "email",
+                  "isPro"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Subscription updated"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
     "/admin/overview": {
       "get": {
         "operationId": "adminOverview",
@@ -3252,12 +3288,16 @@
           },
           "isAdmin": {
             "type": "boolean"
+          },
+          "isPro": {
+            "type": "boolean"
           }
         },
         "required": [
           "id",
           "email",
-          "isAdmin"
+          "isAdmin",
+          "isPro"
         ]
       },
       "Error": {
@@ -3558,6 +3598,9 @@
                     "null"
                   ]
                 },
+                "locked": {
+                  "type": "boolean"
+                },
                 "deletionPending": {
                   "type": "boolean"
                 }
@@ -3572,6 +3615,7 @@
                 "frameCount",
                 "template",
                 "thumbnailUrl",
+                "locked",
                 "deletionPending"
               ]
             }

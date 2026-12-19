@@ -26,7 +26,7 @@ const schemas: Record<string, object> = {
   Fork: z.toJSONSchema(forkBody, { io: 'input' }),
   Challenge: z.toJSONSchema(challengeBody, { io: 'input' }),
   Verify: z.toJSONSchema(verifyBody, { io: 'input' }),
-  Account: required({ id, email: { type: 'string', format: 'email' }, isAdmin: { type: 'boolean' } }),
+  Account: required({ id, email: { type: 'string', format: 'email' }, isAdmin: { type: 'boolean' }, isPro: { type: 'boolean' } }),
   Error: required({ code: { type: 'string' }, requestId: id }),
   AccountSummary: required({ projects: count }),
   Session: {
@@ -39,7 +39,7 @@ const schemas: Record<string, object> = {
   File: required({ assetId: id, kind: { enum: ['source', 'thumbnail'] }, mime: { enum: ['image/png', 'image/jpeg'] },
     bytes: count, sha256: { type: 'string' }, rawWidth: count, rawHeight: count, width: count, height: count, url: { type: 'string' } }),
   Page: required({ projects: { type: 'array', items: required({ ...model, projectName: { type: 'string' }, frameCount: count,
-    template: z.toJSONSchema(template), thumbnailUrl: { type: ['string', 'null'] }, deletionPending: { type: 'boolean' } }) },
+    template: z.toJSONSchema(template), thumbnailUrl: { type: ['string', 'null'] }, locked: { type: 'boolean' }, deletionPending: { type: 'boolean' } }) },
     nextCursor: { type: ['string', 'null'] } }),
   Intent: { type: 'object', properties: { uploadId: id, expiresAt: date,
     state: { enum: ['empty', 'receiving', 'ready', 'rejected', 'expired'] }, assetId: id }, required: ['uploadId', 'state', 'expiresAt'] },
@@ -119,6 +119,11 @@ for (const name of ['start','events']) {
     responses: {204:{description:'Accepted'},400:{description:'Invalid event'},403:{description:'Rejected'},429:{description:'Rate limit'}},
   }}
 }
+paths['/admin/subscription'] = { put: {
+  operationId: 'setSubscription',
+  requestBody: { required: true, content: json(required({ email: { type: 'string', format: 'email' }, isPro: { type: 'boolean' } })) },
+  responses: { 200: { description: 'Subscription updated' }, 404: { description: 'Not found' } },
+}}
 paths['/admin/overview'] = { get: {
   operationId:'adminOverview',
   parameters:[{name:'days',in:'query',schema:{type:'string',enum:['1','7','30'],default:'7'}}],

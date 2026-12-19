@@ -24,7 +24,7 @@ function Comparison() {
     <tr><th>Стоимость</th><td>Бесплатно</td><td><strong>490 ₽</strong></td></tr>
     <tr><th>Срок доступа к платным функциям</th><td>—</td><td>12 месяцев</td></tr>
     <tr><th>Базовые шаблоны</th><td>3</td><td>Все 12</td></tr>
-    <tr><th>Облачное хранение</th><td>1 проект</td><td>Без ограничений</td></tr>
+    <tr><th>Облачное хранение</th><td>1 проект</td><td>10 проектов</td></tr>
     <tr><th>Количество кадров в серии</th><td>До 10</td><td>До 10</td></tr>
       {features.slice(1).map(name => <tr key={name}>
         <th>{name}</th>
@@ -55,7 +55,7 @@ export function Pricing() {
         <article className="pro">
           <h2>Проект <em>PRO</em></h2>
           <div className="price">490 ₽ <small>за 12 месяцев</small></div>
-          <ul><li>Все 12 базовых шаблонов</li><li>Любое число проектов в облаке</li></ul>
+          <ul><li>Все 12 базовых шаблонов</li><li>10 проектов в облаке</li></ul>
           <button type="button" className="connect" onClick={() => { track('pro'); setUnavailable(true) }}>Подключить PRO</button>
           <span id="availability" role="status">{unavailable && 'Подключение PRO пока недоступно.'}</span>
           {art || <div className="screens" aria-hidden="true">

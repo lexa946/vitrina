@@ -12,7 +12,8 @@ import { addTarget, type ImportTarget } from './editor/import-batch'
 import * as session from './editor/editor-session'
 import * as cloud from './cabinet/session'
 import { api, ApiError, cabinetEnabled, cabinetOrigin, type Credentials } from './cabinet/api'
-import { projectLimit } from './cabinet/contracts'
+import { PlanContext } from './cabinet/plan'
+import { canUseTemplate, hasPro, projectLimit } from './cabinet/contracts'
 import { useProjectCreation } from './cabinet/project-creation'
 import { accountChannel, useCabinetIdentity, useCabinetOpening } from './cabinet/connection'
 import { Admin } from './cabinet/admin'
@@ -124,9 +125,9 @@ function App() {
   useEffect(() => {
     if (!auth || !checkFooterLimit) return
     const load = new AbortController()
-    void api<{ projects: unknown[] }>(`/projects?limit=${projectLimit}`, { signal: load.signal }, auth)
+    void api<{ projects: { locked?: boolean }[] }>('/projects', { signal: load.signal }, auth)
       .then(({ projects }) => {
-        if (!load.signal.aborted) setAtProjectLimit(projects.length >= projectLimit)
+        if (!load.signal.aborted) setAtProjectLimit(projects.filter(card => !card.locked).length >= projectLimit(auth.account))
       }).catch(() => { /* Keep the last known limit if the list is unavailable. */ })
     return () => load.abort()
   }, [auth, checkFooterLimit])
@@ -341,6 +342,7 @@ function App() {
   }
 
   const start = async (id: TemplateId) => {
+    if (!canUseTemplate(id, auth?.account)) return navigate('pricing')
     if (authRef.current) { setSetupTemplate(id); navigate('new-project'); return }
     if (await session.start(id)) { setSelected(''); navigate('upload') }
   }
@@ -451,7 +453,7 @@ function App() {
 
   const cabinetHeader = cabinetPage || view === 'admin' || view === 'account' || (publicPage && Boolean(auth))
   const cabinetLayout = cabinetHeader || setupPage || cloudStep
-  const guestTemplates = !auth && (view === 'home' || publicPage || choosingTemplate)
+  const guestTemplates = choosingTemplate || (!auth && (view === 'home' || publicPage))
   const saveStatus = <div className={`cabinet-save ${state.status}`}>
     <small className={`save-status ${state.status}`} role={state.status === 'error' && hosted ? 'alert' : 'status'}
       title={cloudEditor && state.storageError ? state.storageError : undefined}>
@@ -461,7 +463,11 @@ function App() {
     {cloudEditor && state.storageError && !cabinet.conflict &&
       <button onClick={() => void session.save(true)}>Повторить</button>}
   </div>
-  return <div className={setupPage ? 'cabinet-layout cabinet-setup-layout' : cabinetLayout ? 'cabinet-layout' : guestTemplates ? 'guest-template-layout' : undefined}>
+  if (projectPage && project && ((hosted && cabinet.projectLocked) || (!choosingTemplate && !canUseTemplate(project.template.id, auth?.account)))) {
+    return <main className="shell public-page"><h1>Для доступа нужен PRO</h1>
+      <a href="/pricing">Тарифы</a> · <a href={auth ? '/projects' : '/'}>Вернуться</a></main>
+  }
+  return <PlanContext.Provider value={auth?.account}><div className={setupPage ? 'cabinet-layout cabinet-setup-layout' : cabinetLayout ? 'cabinet-layout' : guestTemplates ? 'guest-template-layout' : undefined}>
     <header className={`topbar ${projectPage && !prototype ? 'project-header ' : ''}${cabinetHeader ? 'cabinet-list-header' : cloudEditor ? 'cabinet-editor-header' : setupPage ? 'cabinet-new-header' : ''}${textsPage ? ' series-text-topbar' : ''}${editorStep ? ' work-topbar' : view === 'preview' ? ' preview-topbar' : ''}`}>
       <div className="brand-group"><button className="brand plain" aria-label="СкринПак, главная" onClick={home} disabled={creating}><img src={logo} alt="СкринПак" /></button>
         {(cloudStep || setupPage) && <button className="plain cabinet-back" onClick={home} disabled={creating}><CabinetIcon name="arrow-left" />Мои проекты</button>}
@@ -499,8 +505,8 @@ function App() {
           </>}>
             <div className="profile-info">
               <strong>{auth.account.email}</strong>
-              <span>Бесплатный тариф</span>
-              <a className="upgrade-link" href="/pricing">Подключить PRO</a>
+              <span>{hasPro(auth.account) ? "PRO" : "Бесплатный тариф"}</span>
+              {!hasPro(auth.account) && <a className="upgrade-link" href="/pricing">Подключить PRO</a>}
             </div>
             <button disabled={creating} onClick={() => navigate('account')}><ProfileIcon name="settings" />Настройки аккаунта</button>
             {auth.account.isAdmin && <button disabled={creating} onClick={() => location.assign('/admin')}><ProfileIcon name="admin" />Админка</button>}
@@ -583,7 +589,7 @@ function App() {
     {view === 'catalog' && <TemplateCatalog examples={demoProjects}
       cover={cover} error={demoErrorPanel} select={showTemplate} />}
 
-    {view === 'template' && <TemplateDetail id={templateId}
+    {view === 'template' && <TemplateDetail locked={!canUseTemplate(templateId, auth?.account)} id={templateId}
       demoProject={demoProjects[templateId]}
       disabled={checking || Boolean(capabilityError) || state.busy || creating}
       start={() => void useSelectedTemplate()} />}
@@ -648,7 +654,7 @@ function App() {
       submit={cloud.rename} />}
     {logout && auth && <Logout dirty={cloud.dirty()} run={signOut} close={() => setLogout(false)} />}
     {transfer && auth && (view === 'projects' || view === 'admin') && <Transfer auth={auth} close={() => setTransfer(false)} open={openProject} onAuthError={onAuthError} />}
-  </div>
+  </div></PlanContext.Provider>
 }
 
 createRoot(document.getElementById('root')!).render(<App />)

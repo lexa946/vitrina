@@ -3,6 +3,7 @@ import type { Pool } from 'pg'
 import { inputLimits } from '../../src/rendering/images'
 import type { Session } from './auth'
 import { CabinetError, parse, uploadBody } from './contracts'
+import { requireProject } from './project-access'
 import { accountTransaction } from './operations'
 import { beginUpload, readUpload, storeUpload, type Store } from './uploads'
 
@@ -15,7 +16,10 @@ export function registerUploadRoutes(app: FastifyInstance, { pool, store, access
   app.post('/uploads', async (request, reply) => {
     const auth = access(request)
     const input = parse(uploadBody, request.body, 'InvalidUpload')
-    return reply.code(201).send(await accountTransaction(pool, auth, db => beginUpload(db, auth.accountId, input)))
+    return reply.code(201).send(await accountTransaction(pool, auth, async db => {
+      if (input.scopeKind === 'project') await requireProject(db, auth, input.scopeId)
+      return beginUpload(db, auth.accountId, input)
+    }))
   })
   app.get('/uploads/:id', request => readUpload(pool, access(request).accountId, id(request)))
   app.put('/uploads/:id/content', { bodyLimit: inputLimits.bytes }, request => {

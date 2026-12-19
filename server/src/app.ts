@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { adminAccess, registerAdmin } from './admin'
 import { randomUUID } from 'node:crypto'
 import { type S3Client } from '@aws-sdk/client-s3'
@@ -67,7 +68,7 @@ export function createCabinet(options: CabinetOptions) {
     if (options.loginSecret) registerLogin(api, pool, origin, options.loginSecret, options.sendCode, isAdmin)
     api.get('/session', async request => {
       const current = await readSession(pool, request)
-      return { account: current ? { id: current.accountId, email: current.email, isAdmin: isAdmin(current.email, current.emailVerified) } : null,
+      return { account: current ? { id: current.accountId, isPro: current.isPro, email: current.email, isAdmin: isAdmin(current.email, current.emailVerified) } : null,
         ...(current ? { csrf: current.csrf } : {}), testMode: Boolean(options.loginSecret && !options.sendCode) }
     })
     api.post('/auth/logout', async (request, reply) => {
@@ -98,7 +99,16 @@ export function createCabinet(options: CabinetOptions) {
         if (!session) throw new CabinetError(401, 'SignInRequired')
         if (request.headers[accountHeader] !== session.accountId) conflict('AccountChanged')
         if (request.method !== 'GET' && request.method !== 'HEAD') checkMutation(request, session, origin)
+        session.isAdmin = isAdmin(session.email, session.emailVerified)
         sessions.set(request, session)
+      })
+      scoped.put('/admin/subscription', async request => {
+        if (!access(request).isAdmin) throw new CabinetError(404, 'NotFound')
+        const { email, isPro } = parse(challengeBody.extend({ isPro: z.boolean() }), request.body)
+        const result = await pool.query('UPDATE cabinet_accounts SET is_pro=$1 WHERE email=$2 RETURNING email',
+          [isPro, email.toLowerCase()])
+        if (!result.rowCount) throw new CabinetError(404, 'AccountNotFound')
+        return { email: result.rows[0].email, isPro }
       })
       scoped.delete('/account', async (request, reply) => {
         const current = access(request)

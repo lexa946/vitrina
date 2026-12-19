@@ -71,7 +71,7 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
     return () => load.abort()
   }, [auth, seed, query, order, onAuthError])
 
-  const atLimit = (list?.projects.length ?? 0) >= projectLimit
+  const atLimit = (list?.projects.filter(card => !card.locked).length ?? 0) >= projectLimit(auth.account)
   useEffect(() => {
     if (list) onLimitChange(atLimit)
   }, [list, atLimit, onLimitChange])
@@ -123,7 +123,7 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
   }
 
   async function openCard(card: Card) {
-    if (opening || card.deletionPending) return
+    if (opening || card.locked || card.deletionPending) return
     setOpening(card.projectId)
     try { await open(card.projectId) } catch (error) { setProblem(errorText(error)); onAuthError(error) }
     finally { setOpening('') }
@@ -165,19 +165,19 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
           <button type="button" onClick={clearSearch}>Очистить поиск</button>
         </section> : null}
         {projects.map(card => <article
-        className={`cabinet-card ${card.template.id}${opening || card.deletionPending ? '' : ' openable'}`} key={card.projectId}
+        className={`cabinet-card ${card.template.id}${opening || card.locked || card.deletionPending ? '' : ' openable'}`} key={card.projectId}
         onClick={event => {
           if (event.target instanceof Element && !event.target.closest('button, .project-menu')) void openCard(card)
         }}>
         <PrivateThumbnail key={card.thumbnailUrl ?? ''} src={card.thumbnailUrl} auth={auth} count={card.frameCount} />
         <div className="cabinet-card-text">
-          <h2 title={card.projectName}><button className="plain" disabled={Boolean(opening) || card.deletionPending}
+          <h2 title={card.projectName}><button className="plain" disabled={Boolean(opening) || card.locked || card.deletionPending}
             onClick={() => void openCard(card)}>{opening === card.projectId ? 'Открываем…' : card.projectName}</button></h2>
           <p>{templateFor(card.template.id).name} · {frameCountLabel(card.frameCount)}</p>
-          <div className="cabinet-card-info"><span className={`project-status ${card.status}`}>{card.deletionPending ? 'Удаляем…' : statusNames[card.status]}</span>
+          <div className="cabinet-card-info"><span className={`project-status ${card.status}`}>{card.locked ? 'Только PRO' : card.deletionPending ? 'Удаляем…' : statusNames[card.status]}</span>
             <time dateTime={card.updatedAt}>{date.format(new Date(card.updatedAt)).replace(/\sг\.$/, '')}</time></div>
         </div>
-            {!card.deletionPending && <CabinetMenu label={`Действия проекта ${card.projectName}`} summary={<CabinetIcon name="more" />}>
+            {!card.locked && !card.deletionPending && <CabinetMenu label={`Действия проекта ${card.projectName}`} summary={<CabinetIcon name="more" />}>
               {(['rename', 'duplicate', 'delete'] as const).map(type => atLimit && type === 'duplicate' ? null : <button className={`project-action-${type}`} key={type}
                 onClick={() => setAction({ type, card })}><CabinetIcon name={type} />{actions[type]}</button>)}
             </CabinetMenu>}

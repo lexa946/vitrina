@@ -22,7 +22,7 @@ export function useCabinetIdentity(getCredentials: () => Credentials | null,
         if (!active || request.signal.aborted || callbacks.current.getCredentials() !== previous) return
         if (previous && (!identity.account || previous.account.id !== identity.account.id)) {
           callbacks.current.onError(new ApiError(401, 'SignInRequired'))
-        } else if (identity.account && identity.csrf && previous?.csrf !== identity.csrf && !cloud.getState().locked) {
+        } else if (identity.account && identity.csrf && (previous?.csrf !== identity.csrf || previous.account.isPro !== identity.account.isPro || previous.account.isAdmin !== identity.account.isAdmin) && !cloud.getState().locked) {
           await callbacks.current.accept({ account: identity.account, csrf: identity.csrf }, initial)
         }
       } catch { /* The guest workspace remains usable while the cabinet is offline. */ }

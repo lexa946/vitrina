@@ -1,5 +1,6 @@
 import { type Pool, type PoolClient } from 'pg'
 import { checkSession, hash, type Session } from './auth'
+import { checkStoredProject } from './project-access'
 import { conflict } from './contracts'
 import { transaction } from './db'
 
@@ -21,7 +22,8 @@ export async function accountTransaction<T>(
 ) {
   return transaction(pool, async db => {
     await checkSession(db, session)
-    await db.query('SELECT id FROM cabinet_accounts WHERE id=$1 FOR UPDATE', [session.accountId])
+    const account = await db.query('SELECT is_pro FROM cabinet_accounts WHERE id=$1 FOR UPDATE', [session.accountId])
+    session.isPro = account.rows[0].is_pro
     return action(db)
   })
 }
@@ -37,6 +39,7 @@ export async function operation<T>(
     if (old) {
       if (old.request_hash !== digest) return conflict('IdempotencyMismatch')
       if (!old.usable) return conflict('OperationExpired')
+      await checkStoredProject(db, session, old.result)
       return { status: old.status, body: old.result as T }
     }
     const outcome = await action(db)

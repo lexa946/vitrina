@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { projectLimit, type ProjectHead } from '../../src/cabinet/contracts'
+import type { Session } from './auth'
+import { canUseTemplate, projectLimit, type ProjectHead } from '../../src/cabinet/contracts'
 import type { Pool, PoolClient } from 'pg'
 import { validCrop } from '../../src/editor/crop'
 import { frameComposition, outputCount, thumbnailComposition, type Frame, type Series } from '../../src/model'
@@ -8,6 +9,7 @@ import { activeSeriesComposition } from '../../src/series-composition'
 import { canExport } from '../../src/export/series-readiness'
 import { supportsSchemaV1 } from '../../src/templates/template-registry'
 import { CabinetError, conflict, invalid, notFound, uuid, type Kind, type Snapshot } from './contracts'
+import { freeProject } from './project-access'
 import { canonical } from './operations'
 
 type Db = Pool | PoolClient
@@ -63,7 +65,9 @@ function decodeCursor(cursor: string, order: 'asc' | 'desc'): [string, string] {
   } catch { return invalid('InvalidCursor') }
 }
 
-export async function listProjects(db: Db, owner: string, limit: number, cursor?: string, order: 'asc' | 'desc' = 'desc') {
+export async function listProjects(db: Db, auth: Session, limit: number, cursor?: string, order: 'asc' | 'desc' = 'desc') {
+  const owner = auth.accountId
+  const available = await freeProject(db, auth)
   const [stamp, after] = cursor ? decodeCursor(cursor, order) : [null, null]
   const direction = order === 'asc' ? 'ASC' : 'DESC'
   const comparison = order === 'asc' ? '>' : '<'
@@ -75,9 +79,10 @@ export async function listProjects(db: Db, owner: string, limit: number, cursor?
   return {
     projects: page.map(row => {
       const { projectId, revision, renderRevision, updatedAt, status, snapshot } = mapHead(row)
-      return { projectId, revision, renderRevision, updatedAt, status, projectName: snapshot.projectName,
+      const locked = available !== undefined && available !== projectId
+      return { locked, projectId, revision, renderRevision, updatedAt, status, projectName: snapshot.projectName,
         template: snapshot.template, frameCount: snapshot.frames.length ? outputCount(snapshot) : 0, deletionPending: Boolean(row.pending_delete),
-        thumbnailUrl: snapshot.thumbnailAssetId ? fileUrl(projectId, revision, snapshot.thumbnailAssetId) : null }
+        thumbnailUrl: !locked && snapshot.thumbnailAssetId ? fileUrl(projectId, revision, snapshot.thumbnailAssetId) : null }
     }),
     nextCursor: last && rows.length > limit ? Buffer.from(JSON.stringify(
       order === 'asc' ? [last.page_stamp, last.id, order] : [last.page_stamp, last.id],
@@ -163,18 +168,21 @@ async function addRevision(db: PoolClient, owner: string, id: string, revision: 
 }
 
 // operation() locks the account until commit, serializing name checks and writes.
-export async function checkProjectNameAndLimit(db: PoolClient, owner: string, name: string, except?: string) {
-  const { rows } = await db.query<{ project_name: string }>(`
-    SELECT r.project_name FROM cabinet_projects p
+export async function checkProjectNameAndLimit(db: PoolClient, owner: string, name: string, except?: string, limit = 1) {
+  const { rows } = await db.query<{ project_name: string; template_id: string }>(`
+    SELECT r.project_name, r.snapshot->'template'->>'id' AS template_id FROM cabinet_projects p
     JOIN cabinet_revisions r ON r.project_id=p.id AND r.revision=p.head_revision
     WHERE p.owner_id=$1 AND p.deleted_at IS NULL AND p.id IS DISTINCT FROM $2::uuid`, [owner, except ?? null])
-  if (!except && rows.length >= projectLimit) return conflict('ProjectLimitReached', { projectLimit })
+  const count = limit === 1 ? rows.filter(row => canUseTemplate(row.template_id)).length : rows.length
+  if (!except && count >= limit) return conflict('ProjectLimitReached', { projectLimit: limit })
   const normalized = name.trim().toLowerCase()
   if (rows.some(row => row.project_name.trim().toLowerCase() === normalized)) return conflict('ProjectNameTaken')
 }
 
-export async function publishNew(db: PoolClient, owner: string, snapshot: Snapshot, scope: Scope, original?: string) {
-  await checkProjectNameAndLimit(db, owner, snapshot.projectName)
+export async function publishNew(db: PoolClient, auth: Session, snapshot: Snapshot, scope: Scope, original?: string) {
+  const owner = auth.accountId
+  requireTemplate(auth, snapshot)
+  await checkProjectNameAndLimit(db, owner, snapshot.projectName, undefined, projectLimit(auth))
   await checkFiles(db, owner, snapshot, scope, original)
   await checkQuota(db, owner, snapshot)
   const id = randomUUID()
@@ -183,8 +191,12 @@ export async function publishNew(db: PoolClient, owner: string, snapshot: Snapsh
   return mapHead(await projectRow(db, owner, id))
 }
 
-export async function createProject(db: PoolClient, owner: string, input: Pick<Snapshot, 'projectName' | 'template'>) {
-  return publishNew(db, owner, {
+export function requireTemplate(auth: Session, snapshot: Snapshot) {
+  if (!canUseTemplate(snapshot.template.id, auth)) throw new CabinetError(403, 'ProRequired')
+}
+
+export async function createProject(db: PoolClient, auth: Session, input: Pick<Snapshot, 'projectName' | 'template'>) {
+  return publishNew(db, auth, {
     ...input, schemaVersion: supportsSchemaV1(input.template.id) ? 1 : 2, frames: [], thumbnailAssetId: null,
     series: { appName: '', exportFormat: 'png', gradientOverride: null },
   }, { kind: 'project', id: randomUUID() })
@@ -213,13 +225,15 @@ export async function publishHead(
   return mapHead(await projectRow(db, owner, row.id))
 }
 
-export async function markExport(db: PoolClient, owner: string, id: string, revision: number, renderRevision: number) {
+export async function markExport(db: PoolClient, auth: Session, id: string, revision: number, renderRevision: number) {
+  const owner = auth.accountId
   const row = await projectRow(db, owner, id, true)
   if (row.pending_delete) return conflict('DeletionPending')
   const { rows: [saved] } = await db.query<{ snapshot: Snapshot }>(`
     SELECT snapshot FROM cabinet_revisions
     WHERE project_id=$1 AND revision=$2 AND render_revision=$3`,
   [id, revision, renderRevision])
+  if (saved) requireTemplate(auth, saved.snapshot)
   if (!saved || !canExport(saved.snapshot)) return conflict('ExportRevisionUnavailable')
   await db.query(`
     UPDATE cabinet_projects SET last_exported_render_revision=greatest(last_exported_render_revision,$2) WHERE id=$1`,

@@ -50,3 +50,6 @@
   .admin-actions > div { flex: 1; }
   .admin-actions > div button { flex: auto; padding: 6px 4px; font-size: 13px; }
 }
+
+.admin-subscription { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+.admin-subscription input, .admin-subscription select { padding: 10px; border: 1px solid #ccc; border-radius: 8px; font: inherit; }

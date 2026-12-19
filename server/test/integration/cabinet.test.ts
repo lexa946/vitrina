@@ -102,6 +102,7 @@ async function login(email: string): Promise<Credentials> {
 
 test('выключение записи v2 оставляет созданный снимок читаемым', async () => {
   const account = await login(nonce())
+  await pool.query('UPDATE cabinet_accounts SET is_pro=true WHERE id=$1', [account.account.id])
   const extra = { 'X-Skrinpak-Snapshot-Schema': '2' }
   const head = await json('/projects', account, {
     method: 'POST', expected: 201, key: randomUUID(), extra,
@@ -169,6 +170,7 @@ test('restore reset invalidates existing cookies and unexpired challenges while 
 test('real PostgreSQL and S3 keep one full revision across lost response, race, export and copy', async context => {
   const email = nonce()
   const owner = await login(email)
+  await pool.query('UPDATE cabinet_accounts SET is_pro=true WHERE id=$1', [owner.account.id])
   // Skip waiting for the resend period before opening the same account on a second device.
   await pool.query("UPDATE cabinet_login_challenges SET created_at=now()-interval '61 seconds' WHERE email=$1", [email])
   const second = await login(email)
@@ -343,6 +345,7 @@ test('account deletion requires confirmation, removes files and sessions and iso
 
 test('лимит в 10 проектов действует для создания и копирования в одном аккаунте', async () => {
   const account = await login(nonce())
+  await pool.query('UPDATE cabinet_accounts SET is_pro=true WHERE id=$1', [account.account.id])
   const extra = { 'X-Skrinpak-Snapshot-Schema': '2' }
   const create = (index: number, expected = 201) => json('/projects', account, {
     method: 'POST', key: randomUUID(), expected, extra,

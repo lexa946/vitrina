@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api, errorText, type Credentials } from './api'
+import { hasPro } from './contracts'
 import { Modal } from './modal'
 import { CabinetIcon } from './visual'
 import './account.css'
@@ -57,8 +58,8 @@ export function AccountSettings({ auth, back, logout, deleted, onAuthError }: {
     <dl>
       <div><dt>Email</dt><dd>{auth.account.email}</dd></div>
       <div><dt>Текущий тариф</dt><dd className="account-plan">
-        <span>Бесплатный</span>
-        <a className="upgrade-link" href="/pricing">Подключить PRO</a>
+        <span>{hasPro(auth.account) ? "PRO" : "Бесплатный"}</span>
+        {!hasPro(auth.account) && <a className="upgrade-link" href="/pricing">Подключить PRO</a>}
       </dd></div>
       <div><dt>Проекты</dt><dd aria-live="polite">{failed
         ? <button className="plain" onClick={() => setRetry(retry + 1)}>Обновить</button>

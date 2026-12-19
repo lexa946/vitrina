@@ -11,7 +11,7 @@ import { messageFor, type State } from '../session'
 import { work } from '../rendering/worker-client'
 import { api, ApiError, errorText, file, mapTwo, retry, stage, type CloudDetail, type CloudHead, type CloudSnapshot, type Credentials } from './api'
 
-type CloudState = State & { projectName: string; locked: boolean; conflict: boolean }
+type CloudState = State & { projectLocked?: boolean; projectName: string; locked: boolean; conflict: boolean }
 const initial: CloudState = {
   snapshot: null, sources: new Map(), rejected: [], available: false, storageError: '', notice: '', busy: false,
   importing: false, status: 'idle', projectName: '', locked: false, conflict: false,
@@ -75,7 +75,7 @@ function failed(error: unknown) {
   else {
     const time = error instanceof ApiError && typeof error.data.updatedAt === 'string' ? new Date(error.data.updatedAt) : null
     const detail = time && Number.isFinite(time.getTime()) ? ` Последнее изменение на сервере — ${time.toLocaleString('ru')}.` : ''
-    update({ status: 'error', storageError: errorText(error) + detail,
+    update({ status: 'error', projectLocked: error instanceof ApiError && error.code === 'ProjectLocked', storageError: errorText(error) + detail,
       conflict: error instanceof ApiError && (error.status === 412 || error.status === 404) })
   }
 }
@@ -112,7 +112,7 @@ export async function resume(auth: Credentials) {
   credentials = auth
   if (lifetime.signal.aborted) lifetime = new AbortController()
   const signal = lifetime.signal
-  update({ locked: false, storageError: '' })
+  update({ locked: false, projectLocked: false, storageError: '' })
   if (pending) await save(true)
   if (signal.aborted || state.conflict || !confirmed) return
   try {

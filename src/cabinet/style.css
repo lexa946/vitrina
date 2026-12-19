@@ -375,6 +375,33 @@ body:has(.cabinet-setup-layout) { min-width: 0; }
   scrollbar-gutter: stable;
 }
 .new-project .template-card { position: relative; }
+.new-project .pro-collection, .switch-list .pro-collection, .catalog .pro-collection {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 0;
+  color: var(--cabinet-ink);
+  font-size: 17px;
+  letter-spacing: -.025em;
+}
+.pro-collection::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.pro-collection span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: #dcfa70;
+  background: var(--cabinet-ink);
+  font-size: 13px;
+  letter-spacing: .04em;
+}
+.pro-collection svg { width: 16px; height: 16px; }
+.is-locked .template-art > * { opacity: .78; }
+.is-locked .new-project-option { cursor: not-allowed; }
+.is-locked .new-project-option input { opacity: 0; }
+.is-locked .new-project-option svg { position: absolute; right: 19px; margin-top: 4px; color: var(--cabinet-ink); }
 .new-project .template-card:has(input:checked) { border-color: var(--cabinet-focus); box-shadow: 0 0 0 2px #dceac6; }
 .new-project .template-card:has(input:focus-visible) { outline: 2px solid var(--cabinet-focus); outline-offset: 3px; }
 .new-project .template-art { aspect-ratio: 424 / 268; padding: 22px; }

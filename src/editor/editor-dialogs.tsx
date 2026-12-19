@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { TemplateCollection, TemplateLock } from '../templates/template-collection'
+import { PlanContext } from '../cabinet/plan'
+import { canUseTemplate } from '../cabinet/contracts'
+import { useContext, useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { frameOrder } from '../frame-order'
 import { apply, outputCount, type Frame, type Placement, type Project, type Rect, type Source, type TemplateId } from '../model'
 import { defaultPlacement, fullRect, validFitRect } from '../project-geometry'
@@ -26,9 +29,11 @@ export function EditorDialog({ title, className, close, children }: {
 export function TemplateSwitch({ project, sources, close, confirm }: {
   project: Project; sources: ReadonlyMap<string, Source>; close: () => void; confirm: (id: TemplateId) => void
 }) {
+  const account = useContext(PlanContext)
+  const available = selectableTemplates.filter(item => canUseTemplate(item.id, account))
   const [selected, setSelected] = useState<TemplateId>(() => {
-    const current = selectableTemplates.findIndex(template => template.id === project.template.id)
-    return selectableTemplates[(current + 1) % selectableTemplates.length].id as TemplateId
+    const current = available.findIndex(template => template.id === project.template.id)
+    return available[(current + 1) % available.length].id as TemplateId
   })
   const [warnings, setWarnings] = useState<Record<string, string[]>>({})
   const candidate = useMemo(() => apply(project, { type: 'template', id: selected, base: project }), [project, selected])
@@ -38,9 +43,11 @@ export function TemplateSwitch({ project, sources, close, confirm }: {
   return <EditorDialog title="Сменить шаблон" className="switch-dialog" close={close}>
     <div className="switch-layout">
       <div className="switch-list" role="group" aria-label="Шаблоны">
-        {selectableTemplates.map(template => {
+        <TemplateCollection>{(template, locked) => {
           const current = template.id === project.template.id
-          return <button key={template.id} data-testid={`switch-${template.id}`} disabled={current}
+          return <button key={template.id} data-testid={`switch-${template.id}`} disabled={current || locked}
+            className={locked ? 'is-locked' : undefined}
+            aria-label={locked ? template.name + ', только с PRO' : undefined}
             aria-pressed={template.id === selected} onClick={() => {
               setComparing(false)
               if (template.id !== selected) setWarnings({})
@@ -48,9 +55,9 @@ export function TemplateSwitch({ project, sources, close, confirm }: {
             }}>
             <img src={seriesCatalogUrl(template.id)} alt="" width={54} height={42} />
             <span>{template.name}{current && <small>Текущий</small>}</span>
-            {template.id === selected && <b aria-hidden="true">✓</b>}
+            {locked ? <TemplateLock /> : template.id === selected && <b aria-hidden="true">✓</b>}
           </button>
-        })}
+        }}</TemplateCollection>
       </div>
       <section className="switch-preview">
         <strong aria-live="polite">{templateFor(item.template.id).name} · Кадров в серии — {frames.length}</strong>
@@ -73,7 +80,7 @@ export function TemplateSwitch({ project, sources, close, confirm }: {
       <p className="caption">Настройки каждого шаблона сохраняются.</p>
       <div className="actions">
         <button className="switch-cancel" onClick={close}>Отмена</button>
-        <button className="primary" disabled={comparing || selected === project.template.id} onClick={() => confirm(selected)}>Применить шаблон</button></div>
+        <button className="primary" disabled={comparing || selected === project.template.id || !canUseTemplate(selected, account)} onClick={() => confirm(selected)}>Применить шаблон</button></div>
     </div>
   </EditorDialog>
 }

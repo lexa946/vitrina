@@ -90,7 +90,7 @@ export function registerLogin(app: FastifyInstance, pool: Pool, origin: string, 
       }
       const { rows: [identity] } = await db.query<{ id: string; email: string }>(`
         INSERT INTO cabinet_accounts(id,email) VALUES ($1,$2) ON CONFLICT(email) DO UPDATE SET email=excluded.email
-        RETURNING id,email`, [randomUUID(), row.email])
+        RETURNING id,email,is_pro AS "isPro"`, [randomUUID(), row.email])
       await db.query('INSERT INTO cabinet_sessions(token_hash,account_id,csrf,email_verified) VALUES ($1,$2,$3,$4)', [hash(token), identity.id, csrf, Boolean(sendCode)])
       return identity
     })

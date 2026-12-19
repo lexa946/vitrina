@@ -1,6 +1,8 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useContext, useRef, useState, type ReactNode } from 'react'
+import { PlanContext } from './plan'
+import { canUseTemplate } from './contracts'
 import type { TemplateId } from '../model'
-import { selectableTemplates } from '../templates/templates'
+import { TemplateCollection, TemplateLock, type TemplateItem } from '../templates/template-collection'
 import { templateDefinitions } from '../templates/template-registry'
 import { errorText } from './api'
 import { CabinetIcon } from './visual'
@@ -9,12 +11,28 @@ export function NewProject({ initialTemplate, initialName = '', preview, submit,
   initialTemplate: TemplateId; initialName?: string; preview: (id: TemplateId) => ReactNode
   submit: (name: string, template: TemplateId) => Promise<void>; children?: ReactNode
 }) {
+  const account = useContext(PlanContext)
   const [name, setName] = useState(initialName)
   const nameInput = useRef<HTMLInputElement>(null)
   const [nameMissing, setNameMissing] = useState(false)
-  const [template, setTemplate] = useState(initialTemplate)
+  const [template, setTemplate] = useState<TemplateId>(canUseTemplate(initialTemplate, account) ? initialTemplate : 'clean')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
+  const selected = canUseTemplate(template, account) ? template : 'clean'
+  function renderTemplate(item: TemplateItem, locked: boolean) {
+    const id = item.id as TemplateId
+
+    return <div key={id} className={locked ? 'template-card is-locked' : 'template-card'}>
+      <div className={`template-art ${id}`}>{preview(id)}</div>
+      <label className="new-project-option">
+        <input type="radio" disabled={locked} name="template" value={id} checked={selected === id}
+          aria-labelledby={`template-name-${id}`} aria-describedby={`template-description-${id}`} onChange={() => setTemplate(id)} />
+        {locked && <TemplateLock />}
+        <strong id={`template-name-${id}`}>{item.name}</strong>
+        <span id={`template-description-${id}`}>{templateDefinitions[id].description}</span>
+      </label>
+    </div>
+  }
   return <main className="shell public-page new-project" aria-labelledby="new-project-heading">
     <h1 id="new-project-heading">Новый проект</h1>
     <form noValidate onSubmit={async event => {
@@ -27,7 +45,7 @@ export function NewProject({ initialTemplate, initialName = '', preview, submit,
         return
       }
       setBusy(true)
-      try { await submit(name.trim(), template) }
+      try { await submit(name.trim(), selected) }
       catch (reason) { setProblem(errorText(reason)) }
       finally { setBusy(false) }
     }}>
@@ -53,18 +71,7 @@ export function NewProject({ initialTemplate, initialName = '', preview, submit,
       }}>
         <legend>Выберите шаблон</legend>
         <div className="new-project-grid">
-          {selectableTemplates.map(item => {
-            const id = item.id as TemplateId
-            return <div key={id} className="template-card">
-              <div className={`template-art ${id}`}>{preview(id)}</div>
-              <label className="new-project-option">
-                <input type="radio" name="template" value={id} checked={template === id}
-                  aria-labelledby={`template-name-${id}`} aria-describedby={`template-description-${id}`} onChange={() => setTemplate(id)} />
-                <strong id={`template-name-${id}`}>{item.name}</strong>
-                <span id={`template-description-${id}`}>{templateDefinitions[id].description}</span>
-              </label>
-            </div>
-          })}
+          <TemplateCollection>{renderTemplate}</TemplateCollection>
         </div>
       </fieldset>
       {children}
