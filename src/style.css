@@ -50,7 +50,7 @@ h3 { font-size: 1rem; }
 img, canvas { display: block; max-width: 100%; }
 .shell { max-width: 1712px; margin-inline: auto; width: calc(100% - 2 * var(--gutter)); }
 .topbar { height: 72px; background: var(--paper); border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding-inline: var(--gutter); gap: 20px; }
-.project-header, .guest-template-layout .topbar { grid-template-columns: minmax(0, 1fr) auto; }
+.project-header, .guest-template-layout .topbar:not(:has(> .nav)) { grid-template-columns: minmax(0, 1fr) auto; }
 .brand { justify-self: start; }
 .brand img { width: 138px; }
 .topbar :is(.brand, .nav button):hover:enabled { background: transparent; }
@@ -159,9 +159,11 @@ img, canvas { display: block; max-width: 100%; }
   body:has(.guest-template-layout) { min-width: 0; }
   .guest-template-layout { --gutter: clamp(14px, 4vw, 24px); }
   .guest-template-layout .topbar {
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px;
     height: 60px;
   }
+  .guest-template-layout .topbar > .nav { display: none; }
   .guest-template-layout .brand img { width: clamp(76px, 26vw, 120px); }
   .guest-template-layout .header-end { grid-column: 2; grid-row: 1; gap: 6px; }
   .guest-template-layout .project-header .header-end strong { max-width: 24vw; }
