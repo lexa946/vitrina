@@ -1,3 +1,4 @@
+import { casePadding, tableCase } from './phone-table'
 import { outputCount } from '../project-query'
 import { drawFan } from './fan'
 import { drawSilkRibbon } from './silk-ribbon'
@@ -176,40 +177,29 @@ type Scene = ReturnType<typeof compose>
 type Canvas = OffscreenCanvasRenderingContext2D
 const scaled = (n: number) => n * scale
 
-function drawPhone(ctx: Canvas, scene: Scene, bitmap: ImageBitmap | undefined, frame?: ImageBitmap) {
+function drawPhone(ctx: Canvas, scene: Scene, bitmap?: ImageBitmap) {
   const { box, image, rotation, sourceRect, shadow } = scene
+  const screen = new OffscreenCanvas(Math.round(scaled(box.width)), Math.round(scaled(box.height)))
+  const surface = screen.getContext('2d')!
+  surface.fillStyle = '#182326'
+  surface.fillRect(0, 0, screen.width, screen.height)
+  if (bitmap) {
+    const crop = sourceRect ?? { x: 0, y: 0, width: bitmap.width, height: bitmap.height }
+    surface.scale(screen.width / box.width, screen.height / box.height)
+    surface.drawImage(bitmap, crop.x, crop.y, crop.width, crop.height,
+      image.x - box.x, image.y - box.y, image.width, image.height)
+  }
+  const device = tableCase(screen, undefined, .5, rotation.degrees)
   ctx.save()
-  if (rotation.degrees) {
-    ctx.translate(scaled(rotation.x), scaled(rotation.y))
-    ctx.rotate(rotation.degrees * Math.PI / 180)
-    ctx.translate(-scaled(rotation.x), -scaled(rotation.y))
-  }
-  if (shadow) {
-    ctx.save()
-    ctx.shadowColor = shadow.color
-    ctx.shadowOffsetX = shadow.x
-    ctx.shadowOffsetY = shadow.y
-    ctx.shadowBlur = shadow.blur
-    const x = Math.max(box.x, image.x), y = Math.max(box.y, image.y)
-    const width = Math.min(box.x + box.width, image.x + image.width) - x
-    const height = Math.min(box.y + box.height, image.y + image.height) - y
-    ctx.beginPath()
-    ctx.roundRect(scaled(x), scaled(y), scaled(width), scaled(height), scaled(box.radius))
-    ctx.fillStyle = shadow.color
-    ctx.fill()
-    ctx.restore()
-  }
-  ctx.beginPath()
-  ctx.roundRect(scaled(box.x), scaled(box.y), scaled(box.width), scaled(box.height), scaled(box.radius))
-  ctx.clip()
-  if (!bitmap) {
-    ctx.fillStyle = '#182326'
-    ctx.fillRect(scaled(box.x), scaled(box.y), scaled(box.width), scaled(box.height))
-  } else if (sourceRect) ctx.drawImage(bitmap, sourceRect.x, sourceRect.y, sourceRect.width, sourceRect.height,
-    scaled(image.x), scaled(image.y), scaled(image.width), scaled(image.height))
-  else ctx.drawImage(bitmap, scaled(image.x), scaled(image.y), scaled(image.width), scaled(image.height))
+  ctx.translate(scaled(rotation.x), scaled(rotation.y))
+  ctx.rotate(rotation.degrees * Math.PI / 180)
+  ctx.shadowColor = shadow?.color ?? '#10073755'
+  ctx.shadowOffsetX = shadow?.x ?? 0
+  ctx.shadowOffsetY = shadow?.y ?? 24
+  ctx.shadowBlur = shadow?.blur ?? 45
+  ctx.drawImage(device, -screen.width / 2 - casePadding, -screen.height / 2 - casePadding)
   ctx.restore()
-  if (frame) ctx.drawImage(frame, 0, 0)
+  screen.width = device.width = 1
 }
 
 function drawCallout(ctx: Canvas, bitmap: ImageBitmap, callout: NonNullable<Scene['callout']>) {
@@ -427,17 +417,16 @@ function createFrameCompositionScene(ctx: Canvas, { project, frame, source, inde
   }
   const drawDevice = async () => {
     const bitmap = source ? await sourceBitmap(source) : undefined
-    const phoneFrame = scene.phoneFrame ? await loadArt(scene.phoneFrame) : undefined
     if (scene.phoneOpacity < 1) {
       phoneSurface ??= new OffscreenCanvas(canvas.width, canvas.height)
       const phone = phoneSurface.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true })!
       phone.clearRect(0, 0, canvas.width, canvas.height)
-      drawPhone(phone, scene, bitmap, phoneFrame)
+      drawPhone(phone, scene, bitmap)
       ctx.save()
       ctx.globalAlpha = scene.phoneOpacity
       ctx.drawImage(phoneSurface, 0, 0)
       ctx.restore()
-    } else drawPhone(ctx, scene, bitmap, phoneFrame)
+    } else drawPhone(ctx, scene, bitmap)
   }
   const drawDetail = async () => {
     if (source && callout && (callout.crop || callout.demoText)) drawCallout(ctx, await sourceBitmap(source), callout)
@@ -496,7 +485,7 @@ function createFrameCompositionScene(ctx: Canvas, { project, frame, source, inde
       ctx.lineWidth = scaled(1)
       ctx.beginPath()
       ctx.moveTo(scaled(sideText.x), scaled(sideText.y))
-      ctx.lineTo(scaled(sideText.x + sideText.width), scaled(sideText.y))
+      ctx.lineTo(scaled(sideText.x + sideText.width - 12), scaled(sideText.y))
       ctx.stroke()
       ctx.restore()
     }

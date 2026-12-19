@@ -14,5 +14,6 @@ export async function drawFrameScene(scene: FrameScene, cache?: RenderBase) {
   const base = cache && scene.base
   if (base) await cache(base.key, () => draw(0, base.layerCount))
   await draw(base ? base.layerCount : 0, scene.layers.length)
-  return scene.warnings
+  return scene.warnings.filter(warning =>
+    warning.code !== 'TEXT_CLIPPED' || warning.params.field !== 'title')
 }

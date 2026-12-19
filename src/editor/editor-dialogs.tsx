@@ -6,7 +6,7 @@ import { FramePicture, SourcePicture } from '../rendering/pictures'
 import { outputFrames } from '../templates/output-frames'
 import { renderWarningMessage } from '../rendering/render-warning'
 import { templateKey } from '../templates/template-registry'
-import { compose, contain, selectableTemplates, seriesCatalogUrl, templateFor, two } from '../templates/templates'
+import { compose, contain, phoneDisplay, selectableTemplates, seriesCatalogUrl, templateFor, two } from '../templates/templates'
 import { type Phone } from '../templates/series-layout'
 import { work } from '../rendering/worker-client'
 import * as session from './editor-session'
@@ -104,7 +104,8 @@ export function FitDialog({ project, frame, source: original, close, confirm, v3
   const sourceIndex = project.frames.indexOf(frame)
   const index = v3 ? sourceIndex : frameOrder(project).indexOf(frame)
   const nextFrame = candidate.frames[sourceIndex]
-  const dimensions = v3 && { x: 0, y: 0, width: v3.phone.width / 4, height: v3.phone.height / 4 }
+  const display = v3 && phoneDisplay(v3.phone, source)
+  const dimensions = display && { x: 0, y: 0, width: display.width / 4, height: display.height / 4 }
   const scene = dimensions && v3 ? {
     box: dimensions, image: contain(dimensions, source.width * rect.width, source.height * rect.height),
     rotation: { degrees: v3.phone.rotationDegrees }, detailOutside: false,

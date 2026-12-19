@@ -1,3 +1,4 @@
+import { adaptPhone } from '../src/rendering/render-series'
 import { encodeSnapshot } from '../src/project-codec'
 import { describe, expect, it, vi } from 'vitest'
 import { apply, compactSnapshot, newProject, recordEdit, sourcesAfterCommand, trimHistory, undoRedo, type Project, type Source } from '../src/model'
@@ -105,6 +106,17 @@ describe('Модель', () => {
 })
 
 describe('Сцена A', () => {
+  it('заполняет рамку по ширине для iPhone 13 без искажения пропорций', () => {
+    const p = project()
+    const { image, box } = compose(p.template, p.frames[0], { width: 1170, height: 2532 }, p.series, 0, 3)
+    expect(box.width).toBeLessThan(177.6)
+    expect(image.height).toBeCloseTo(box.height)
+    expect(image.x).toBeCloseTo(box.x)
+    expect(image.width).toBeCloseTo(box.width)
+    expect(image.height / image.width).toBeCloseTo(2532 / 1170)
+    expect(image.y + image.height / 2).toBeCloseTo(box.y + box.height / 2)
+  })
+
   it('сохраняет геометрию, пропорции, номер и позиционный цикл', () => {
     const p = project()
     const frame = { ...p.frames[0], title: 'День под\nконтролем' }
@@ -131,6 +143,13 @@ describe('Сцена A', () => {
     const frame = { id: 'a', sourceId: 'a', title: '', sideText: 'Задачи\nсегодня' }
     const scene = compose(p.template, frame, source('a'), p.series, 0, 3)
     expect(scene.rotation).toEqual({ degrees: -10, x: 207.6, y: 346.06665 })
+    const iphone = compose(p.template, frame, { width: 1170, height: 2532 }, p.series, 0, 3)
+    const angle = -Math.PI / 18
+    for (const { box, rotation } of [scene, iphone]) {
+      expect(rotation.x - (box.width * Math.cos(angle) - box.height * Math.sin(angle)) / 2).toBeCloseTo(90.41, 0)
+      expect(rotation.y - (box.width * Math.sin(angle) + box.height * Math.cos(angle)) / 2).toBeCloseTo(203.18, 0)
+      expect(box.height).toBeCloseTo(322.1333)
+    }
     expect(scene.title.align).toBe('left')
     expect(scene.sideText).toMatchObject({ x: 18, y: 218, width: 64, bottom: 340, text: 'Задачи\nсегодня' })
     expect(compose(p.template, frame, source('a'), p.series, 8, 10).decoration).toBe(scene.decoration)
@@ -187,3 +206,30 @@ describe('Границы файлов B', () => {
     await expect(validateOutput(png(3_000_000), 'jpg')).resolves.toBe('WRONG_FORMAT')
   })
 })
+
+it('resizes a projected phone around its center including the bezel', () => {
+  const phone = { x: 0, y: 0, width: 120, height: 200, screenInset: 10, source: '', rotationDegrees: 0,
+    displayQuad: [[10, 10], [110, 10], [110, 190], [10, 190]] }
+  const fitted = adaptPhone(phone, { width: 1170, height: 2532 })
+  expect((fitted.width - 20) / (fitted.height - 20)).toBeCloseTo(1170 / 2532)
+  expect(fitted.x + fitted.width / 2).toBeCloseTo(60)
+  expect(fitted.displayQuad?.[0][0]).toBeCloseTo(fitted.x + 10)
+  expect(fitted.displayQuad?.[2][0]).toBeCloseTo(fitted.x + fitted.width - 10)
+})
+
+it.each([-200, 600])('preserves the original close-up at y=%i', y => {
+  const phone = { x: 0, y, width: 820, height: 1500, screenInset: 10, source: '', rotationDegrees: 0,
+    displayQuad: [[10, y], [810, y], [810, y + 1500], [10, y + 1500]] }
+  const fitted = adaptPhone(phone, { width: 1170, height: 2532 })
+  expect(fitted.displayQuad!.map(point => point[1])).toEqual([y, y, y + 1500, y + 1500])
+  expect(fitted.height).toBe(phone.height)
+})
+
+it.each([['detail', 160, 320], ['frameless', 102, 1479.111 / 4]] as const)(
+  'preserves the original vertical composition of %s', (id, y, height) => {
+    const p = newProject(id)
+    const { box } = compose(p.template, project().frames[0], { width: 1170, height: 2532 }, p.series, 0, 3)
+    expect(box.y).toBeCloseTo(y)
+    expect(box.height).toBeCloseTo(height)
+  },
+)
