@@ -23,3 +23,16 @@ test('frame scenes paint in order and replay every layer after the cached base',
   expect(await drawFrameScene(scene, async () => { calls.push('restore') })).toEqual(warnings)
   expect(calls).toEqual(['restore', 'text', 'overlay'])
 })
+
+test('omits title overflow in both frame and series layouts while retaining other warnings', async () => {
+  const warnings = await drawFrameScene({ layers: [], warnings: [
+    { code: 'TEXT_CLIPPED', params: { field: 'title' } },
+    { code: 'TEXT_CLIPPED', params: { field: 'title', zone: 0 } },
+    { code: 'TEXT_CLIPPED', params: { field: 'sideText' } },
+    { code: 'MISSING_GLYPHS', params: { field: 'title' } },
+  ] })
+  expect(warnings).toEqual([
+    { code: 'TEXT_CLIPPED', params: { field: 'sideText' } },
+    { code: 'MISSING_GLYPHS', params: { field: 'title' } },
+  ])
+})

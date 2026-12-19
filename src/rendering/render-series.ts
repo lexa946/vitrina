@@ -3,14 +3,14 @@ import type { MainFit, Project, Source } from '../model'
 import { defaultPlacement, fullRect } from '../project-geometry'
 import type { RenderWarning } from './render-warning'
 import { inkBounds } from './ink-bounds'
-import { contain, demoId, projectColors, typography, seriesArtUrl } from '../templates/templates'
+import { contain, phoneDisplay, demoId, projectColors, typography, seriesArtUrl } from '../templates/templates'
 import { templateKey, type SeriesTemplateId } from '../templates/template-registry'
 import { recolorBackground, recolorDecor } from './series-colors'
 import { ribbonPath } from '../templates/red-ribbon'
 import { drawLightTrail } from './light-trail'
 import { drawAcidExtension, drawCollectionCircles, drawCollectionGradient } from './collection-background'
-import { casePadding, drawTable, tableCase } from './phone-table'
-import { decorLabels, displayQuad, paletteFor, phoneTouches, resolveSeries, seriesLayerOrder, seriesModel,
+import { casePadding, caseProfile, drawTable, tableCase } from './phone-table'
+import { decorLabels, displayQuad, paletteFor, resolveSeries, seriesLayerOrder,
   textColorRole, type Phone, type Point } from '../templates/series-layout'
 import loraUrl from '../../assets/fonts/Lora-Variable.ttf?url'
 
@@ -86,9 +86,6 @@ async function phoneTexture(phone: Phone, source: Source | undefined, fit: MainF
   const width = Math.round(phone.width - inset * 2), height = Math.round(phone.height - inset * 2)
   const texture = new OffscreenCanvas(width, height)
   const ctx = texture.getContext('2d', !source && phone.displayQuad ? { willReadFrequently: true } : undefined)!
-  ctx.beginPath()
-  ctx.roundRect(0, 0, width, height, (phone.cornerRadius ?? 96) - inset)
-  ctx.clip()
   ctx.fillStyle = '#182326'
   ctx.fillRect(0, 0, width, height)
   if (!source) return texture
@@ -191,11 +188,30 @@ function drawRibbon(ctx: Canvas, index: number, count: number, palette: Record<s
   ctx.restore()
 }
 
+export function adaptPhone(phone: Phone, source: Pick<Source, 'width' | 'height'>): Phone {
+  const area = phoneDisplay(phone)
+  const fitted = phoneDisplay(phone, source)
+  const { x, y } = fitted
+  if (Math.max(x, y) < .001) return phone
+  const result = { ...phone, x: phone.x + x, y: phone.y + y,
+    width: phone.width - 2 * x, height: phone.height - 2 * y }
+  if (phone.displayQuad) {
+    const point = projection(displayQuad(phone))
+    const u = x / area.width, v = y / area.height
+    result.displayQuad = [point(u, v), point(1 - u, v), point(1 - u, 1 - v), point(u, 1 - v)].map(p => [...p])
+  }
+  return result
+}
+
 export function createSeriesScene(ctx: Canvas, id: SeriesTemplateId, project: Project, sources: ReadonlyMap<string, Source>,
   index: number, loadArt: ArtLoader, loadSource: BitmapLoader, wrap: Wrap): FrameScene {
   const layout = resolveSeries(project, id)
+  // Frame slots share references within this resolved layout, including across tiles.
+  for (const slot of layout.slots) {
+    const source = slot.frame && sources.get(slot.frame.sourceId)
+    if (source) slot.phone = adaptPhone(slot.phone, source)
+  }
   const { tile, texts, slots: phones } = layout.frames[index]
-  const base = seriesModel(id)
   const artIndex = index < 4 ? index + 1 : id === 'geometry' ? 4 : 3
   const original = paletteFor(id)
   const palette = projectColors(id, project.series)
@@ -204,16 +220,46 @@ export function createSeriesScene(ctx: Canvas, id: SeriesTemplateId, project: Pr
   const backgroundChanged = original.backgroundStart !== palette.backgroundStart || original.backgroundEnd !== palette.backgroundEnd
   const decorChanged = decorRoles.some(role => original[role] !== palette[role])
   const localQuad = (phone: Phone) => displayQuad(phone).map(([x, y]): Point => [x - tile.x, y - tile.y])
-  const shape = (devices: Phone[], x: number) => devices.map(phone =>
-    displayQuad(phone).map(([px, py]) => [Math.round(px - x), Math.round(py)]))
-  const targetShape = JSON.stringify(shape(phones.map(slot => slot.phone), tile.x))
-  const tilted = id === 'neon-events' || (id === 'red-ribbon' && phones.some(({ phone }) => !phone.displayQuad && phone.rotationDegrees))
-  const body = !tilted && base.exports.find(entry => targetShape === JSON.stringify(shape(
-    base.phones.filter(phone => phoneTouches(phone, entry)), entry.x)))
   const warnings: RenderWarning[] = []
   const order = seriesLayerOrder(id)
   const numbered = id === 'geometry' || id === 'panorama' || id === 'neon-events'
   const drawLayer = async (layer: typeof order[number]) => {
+    if (layer === 'screen' || layer === 'shadow' || layer === 'frame') {
+      if (layer === 'shadow') {
+        for (const { phone } of phones) {
+          ctx.save()
+          ctx.shadowColor = '#10073788'
+          ctx.shadowBlur = 70
+          ctx.shadowOffsetX = 36
+          ctx.shadowOffsetY = 80
+          roundedQuad(ctx, localQuad(phone), 0)
+          ctx.fillStyle = '#242137'
+          ctx.fill()
+          ctx.restore()
+        }
+      }
+      if (layer === 'screen') {
+        for (const { phone, frame, key } of phones) {
+          const screen = await phoneTexture(phone, frame && sources.get(frame.sourceId), frame?.fit, id, loadSource, project.id === demoId)
+          const quad = localQuad(phone)
+          const [a, b, , d] = quad
+          const angle = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI
+          const tilt = phone.yawDegrees || angle || (phone.displayQuad ? Math.sign(a[0] - d[0]) * 8 : 0)
+          const profiled = id === 'red-ribbon' || id === 'geometry' || id === 'gradient-collection' || id === 'panorama'
+          // Amphitheatre uses mirrored quads without explicit camera angles.
+          const yaw = id === 'panorama' && phone.displayQuad ? -Math.sign(phone.rotationDegrees) * 24 : phone.yawDegrees ?? 0
+          const profile = profiled ? caseProfile(screen.width, phone.rotationDegrees, yaw,
+            phone.pitchDegrees ?? (yaw ? 8 : 4), phone.depth ? phone.depth / phone.width : undefined) : undefined
+          const device = tableCase(screen, id === 'soft-diagonal' ? palette.accent : undefined, Number(key) / (layout.frames.length - 1), tilt, profile)
+          const projectPoint = projection(quad)
+          const u = casePadding / screen.width, v = casePadding / screen.height
+          projectTexture(ctx, device, [projectPoint(-u, -v), projectPoint(1 + u, -v),
+            projectPoint(1 + u, 1 + v), projectPoint(-u, 1 + v)], Boolean(phone.displayQuad))
+          screen.width = device.width = 1
+        }
+      }
+      return
+    }
     if (id === 'acid-accent' && index >= 4 && layer === 'decor') {
       drawAcidExtension(ctx, index, palette)
       return
@@ -226,26 +272,11 @@ export function createSeriesScene(ctx: Canvas, id: SeriesTemplateId, project: Pr
       if (layer === 'background') drawLightTrail(ctx, index, layout.frames.length, palette)
       return
     }
-    if (id === 'panorama' && layer !== 'screen') {
+    if (id === 'panorama') {
       if (layer === 'background') drawAmphitheatre(ctx, index, layout.frames.length, palette)
-      if (layer === 'shadow') {
-        for (const { phone } of phones) {
-          ctx.save()
-          roundedQuad(ctx, localQuad(phone), 0)
-          ctx.fillStyle = ctx.strokeStyle = palette.line
-          ctx.lineWidth = 34
-          ctx.shadowColor = '#08092199'
-          ctx.shadowBlur = 85
-          ctx.shadowOffsetY = 48
-          ctx.fill()
-          ctx.shadowColor = 'transparent'
-          ctx.stroke()
-          ctx.restore()
-        }
-      }
       return
     }
-    if (id === 'geometry' && layer !== 'screen') {
+    if (id === 'geometry') {
       if (layer === 'background') {
         const last = index === layout.frames.length - 1
         const bg = ctx.createLinearGradient(0, 0, 0, 1920)
@@ -266,58 +297,18 @@ export function createSeriesScene(ctx: Canvas, id: SeriesTemplateId, project: Pr
           ctx.fill()
         }
       }
-      if (layer === 'shadow') {
-        for (const { phone } of phones) {
-          ctx.save()
-          ctx.translate(phone.x - tile.x + phone.width / 2, phone.y + phone.height / 2)
-          ctx.rotate(phone.rotationDegrees * Math.PI / 180)
-          ctx.shadowColor = '#23142C55'
-          ctx.shadowOffsetY = 44
-          ctx.shadowBlur = 72
-          ctx.fillStyle = palette.line
-          ctx.beginPath()
-          ctx.roundRect(-phone.width / 2, -phone.height / 2, phone.width, phone.height, phone.cornerRadius ?? 86)
-          ctx.fill()
-          ctx.restore()
-        }
-      }
       return
     }
     if (id === 'soft-diagonal') {
       if (layer === 'background') drawTable(ctx, index, layout.frames.length, palette)
-      if (layer === 'shadow') {
-        for (const { phone } of layout.slots) {
-          if (Math.abs(phone.x - tile.x) > 1080) continue
-          ctx.save()
-          ctx.shadowColor = '#10073788'
-          ctx.shadowBlur = 70
-          ctx.shadowOffsetX = 36
-          ctx.shadowOffsetY = 80
-          roundedQuad(ctx, localQuad(phone), .05)
-          ctx.fillStyle = '#242137'
-          ctx.fill()
-          ctx.restore()
-        }
-      }
-      if (layer === 'screen') {
-        for (const { phone, frame, key } of phones) {
-          const screen = await phoneTexture(phone, frame && sources.get(frame.sourceId), frame?.fit, id, loadSource, false)
-          const device = tableCase(screen, palette.accent, Number(key) / (layout.frames.length - 1))
-          const projectPoint = projection(localQuad(phone))
-          const u = casePadding / screen.width, v = casePadding / screen.height
-          projectTexture(ctx, device, [projectPoint(-u, -v), projectPoint(1 + u, -v),
-            projectPoint(1 + u, 1 + v), projectPoint(-u, 1 + v)], true)
-          screen.width = device.width = 1
-        }
-      }
       return
     }
     if (id === 'red-ribbon' && (layer === 'background' || layer === 'decor')) {
       if (layer === 'background') drawRibbon(ctx, index, layout.frames.length, palette)
       return
     }
-    if (layer === 'background' || layer === 'decor' || ((layer === 'shadow' || layer === 'frame') && body)) {
-      const url = seriesArtUrl(id, layer, body && (layer === 'shadow' || layer === 'frame') ? body.frame : artIndex)
+    if (layer === 'background' || layer === 'decor') {
+      const url = seriesArtUrl(id, layer, artIndex)
       if (!url) return
       const art = await loadArt(url)
       if (layer === 'decor' && decorChanged) {
@@ -340,41 +331,6 @@ export function createSeriesScene(ctx: Canvas, id: SeriesTemplateId, project: Pr
         }
       }
       return
-    }
-    if (layer === 'shadow') {
-      for (const { phone } of phones) {
-        ctx.save()
-        ctx.shadowColor = '#20182966'
-        ctx.shadowBlur = 35
-        ctx.shadowOffsetY = 25
-        if (tilted) {
-          ctx.translate(phone.x - tile.x + phone.width / 2, phone.y + phone.height / 2)
-          ctx.rotate(phone.rotationDegrees * Math.PI / 180)
-          ctx.beginPath()
-          ctx.roundRect(-phone.width / 2, -phone.height / 2, phone.width, phone.height, phone.cornerRadius ?? 96)
-          ctx.fillStyle = '#17191E'
-          ctx.fill()
-          ctx.restore()
-          continue
-        }
-        roundedQuad(ctx, localQuad(phone), 0.065)
-        const metal = ctx.createLinearGradient(0, 0, 1080, 1920)
-        metal.addColorStop(0, '#9CAAAF')
-        metal.addColorStop(0.5, '#263338')
-        metal.addColorStop(1, '#607178')
-        ctx.fillStyle = metal
-        ctx.fill()
-        ctx.restore()
-      }
-    }
-    if (layer === 'screen') {
-      for (const { phone, frame } of phones) {
-        const source = frame && sources.get(frame.sourceId)
-        const texture = await phoneTexture(phone, source, frame?.fit, id, loadSource, project.id === demoId)
-        projectTexture(ctx, texture, localQuad(phone), Boolean(phone.displayQuad))
-        texture.width = 1
-        texture.height = 1
-      }
     }
   }
   const drawTexts = async () => {

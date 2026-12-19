@@ -164,13 +164,30 @@ export function contain(box: Rect, width: number, height: number): Rect {
   return { x: box.x + (box.width - w) / 2, y: box.y + (box.height - h) / 2, width: w, height: h }
 }
 
+export function phoneDisplay(phone: Rect & { safeAreaInset?: number; screenInset?: number }, source?: Pick<Source, 'width' | 'height'>) {
+  const inset = phone.safeAreaInset ?? phone.screenInset ?? 16
+  const area = { x: 0, y: 0, width: phone.width - 2 * inset, height: phone.height - 2 * inset }
+  return source ? contain(area, source.width, source.height) : area
+}
+
 export function compose(
   ref: Project['template'], frame: Frame, source: Pick<Source, 'width' | 'height'>,
   series: Series, index: number, total: number, demo = false,
 ) {
   const template = frameTemplatesById.get(ref.id)
   if (!template || ref.version !== template.version) throw Error('TemplateUnavailable')
-  const { screen, title, header, art, sideText, callout, shadow } = template
+  const { screen: original, title, header, art, sideText, callout, shadow } = template
+  const bounds = contain(original, source.width, source.height)
+  if (ref.id === 'offset') {
+    // Anchor the rotated top-left corner beside the caption, as in the original close-up.
+    const angle = original.rotationDeg * Math.PI / 180
+    const dx = (bounds.width - original.width) / 2
+    const dy = (bounds.height - original.height) / 2
+    bounds.x += dx * Math.cos(angle) - dy * Math.sin(angle)
+    bounds.y += dx * Math.sin(angle) + dy * Math.cos(angle)
+  }
+  const screen = Math.max(original.width - bounds.width, original.height - bounds.height) < .001
+    ? original : { ...original, ...bounds }
   const rotation = {
     degrees: screen.rotationDeg, x: screen.x + screen.width / 2, y: screen.y + screen.height / 2,
   }
@@ -199,7 +216,6 @@ export function compose(
       opacity: settings?.decorOpacity ?? fanDefaults.decorOpacity } : undefined,
     background: !procedural && first === template.gradient.first && last === template.gradient.last ? template.background : undefined,
     decoration: decor ? artwork[decor] ?? artUrl(decor) : undefined,
-    phoneFrame: art.phoneFrame ? artUrl(art.phoneFrame) : undefined,
     box: screen, image, rotation, shadow, sourceRect: fit?.rect ? sourceRect : undefined,
     detailOutside: Boolean(callout && crop && fit?.rect && !containsRect(rect, crop)),
     phoneOpacity: template.phoneGroupOpacity ?? 1,
