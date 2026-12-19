@@ -93,6 +93,19 @@ test('private reports, browser event limits and cohort counts', { skip: !process
   const older = (await create(user, 'offset')).json().projectId
   const newest = (await create(user, 'detail')).json().projectId
   assert.equal((await setPro(admin, false)).statusCode, 200)
+  const grant = (days: number) => mutate(admin, '/admin/subscription', { email: 'user@example.org', isPro: true, days })
+  assert.equal((await grant(0)).statusCode, 422)
+  const expiry = (await grant(7)).json().proExpiresAt
+  assert.ok(Math.abs(Date.parse(expiry) - Date.now() - 7 * 86400000) < 60000)
+  const currentUser = async () => (await app.inject({url: sessionUrl, headers: user})).json().account
+  assert.equal((await currentUser()).proExpiresAt, expiry)
+  const extend = () => mutate(admin, '/admin/subscription', { email: 'user@example.org', isPro: true, extendFrom: expiry, days: 7 })
+  assert.equal(Date.parse((await extend()).json().proExpiresAt), Date.parse(expiry) + 7 * 86400000)
+  assert.equal((await extend()).statusCode, 409)
+  await pool.query("UPDATE cabinet_accounts SET pro_expires_at=now()-interval '1 second' WHERE email='user@example.org'")
+  assert.equal((await currentUser()).isPro, false)
+  assert.equal((await users(admin, 'plan=free&q=user')).json().total, 1)
+  assert.equal((await create(user, 'frameless')).json().code, 'ProRequired')
   const projectHeaders = {...user, 'x-skrinpak-account': (await app.inject({url: sessionUrl, headers: user})).json().account.id,
     'x-skrinpak-snapshot-schema': '2'}
   const read = (suffix: string) => app.inject({url: '/api/v1/projects' + suffix, headers: projectHeaders})

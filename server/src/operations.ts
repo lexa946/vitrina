@@ -22,7 +22,7 @@ export async function accountTransaction<T>(
 ) {
   return transaction(pool, async db => {
     await checkSession(db, session)
-    const account = await db.query('SELECT is_pro FROM cabinet_accounts WHERE id=$1 FOR UPDATE', [session.accountId])
+    const account = await db.query('SELECT cabinet_pro_active(is_pro,pro_expires_at) AS is_pro FROM cabinet_accounts WHERE id=$1 FOR UPDATE', [session.accountId])
     session.isPro = account.rows[0].is_pro
     return action(db)
   })

@@ -26,7 +26,7 @@ const schemas: Record<string, object> = {
   Fork: z.toJSONSchema(forkBody, { io: 'input' }),
   Challenge: z.toJSONSchema(challengeBody, { io: 'input' }),
   Verify: z.toJSONSchema(verifyBody, { io: 'input' }),
-  Account: required({ id, email: { type: 'string', format: 'email' }, isAdmin: { type: 'boolean' }, isPro: { type: 'boolean' } }),
+  Account: required({ id, email: { type: 'string', format: 'email' }, isAdmin: { type: 'boolean' }, proExpiresAt: { anyOf: [date, { type: 'null' }] }, isPro: { type: 'boolean' } }),
   Error: required({ code: { type: 'string' }, requestId: id }),
   AccountSummary: required({ projects: count }),
   Session: {
@@ -126,7 +126,7 @@ paths['/admin/users'] = { get: {
 }}
 paths['/admin/subscription'] = { put: {
   operationId: 'setSubscription',
-  requestBody: { required: true, content: json(required({ email: { type: 'string', format: 'email' }, isPro: { type: 'boolean' } })) },
+  requestBody: { required: true, content: json({ type: 'object', required: ['email', 'isPro'], properties: { email: { type: 'string', format: 'email' }, isPro: { type: 'boolean' }, days: { type: 'integer', minimum: 1, maximum: 3650 }, months: { type: 'integer', enum: [1, 3, 6, 12] }, extendFrom: date } }) },
   responses: { 200: { description: 'Subscription updated' }, 404: { description: 'Not found' } },
 }}
 paths['/admin/overview'] = { get: {

@@ -24,16 +24,44 @@ test('admin shares the cabinet header, menu and responsive layout', async ({ pag
   await expect(page).toHaveURL(/admin\?days=30$/)
   await expect(page.getByText('42%', { exact: true })).toBeVisible()
   const user = { id: crypto.randomUUID(), email: 'reader@example.org', isAdmin: false, isPro: false,
-    projects: 1, createdAt: new Date().toISOString() }
+    projects: 1, createdAt: new Date().toISOString(), proExpiresAt: null as string | null }
   await page.route('**/api/v1/admin/users?*', route => route.fulfill({ json: { users: [user], total: 1, size: 20 } }))
   await page.route('**/api/v1/admin/subscription', route => {
+    const body = route.request().postDataJSON()
+    if (body.isPro && user.isPro) {
+      expect(body.extendFrom).toBe(user.proExpiresAt)
+      expect(body.months).toBe(3)
+    } else if (body.isPro) {
+      expect(body.days).toBe(7)
+      user.proExpiresAt = new Date(Date.now() + 7 * 86400000).toISOString()
+    }
     user.isPro = route.request().postDataJSON().isPro
     return route.fulfill({ json: user })
   })
   await page.getByRole('button', { name: 'Пользователи' }).click()
   await page.getByRole('button', { name: 'Назначить PRO' }).click()
+  await page.getByLabel('Количество дней').fill('7')
+  await page.getByRole('dialog').getByRole('button', { name: 'Назначить PRO' }).click()
   await expect(page.getByText('1 / 10', { exact: true })).toBeVisible()
+  const actions = page.locator('.plan-actions button')
+  await expect(actions).toHaveCount(2)
+  expect(await actions.evaluateAll(([a, b]) => {
+    const first = a.getBoundingClientRect()
+    const second = b.getBoundingClientRect()
+    return first.top === second.top && first.right < second.left
+  })).toBe(true)
+  await page.getByRole('button', { name: 'Продлить PRO' }).click()
+  const modal = page.getByRole('dialog')
+  await modal.getByRole('button', { name: '+3 месяца' }).click()
+  await expect(modal.locator('.plan-result')).toContainText('После продления')
+  await page.setViewportSize({ width: 390, height: 800 })
+  expect(await modal.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await modal.getByRole('button', { name: 'Продлить PRO' }).click()
+  await expect(modal).toHaveCount(0)
   await page.getByRole('button', { name: 'Снять PRO' }).click()
+  await expect(modal.locator('.revoke-account')).toContainText(user.email)
+  await expect(modal.locator('.revoke-storage')).toContainText('Проект сохранится')
+  expect(await modal.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
   await page.getByRole('button', { name: 'Отмена' }).click()
   expect(user.isPro).toBe(true)
   await page.getByRole('button', { name: 'Снять PRO' }).click()
@@ -50,4 +78,17 @@ test('admin shares the cabinet header, menu and responsive layout', async ({ pag
   await page.locator('.account-menu summary').click()
   await page.getByRole('button', { name: 'Настройки аккаунта' }).click()
   await expect(page).toHaveURL(/\/account$/)
+})
+
+test('истечение PRO обновляет открытый каталог', async ({ page }) => {
+  const account = { id: crypto.randomUUID(), email: 'reader@example.org', isAdmin: false }
+  let end = 0
+  await page.route('**/api/v1/**', route => {
+    if (!route.request().url().endsWith('/session')) return route.fulfill({ json: { projects: [] } })
+    end ||= Date.now() + 2000
+    return route.fulfill({ json: { account: { ...account, isPro: Date.now() < end, proExpiresAt: new Date(end).toISOString() }, csrf: 'sample' } })
+  })
+  await page.goto('/templates')
+  await expect(page.locator('.pro-collection')).toContainText('Коллекция')
+  await expect(page.locator('.catalog .is-locked')).toHaveCount(9)
 })

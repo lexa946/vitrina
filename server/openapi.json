@@ -2072,6 +2072,10 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": [
+                  "email",
+                  "isPro"
+                ],
                 "properties": {
                   "email": {
                     "type": "string",
@@ -2079,12 +2083,26 @@
                   },
                   "isPro": {
                     "type": "boolean"
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3650
+                  },
+                  "months": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      3,
+                      6,
+                      12
+                    ]
+                  },
+                  "extendFrom": {
+                    "type": "string",
+                    "format": "date-time"
                   }
-                },
-                "required": [
-                  "email",
-                  "isPro"
-                ]
+                }
               }
             }
           }
@@ -3339,6 +3357,17 @@
           "isAdmin": {
             "type": "boolean"
           },
+          "proExpiresAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "isPro": {
             "type": "boolean"
           }
@@ -3347,6 +3376,7 @@
           "id",
           "email",
           "isAdmin",
+          "proExpiresAt",
           "isPro"
         ]
       },

@@ -9,6 +9,8 @@ export function useCabinetIdentity(getCredentials: () => Credentials | null,
   const [ready, setReady] = useState(!cabinetEnabled || location.origin !== cabinetOrigin)
   const callbacks = useRef({ getCredentials, accept, onError })
   callbacks.current = { getCredentials, accept, onError }
+  const account = getCredentials()?.account
+  const refreshSession = useRef<() => Promise<void>>(async () => {})
   useEffect(() => {
     if (!cabinetEnabled || location.origin !== cabinetOrigin) return
     let active = true
@@ -22,7 +24,7 @@ export function useCabinetIdentity(getCredentials: () => Credentials | null,
         if (!active || request.signal.aborted || callbacks.current.getCredentials() !== previous) return
         if (previous && (!identity.account || previous.account.id !== identity.account.id)) {
           callbacks.current.onError(new ApiError(401, 'SignInRequired'))
-        } else if (identity.account && identity.csrf && (previous?.csrf !== identity.csrf || previous.account.isPro !== identity.account.isPro || previous.account.isAdmin !== identity.account.isAdmin) && !cloud.getState().locked) {
+        } else if (identity.account && identity.csrf && (previous?.csrf !== identity.csrf || previous.account.isPro !== identity.account.isPro || previous.account.proExpiresAt !== identity.account.proExpiresAt || previous.account.isAdmin !== identity.account.isAdmin) && !cloud.getState().locked) {
           await callbacks.current.accept({ account: identity.account, csrf: identity.csrf }, initial)
         }
       } catch { /* The guest workspace remains usable while the cabinet is offline. */ }
@@ -30,7 +32,8 @@ export function useCabinetIdentity(getCredentials: () => Credentials | null,
         if (active && !request.signal.aborted) setReady(true)
       }
     }
-    const onFocus = () => void refresh(false)
+    const onFocus = () => refresh(false)
+    refreshSession.current = onFocus
     void refresh(true)
     window.addEventListener('focus', onFocus)
     accountChannel?.addEventListener('message', onFocus)
@@ -41,6 +44,19 @@ export function useCabinetIdentity(getCredentials: () => Credentials | null,
       accountChannel?.removeEventListener('message', onFocus)
     }
   }, [])
+  useEffect(() => {
+    if (!account?.isPro || !account.proExpiresAt || account.isAdmin) return
+    const end = Date.parse(account.proExpiresAt)
+    let timer: number
+    let active = true
+    const check = async () => {
+      const delay = end - Date.now()
+      if (delay <= 0) await refreshSession.current()
+      if (active) timer = window.setTimeout(check, delay <= 0 ? 30000 : Math.min(delay, 2147483647))
+    }
+    void check()
+    return () => { active = false; clearTimeout(timer) }
+  }, [account?.isPro, account?.proExpiresAt, account?.isAdmin])
   return ready
 }
 
