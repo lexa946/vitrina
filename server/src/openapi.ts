@@ -119,6 +119,11 @@ for (const name of ['start','events']) {
     responses: {204:{description:'Accepted'},400:{description:'Invalid event'},403:{description:'Rejected'},429:{description:'Rate limit'}},
   }}
 }
+paths['/admin/users'] = { get: {
+  operationId: 'adminUsers',
+  parameters: ['q', 'plan', 'order', 'page'].map(name => ({ name, in: 'query', schema: { type: name === 'page' ? 'integer' : 'string' } })),
+  responses: { 200: { description: 'Users and cloud project counts', content: json({ type: 'object' }) }, 404: { description: 'Not found' } },
+}}
 paths['/admin/subscription'] = { put: {
   operationId: 'setSubscription',
   requestBody: { required: true, content: json(required({ email: { type: 'string', format: 'email' }, isPro: { type: 'boolean' } })) },

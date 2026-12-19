@@ -78,6 +78,18 @@ test('private reports, browser event limits and cohort counts', { skip: !process
   assert.equal((await create(user, 'offset')).json().code, 'ProjectLimitReached')
   assert.equal((await setPro(admin, true)).statusCode, 200)
   assert.equal((await create(user, 'frameless')).statusCode, 201)
+  async function users(actor: typeof user, query: string) {
+    const session = (await app.inject({url: sessionUrl, headers: actor})).json()
+    return app.inject({url: '/api/v1/admin/users?' + query, headers: {...actor, 'x-skrinpak-account': session.account.id}})
+  }
+  assert.equal((await users(user, '')).statusCode, 404)
+  const found = (await users(admin, 'q=USER%40&plan=pro')).json()
+  assert.equal(found.total, 1)
+  assert.equal(found.users[0].projects, 2)
+  assert.equal(found.users[0].isPro, true)
+  assert.equal((await users(admin, 'plan=free&q=user')).json().total, 0)
+  assert.equal((await users(admin, 'q=admin')).json().users[0].isAdmin, true)
+  assert.equal((await users(admin, 'page=0')).statusCode, 422)
   const older = (await create(user, 'offset')).json().projectId
   const newest = (await create(user, 'detail')).json().projectId
   assert.equal((await setPro(admin, false)).statusCode, 200)

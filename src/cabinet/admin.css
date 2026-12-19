@@ -51,5 +51,18 @@
   .admin-actions > div button { flex: auto; padding: 6px 4px; font-size: 13px; }
 }
 
-.admin-subscription { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
-.admin-subscription input, .admin-subscription select { padding: 10px; border: 1px solid #ccc; border-radius: 8px; font: inherit; }
+.admin-tabs { margin-bottom: 28px; }
+.user-filters, .user-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
+.user-filters input { font: inherit; background: white; border: 1px solid var(--line); padding: 12px 16px; border-radius: 12px; width: min(100%, 380px); }
+.user-table { margin: 16px 0; overflow-x: auto; background: white; border: 1px solid var(--line); border-radius: 16px; }
+.user-table table { width: 100%; border-collapse: collapse; text-align: left; }
+.user-table th, .user-table td { padding: 14px 18px; white-space: nowrap; }
+.user-table th { background: #f0f3ea; color: var(--muted); font-size: 14px; }
+.user-table th button.plain { font: inherit; color: inherit; padding: 0; }
+.user-table td { border-top: 1px solid var(--line); }
+.user-table td:first-child { white-space: normal; overflow-wrap: anywhere; min-width: 190px; }
+.user-table td:last-child, .user-table th:last-child { text-align: right; }
+.user-table td button { min-width: 148px; padding: 9px 14px; }
+.user-table strong { background: var(--dark); color: var(--lime); border-radius: 7px; padding: 4px 9px; font-size: 12px; }
+.user-pages p { margin-right: auto; }
+.admin-page [role=status], .admin-page dialog p { overflow-wrap: anywhere; }

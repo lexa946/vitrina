@@ -3,6 +3,7 @@ import { api, ApiError, type Credentials } from './api'
 import { CabinetIcon } from './visual'
 import { templates } from '../templates/templates'
 import type { AdminReport } from './admin-report'
+import { AdminUsers } from './admin-users'
 import './admin.css'
 
 const num = (n: number) => n.toLocaleString('ru-RU', { maximumFractionDigits: 1 })
@@ -11,8 +12,12 @@ const time = (n: number | null) => n == null ? '—' : n < 60 ? num(n) + ' с' :
 const periods = [1, 7, 30]
 
 export function Admin({ auth }: { auth: Credentials }) {
-  const [message, setMessage] = useState('')
-  const [saving, setSaving] = useState(false)
+  const [users, setUsers] = useState(location.hash === '#users')
+  useEffect(() => {
+    const sync = () => setUsers(location.hash === '#users')
+    window.addEventListener('hashchange', sync)
+    return () => window.removeEventListener('hashchange', sync)
+  }, [])
   const initial = Number(new URLSearchParams(location.search).get('days'))
   const [days, setDays] = useState(periods.includes(initial) ? initial : 7)
   const [reload, setReload] = useState(0)
@@ -20,6 +25,7 @@ export function Admin({ auth }: { auth: Credentials }) {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   useEffect(() => {
+    if (users) return
     const controller = new AbortController()
     const { signal } = controller
     setLoading(true)
@@ -34,30 +40,16 @@ export function Admin({ auth }: { auth: Credentials }) {
         ? 'Слишком много запросов. Обновите отчёт через минуту.' : 'Не удалось загрузить отчёт. Попробуйте обновить его.')
     }).finally(() => { if (!signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [auth, days, reload])
+  }, [auth, days, reload, users])
 
   return <main className="shell cabinet-list admin-page">
-    <form className="admin-subscription" onSubmit={async event => {
-      event.preventDefault()
-      if (saving) return
-      const data = new FormData(event.currentTarget)
-      const email = String(data.get('email')).trim()
-      const isPro = data.get('plan') === 'pro'
-      setSaving(true)
-      setMessage('')
-      try {
-        await api('/admin/subscription', { method: 'PUT', body: { email, isPro } }, auth)
-        setMessage(email + (isPro ? ' — PRO подключён' : ' — PRO отключён'))
-      } catch (error) {
-        setMessage(error instanceof ApiError && error.status === 404 ? 'Аккаунт не найден' : 'Не удалось изменить подписку')
-      } finally { setSaving(false) }
-    }}>
-      <h2>Подписка PRO</h2>
-      <input type="email" name="email" required placeholder="Почта пользователя" aria-label="Почта пользователя" />
-      <select name="plan" aria-label="Действие"><option value="pro">Назначить PRO</option><option value="free">Снять PRO</option></select>
-      <button className="primary" disabled={saving}>Применить</button>
-      <span role="status">{message}</span>
-    </form>
+    <nav className="admin-actions admin-tabs" aria-label="Разделы админки">
+      <div>
+        <button aria-pressed={!users} onClick={() => { location.hash = 'stats' }}>Статистика</button>
+        <button aria-pressed={users} onClick={() => { location.hash = 'users' }}>Пользователи</button>
+      </div>
+    </nav>
+    {users ? <AdminUsers auth={auth} /> : <>
     <div className="admin-heading">
       <div><h1>Аналитика</h1><p>Период включает сегодня · Московское время</p></div>
       <div className="admin-actions">
@@ -74,6 +66,7 @@ export function Admin({ auth }: { auth: Credentials }) {
     </div>
     {error && <p className="alert" role="alert">{error}</p>}
     {report?.days === days ? <Report r={report} /> : !error && <p role="status">Загружаем отчёт…</p>}
+    </>}
   </main>
 }
 

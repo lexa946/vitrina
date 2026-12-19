@@ -4,7 +4,7 @@ test('admin shares the cabinet header, menu and responsive layout', async ({ pag
   const account = { id: crypto.randomUUID(), email: 'admin@example.org', isAdmin: true }
   await page.route('**/api/v1/session', route => route.fulfill({ json: { account, csrf: 'sample', testMode: true } }))
   await page.route('**/api/v1/account', route => route.fulfill({ json: { projects: 0 } }))
-  await page.route('**/api/v1/projects?*', route => route.fulfill({ json: { projects: [] } }))
+  await page.route('**/api/v1/projects*', route => route.fulfill({ json: { projects: [] } }))
   await page.route('**/api/v1/analytics/**', route => route.fulfill({ status: 204 }))
   // The server access check is covered in the PostgreSQL integration test.
   await page.route('**/admin', async route => {
@@ -23,6 +23,22 @@ test('admin shares the cabinet header, menu and responsive layout', async ({ pag
   await page.getByRole('button', { name: '30 дней' }).click()
   await expect(page).toHaveURL(/admin\?days=30$/)
   await expect(page.getByText('42%', { exact: true })).toBeVisible()
+  const user = { id: crypto.randomUUID(), email: 'reader@example.org', isAdmin: false, isPro: false,
+    projects: 1, createdAt: new Date().toISOString() }
+  await page.route('**/api/v1/admin/users?*', route => route.fulfill({ json: { users: [user], total: 1, size: 20 } }))
+  await page.route('**/api/v1/admin/subscription', route => {
+    user.isPro = route.request().postDataJSON().isPro
+    return route.fulfill({ json: user })
+  })
+  await page.getByRole('button', { name: 'Пользователи' }).click()
+  await page.getByRole('button', { name: 'Назначить PRO' }).click()
+  await expect(page.getByText('1 / 10', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Снять PRO' }).click()
+  await page.getByRole('button', { name: 'Отмена' }).click()
+  expect(user.isPro).toBe(true)
+  await page.getByRole('button', { name: 'Снять PRO' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Снять PRO' }).click()
+  await expect(page.getByText('1 / 1', { exact: true })).toBeVisible()
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
     await page.locator('.account-menu summary').click()
