@@ -54,9 +54,10 @@ services:
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5181/api/v1/session').then(res => { if (!res.ok) process.exit(1) }).catch(() => process.exit(1))"]
-      interval: 3s
+      interval: 30s
+      start_interval: 3s
       timeout: 2s
-      retries: 5
+      retries: 3
       start_period: 40s
 
   cabinet-db:
@@ -70,9 +71,11 @@ services:
       - database:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "skrinpak_probe", "-d", "skrinpak_probe"]
-      interval: 2s
+      interval: 30s
+      start_interval: 2s
+      start_period: 40s
       timeout: 2s
-      retries: 20
+      retries: 3
 
   cabinet-objects:
     restart: unless-stopped
@@ -85,6 +88,10 @@ services:
       - /bin/sh
       - -ec
       - |
+        # Reduce Go scheduler wakeups on Docker Desktop after reopening volumes.
+        if [ "${COMPOSE_PROJECT_NAME}" = "skrinpak-dev" ]; then
+          export GOMAXPROCS=1
+        fi
         umask 077
         cp /run/seaweed-iam-source.json /run/seaweed-iam/iam.json
         chmod 600 /run/seaweed-iam/iam.json
@@ -115,7 +122,7 @@ services:
     ports:
       - "127.0.0.1:${SKRINPAK_DEV_PORT:-5173}:5173"
     environment:
-      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_USEPOLLING: "${SKRINPAK_DEV_POLLING:-true}"
       VITE_CABINET_TEST: "1"
       VITE_SUPPORT_EMAIL: "${VITE_SUPPORT_EMAIL:-}"
       VITE_CABINET_ORIGIN: "http://localhost:${SKRINPAK_DEV_PORT:-5173}"
@@ -135,7 +142,9 @@ services:
       - ./vite.config.ts:/app/vite.config.ts:ro
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/api/v1/session').then(async res => { if (!res.ok) process.exit(1) }).catch(() => process.exit(1))"]
-      interval: 5s
+      interval: 30s
+      start_interval: 5s
+      start_period: 30s
       timeout: 3s
       retries: 3
 

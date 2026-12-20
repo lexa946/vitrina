@@ -41,7 +41,7 @@ npm run dev
 
 ### Первый запуск в продакшене
 
-Используйте Docker Compose с поддержкой `configs.content`. В корне проекта скопируйте `.env.example` в `.env`, если файла ещё нет. Не добавляйте `.env` в Git.
+Используйте Docker Compose с поддержкой `configs.content` и `healthcheck.start_interval`. В корне проекта скопируйте `.env.example` в `.env`, если файла ещё нет. Не добавляйте `.env` в Git.
 
 - Укажите в `SKRINPAK_ORIGIN` публичный HTTPS-адрес без завершающего слеша. Направьте внешний HTTPS-прокси на HTTP-порт `SKRINPAK_PORT` (по умолчанию 8905).
 - Заполните `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` и `SMTP_FROM` по [инструкции сервера](server/README.md). Без SMTP вход по коду недоступен.
@@ -74,6 +74,10 @@ docker compose ps
 ```sh
 docker compose --env-file .env.local -p skrinpak-dev --profile dev up -d --build --wait dev
 ```
+
+В Docker Vite проверяет изменения исходников и ресурсов раз в секунду. Если файловая система передаёт события изменений в контейнер (например, на Linux), можно задать `SKRINPAK_DEV_POLLING=false` в файле окружения и повторить команду запуска. Если автообновление перестало работать, верните `true`.
+
+Только в проекте Compose с именем `skrinpak-dev` для SeaweedFS задано `GOMAXPROCS=1`. Это снижает нагрузку в простое после повторного открытия томов и может ограничить скорость параллельной обработки файлов. В основном проекте `skrinpak` сохраняются настройки SeaweedFS по умолчанию.
 
 ## Структура
 

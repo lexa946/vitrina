@@ -61,6 +61,8 @@ export default defineConfig({
   },
   server: process.env.VITE_CABINET_TEST === '1' ? {
     host: 'localhost', port: 5180, strictPort: true,
+    // Docker Desktop may not forward file events from Windows bind mounts.
+    watch: { interval: 1000, binaryInterval: 1000 },
     proxy: { '/api/v1': { target: process.env.CABINET_PROXY_TARGET ?? 'http://127.0.0.1:5181' } },
   } : undefined,
   preview: {

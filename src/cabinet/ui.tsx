@@ -68,12 +68,17 @@ export function Login({ onSuccess, close, emailHint = '' }: {
     if (challenge && !busy) input.current?.focus()
   }, [challenge, busy])
   const timer = Math.max(0, Math.ceil((next - now) / 1000))
+  const countingDown = timer > 0
   const lifetime = useRef(new AbortController())
   useEffect(() => {
     const signal = lifetime.current
-    const tick = window.setInterval(() => setNow(Date.now()), 500)
-    return () => { window.clearInterval(tick); signal.abort() }
+    return () => signal.abort()
   }, [])
+  useEffect(() => {
+    if (!countingDown) return
+    const tick = window.setInterval(() => setNow(Date.now()), 500)
+    return () => window.clearInterval(tick)
+  }, [countingDown])
   const mask = email.replace(/^(.)([^@]*)@/, '$1•••@')
   const submit = async (send: boolean, digits = code) => {
     if (busy || (send ? timer > 0 : digits.length !== 6)) return
