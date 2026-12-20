@@ -1,3 +1,4 @@
+import { startLocalSeries } from '../local-series'
 import { readFile } from 'node:fs/promises'
 import { unzipSync } from 'fflate'
 import path from 'node:path'
@@ -7,11 +8,8 @@ import { isSeriesComposition, templateIds } from '../../src/templates/template-r
 const files = ['01-today', '02-calendar', '03-projects', '04-focus', '05-progress']
   .map(name => path.resolve(`assets/punkt-screens/${name}.png`))
 
-async function openOffset(page: Page) {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Создать серию', exact: true }).click()
-  await page.locator('.template-card:has(.template-art.offset)').getByRole('button', { name: 'Смотреть шаблон' }).click()
-  await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+async function openOffset(page: Page, plan: 'guest' | 'pro') {
+  await startLocalSeries(page, 'offset', plan)
   await page.getByLabel('Исходные скриншоты').setInputFiles(files)
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
 }
@@ -25,7 +23,7 @@ async function switchTo(page: Page, id: string) {
 
 test('единая панель шаблонов показывает возможности текущей композиции', async ({ page }) => {
   test.setTimeout(120_000)
-  await openOffset(page)
+  await openOffset(page, 'pro')
   const panel = page.locator('.settings-panel')
   const cards = page.getByRole('listbox', { name: 'Кадры серии' }).getByRole('option')
   await panel.getByLabel('Имя приложения').fill('Пункт')
@@ -50,7 +48,8 @@ test('единая панель шаблонов показывает возмо
     await cards.first().click()
     await expect(panel.locator('.v3-settings summary')).toHaveText([/^Кадр\s*01$/, 'Вся серия'])
     const legacy = !isSeriesComposition(id)
-    await expect(panel.getByLabel('Кадров в серии')).toHaveText(legacy ? '5' : '4')
+    await expect(panel.getByLabel('Кадров в серии')).toHaveText('5')
+    await expect(cards).toHaveCount(5)
     await expect(panel.getByRole('button', { name: 'Увеличить количество кадров' })).toBeVisible()
     await expect(panel.getByRole('button', { name: 'Уменьшить количество кадров' })).toBeVisible()
     const palette = panel.getByRole('group', { name: 'Цветовая палитра' })
@@ -114,7 +113,7 @@ test('единая панель шаблонов показывает возмо
 })
 
 test('Кислотный акцент: заголовок второго кадра имеет независимый цвет', async ({ page }) => {
-  await openOffset(page)
+  await openOffset(page, 'pro')
   await switchTo(page, 'acid-accent')
   const cards = page.getByRole('listbox', { name: 'Кадры серии' }).getByRole('option')
   await cards.nth(1).click()
@@ -141,7 +140,7 @@ test('Кислотный акцент: заголовок второго кад�
 })
 
 test('мобильные настройки, тексты и подгонка переживают перезагрузку и доступны для экспорта', async ({ page }) => {
-  await openOffset(page)
+  await openOffset(page, 'guest')
   await page.setViewportSize({ width: 390, height: 844 })
   const panel = page.locator('.settings-panel')
   const settings = page.getByRole('button', { name: 'Настройки', exact: true })
@@ -160,6 +159,8 @@ test('мобильные настройки, тексты и подгонка п
     .toHaveValue('День под\nконтролем')
   await expect(page.getByText('Черновик сохранён')).toBeVisible()
   await page.reload()
+  await expect(page).toHaveURL(/\/editor\/texts$/)
+  await page.getByRole('button', { name: 'К редактированию кадра 01' }).click()
   await settings.click()
   await expect(panel.getByLabel('Заголовок кадра')).toHaveValue('День под\nконтролем')
   await expect(panel.getByLabel('Цвет текста', { exact: true })).toHaveValue('#f0e2ce')

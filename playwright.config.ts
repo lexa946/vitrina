@@ -16,5 +16,7 @@ export default defineConfig({
   webServer: [
     { command: 'node node_modules/vite/bin/vite.js preview --port 4173 --strictPort', url: 'http://localhost:4173', reuseExistingServer: false },
     { command: 'node node_modules/vite/bin/vite.js --port 4174 --strictPort', url: 'http://localhost:4174', reuseExistingServer: false },
+    { command: 'node node_modules/vite/bin/vite.js --port 4175 --strictPort', url: 'http://localhost:4175',
+      env: { VITE_CABINET_ENABLED: '1', VITE_CABINET_ORIGIN: 'http://localhost:4175' }, reuseExistingServer: false },
   ],
 })

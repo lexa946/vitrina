@@ -1,3 +1,4 @@
+import { startLocalSeries } from '../local-series'
 import { mkdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
@@ -22,10 +23,7 @@ async function shot(page: Page, name: string) {
 }
 
 async function openEditorWithFiles(page: Page, template: string, inputs: Parameters<ReturnType<Page['getByLabel']>['setInputFiles']>[0] = files) {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Создать серию', exact: true }).click()
-  await page.locator(`.template-card:has(.template-art.${template})`).getByRole('button', { name: 'Смотреть шаблон' }).click()
-  await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+  await startLocalSeries(page, template, 'pro')
   await page.getByLabel('Исходные скриншоты').setInputFiles(inputs)
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Тексты серии', exact: true })).toBeVisible()

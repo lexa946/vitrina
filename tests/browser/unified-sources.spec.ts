@@ -1,3 +1,4 @@
+import { startLocalSeries } from '../local-series'
 import { setSeriesCount } from '../series-count'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
@@ -6,10 +7,7 @@ const pictures = ['01-today', '02-calendar', '03-projects']
   .map(name => path.resolve(`assets/punkt-screens/${name}.png`))
 
 test('замена и подгонка исходника применяются вместе и отменяются одним действием', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Создать серию', exact: true }).click()
-  await page.locator('.template-card:has(.template-art.offset)').getByRole('button', { name: 'Смотреть шаблон' }).click()
-  await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+  await startLocalSeries(page, 'offset', 'guest')
   await page.getByLabel('Исходные скриншоты').setInputFiles(pictures)
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
 
@@ -39,10 +37,7 @@ test('замена и подгонка исходника применяются
 })
 
 test('предупреждение о пустом назначении ведёт к выбору файла', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Создать серию', exact: true }).click()
-  await page.locator('.template-card:has(.template-art.panorama)').getByRole('button', { name: 'Смотреть шаблон' }).click()
-  await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+  await startLocalSeries(page, 'panorama', 'pro')
   await page.getByLabel('Исходные скриншоты').setInputFiles(pictures)
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
   await setSeriesCount(page, 5)

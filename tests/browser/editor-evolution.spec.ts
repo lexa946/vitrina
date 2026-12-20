@@ -1,4 +1,5 @@
 import { startGuestSeries } from '../guest-series'
+import { openProCatalog, startLocalSeries, useTemplate } from '../local-series'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
@@ -64,9 +65,8 @@ async function packageSeries(page: Page, format: string, total: number) {
   return { bytes, images }
 }
 
-test('отмена смены, подгонка, история и предупреждения в гостевом редакторе', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Создать серию' }).click()
+test('отмена смены, подгонка, история и предупреждения в локальном редакторе с PRO', async ({ page }) => {
+  await openProCatalog(page)
   await expect(page.locator('.catalog img')).toHaveCount(12)
   await capture(page, '15-template-catalog')
   for (const [id, name] of [['frameless', '19-template-frameless'], ['title-bottom', '20-template-title-bottom']]) {
@@ -76,7 +76,7 @@ test('отмена смены, подгонка, история и предуп�
     await page.getByRole('button', { name: 'Назад', exact: true }).click()
   }
   await page.locator('.template-card:has(.template-art.offset)').getByRole('button', { name: 'Смотреть шаблон' }).click()
-  await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+  await useTemplate(page)
   await page.getByLabel('Исходные скриншоты').setInputFiles([...fixtures.slice(0, 4), fixtures[0]])
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
   await expect(page.getByRole('option')).toHaveCount(5)
@@ -257,9 +257,7 @@ test('живое превью подгонки остаётся видимым �
 test('пять шаблонов кодируют серии из 3, 5 и 10 кадров', async ({ page }) => {
   test.setTimeout(180_000)
   if (evidence) await mkdir(evidence, { recursive: true })
-  await page.goto('/')
-  await startGuestSeries(page)
-  await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
+  await startLocalSeries(page, 'clean', 'pro')
   const input = page.getByLabel('Исходные скриншоты')
   await input.setInputFiles(fixtures.slice(0, 3))
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()

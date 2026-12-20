@@ -1,3 +1,4 @@
+import { startLocalSeries } from '../local-series'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 
@@ -41,10 +42,7 @@ test('общий цвет публикуется для видимых кадр�
       if (probe.enabled && this.canvas.closest('.editor-frame')) probe.paints.push(probe.tick)
     }
   })
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Создать серию', exact: true }).click()
-  await page.locator('.template-card:has(.template-art.offset)').getByRole('button', { name: 'Смотреть шаблон' }).click()
-  await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+  await startLocalSeries(page, 'offset', 'guest')
   await page.getByLabel('Исходные скриншоты').setInputFiles(fixtures)
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
   const canvases = page.locator('.editor-frame canvas')

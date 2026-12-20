@@ -1,3 +1,4 @@
+import { startLocalSeries } from '../local-series'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
@@ -6,10 +7,7 @@ for (const template of ['offset', 'panorama']) {
   test(`подсказка имени исходника появляется с задержкой · ${template}`, async ({ page }) => {
     const file = path.resolve('assets/punkt-screens/01-today.png')
     const name = `Очень-длинное-имя-скриншота-для-проверки-обрезки-${template}.png`
-    await page.goto('/')
-    await page.getByRole('button', { name: 'Создать серию', exact: true }).click()
-    await page.locator(`.template-card:has(.template-art.${template})`).getByRole('button', { name: 'Смотреть шаблон' }).click()
-    await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+    await startLocalSeries(page, template, template === 'offset' ? 'guest' : 'pro')
     await page.getByLabel('Исходные скриншоты').setInputFiles([
       { name: '01.png', mimeType: 'image/png', buffer: await readFile(file) },
       { name: '02.png', mimeType: 'image/png', buffer: await readFile(path.resolve('assets/punkt-screens/02-calendar.png')) },

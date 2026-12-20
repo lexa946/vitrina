@@ -121,9 +121,7 @@ test('B: границы импорта, десять кадров и оба фо
 
 test('B/D: ошибки файлов, повторный релиз и отмена устаревшей подготовки', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Создать серию' }).click()
-  await page.getByRole('article').filter({ hasText: 'Чистый фокус' }).getByRole('button').click()
-  await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+  await start(page)
   const oversized = Buffer.from(await readFile(screenshotPaths[0]))
   oversized.writeUInt32BE(100_000, 16)
   await fileInput(page).setInputFiles([
@@ -179,13 +177,14 @@ async function exportedOffline(context: BrowserContext, page: Page) {
 
 test('Приватность: только известные ресурсы, экспорт обоих форматов без сети', async ({ page, context }) => {
   const assets = await readdir('dist/assets')
-  const allowed = new Set(['/', '/favicon.ico', ...assets.map(name => `/assets/${name}`)])
+  const allowed = new Set(['/favicon.svg', '/favicon.ico', ...assets.map(name => `/assets/${name}`)])
   const unexpected: string[] = []
   context.on('request', request => {
     const raw = request.url()
     const url = new URL(raw)
     if (['blob:', 'edge:', 'chrome:', 'chrome-untrusted:'].includes(url.protocol)) return
-    if (url.origin !== 'http://localhost:4173' || !allowed.has(url.pathname) || url.search ||
+    const navigation = request.isNavigationRequest() && ['/', '/editor'].includes(url.pathname)
+    if (url.origin !== 'http://localhost:4173' || (!navigation && !allowed.has(url.pathname)) || url.search ||
       !['GET', 'HEAD'].includes(request.method()) || request.postData() ||
       JSON.stringify(request.headers()).includes('private-skrinpak-token')) unexpected.push(raw)
   })

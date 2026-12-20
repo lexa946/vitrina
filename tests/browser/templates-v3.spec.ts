@@ -1,3 +1,4 @@
+import { startLocalSeries } from '../local-series'
 import { setSeriesCount } from '../series-count'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -11,11 +12,7 @@ const fixtures = ['01-today', '02-calendar', '03-projects', '04-focus', '05-prog
 const evidence = process.env.SKRINPAK_V3_EVIDENCE
 
 async function openEditorWithFiles(page: Page, id: string, files = fixtures) {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Создать серию', exact: true }).click()
-  await page.locator(`.template-card:has(.template-art.${id})`).getByRole('button', { name: 'Смотреть шаблон' }).click()
-  await page.getByRole('button', { name: 'Использовать шаблон' }).click()
-  await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
+  await startLocalSeries(page, id, 'pro')
   await page.getByLabel('Исходные скриншоты').setInputFiles(files)
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
 }
@@ -164,14 +161,19 @@ test('Конструктор восстанавливает настройки �
   }
   await cards.first().click()
   await switchTo('panorama')
-  await expect(count).toHaveText('4')
+  await expect(count).toHaveText('5')
+  await expect(heading).toHaveValue('Геометрия\nна каждый день')
+  await setSeriesCount(page, 4)
   await heading.fill('Панорама')
   await switchTo('geometry')
   await expectGeometry()
   await switchTo('panorama')
+  await expect(count).toHaveText('4')
   await expect(heading).toHaveValue('Панорама')
   await expect(page.getByText('Черновик сохранён')).toBeVisible()
   await page.reload()
+  await expect(count).toHaveText('4')
+  await expect(heading).toHaveValue('Панорама')
   await switchTo('geometry')
   await expectGeometry()
   await page.getByRole('button', { name: 'Предпросмотр', exact: true }).click()

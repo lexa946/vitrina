@@ -1,3 +1,4 @@
+import { startLocalSeries } from '../local-series'
 import { setSeriesCount } from '../series-count'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -10,10 +11,7 @@ const row = (page: Page, number: string) => page.getByRole('article', { name: `�
 const openTexts = (page: Page) => page.getByRole('button', { name: 'Тексты серии', exact: true }).click()
 
 async function openEditorWithFiles(page: Page, template: string, files = fixtures) {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Создать серию', exact: true }).click()
-  await page.locator(`.template-card:has(.template-art.${template})`).getByRole('button', { name: 'Смотреть шаблон' }).click()
-  await page.getByRole('button', { name: 'Использовать шаблон' }).click()
+  await startLocalSeries(page, template, template === 'offset' ? 'guest' : 'pro')
   await page.getByLabel('Исходные скриншоты').setInputFiles(files)
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
 }
