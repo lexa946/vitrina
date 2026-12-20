@@ -35,7 +35,7 @@ function Comparison() {
   </table></div>
 }
 
-export function Pricing() {
+export function Pricing({ connectPro }: { connectPro: () => void }) {
 
   const design = new URLSearchParams(location.search).get('design')
   const variant = design === 'classic' || design === 'compare' ? design : 'hero'
@@ -56,8 +56,8 @@ export function Pricing() {
           <h2>Подписка <em>PRO</em></h2>
           <div className="price">490 ₽ <small>за 12 месяцев</small></div>
           <ul><li>Все 12 базовых шаблонов</li><li>10 проектов в облаке</li></ul>
-          <button type="button" className="connect" onClick={() => { track('pro'); location.assign('/account') }}>Подключить PRO</button>
-          <span id="availability" role="status">Оплата и автопродление в аккаунте</span>
+          <button type="button" className="connect" onClick={() => { track('pro'); connectPro() }}>Подключить PRO</button>
+          <span id="availability">Автопродление по желанию</span>
           {art || <div className="screens" aria-hidden="true">
             <img src={first} alt="" /><img src={third} alt="" /><img src={second} alt="" />
           </div>}

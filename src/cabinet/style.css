@@ -92,27 +92,50 @@
   gap: 10px;
 }
 .account-settings dd.account-plan span { background: #eff4e8; color: #355535; }
-.upgrade-link:any-link {
-  display: inline-flex;
+.plan-link {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  max-width: 100%;
-  min-height: 38px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: var(--cabinet-dark);
-  color: white;
-  font-size: 13px;
-  line-height: 1.35;
-  font-weight: 600;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 22px 28px;
+  border-radius: 20px;
+  background: #172820;
+  color: #fff;
   text-decoration: none;
+  transition: background .15s;
 }
-.profile-info .upgrade-link { justify-self: stretch; margin-top: 3px; }
-.upgrade-link::after { content: "→"; color: var(--cabinet-primary); font-size: 17px; line-height: 1; }
-.upgrade-link:any-link:hover { background: #30483b; }
-@media (max-width: 380px) {
-  .account-plan .upgrade-link { padding-inline: 6px; gap: 4px; font-size: 12px; }
+.plan-link:hover { background: #284435; }
+.plan-link strong, .plan-link em { display: flex; align-items: center; gap: 10px; }
+.plan-link strong { font-size: 18px; font-weight: 600; }
+.plan-link b {
+  background: #dafe70;
+  color: #172820;
+  font-size: 13px;
+  line-height: 1;
+  padding: 6px 9px;
+  border-radius: 7px;
+  letter-spacing: .03em;
+}
+.plan-link small { display: block; margin-top: 8px; color: #dfebdf; font-size: 14px; }
+.plan-link em { color: #dafe70; font-size: 15px; font-style: normal; font-weight: 600; }
+.plan-link .cabinet-icon { width: 18px; height: 18px; }
+.profile-info .plan-link.compact {
+  justify-self: stretch;
+  margin: 4px 0 0;
+  padding: 13px 10px;
+  border-radius: 11px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  gap: 6px;
+}
+.plan-link.compact strong { font-size: 13px; gap: 6px; }
+.plan-link.compact b { font-size: 11px; padding: 5px 7px; }
+.plan-link.compact em { gap: 3px; font-size: 12px; }
+.profile-info .plan-link.compact .cabinet-icon { width: 14px; height: 14px; filter: brightness(0) invert(1); }
+@media (max-width: 700px) {
+  .account-settings .plan-link { padding: 18px; border-radius: 16px; }
 }
 .profile-info {
   display: grid;

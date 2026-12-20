@@ -17,7 +17,9 @@ import { canUseTemplate, hasPro, projectLimit } from './cabinet/contracts'
 import { useProjectCreation } from './cabinet/project-creation'
 import { accountChannel, useCabinetIdentity, useCabinetOpening } from './cabinet/connection'
 import { Admin } from './cabinet/admin'
-import { AccountSettings } from './cabinet/account'
+import { AccountSettings, PlanLink } from './cabinet/account'
+import { Billing } from './cabinet/billing'
+import { Modal } from './cabinet/modal'
 import { Login, Logout, NewProject, Projects, RenameProject, Transfer } from './cabinet/ui'
 import { CabinetIcon, CabinetMenu, ProfileIcon } from './cabinet/visual'
 import { readHead, readImport } from './storage'
@@ -69,6 +71,11 @@ function App() {
   const authRef = useRef<Credentials | null>(null)
   const authWork = useRef(new AbortController())
   const [login, setLogin] = useState(false)
+  const [checkout, setCheckout] = useState(false)
+  function connectPro() {
+    setCheckout(true)
+    if (!auth && cabinetEnabled) setLogin(true)
+  }
   const [loginAttempt, setLoginAttempt] = useState(0)
   const [logout, setLogout] = useState(false)
   const [accountDeleted, setAccountDeleted] = useState(false)
@@ -394,6 +401,7 @@ function App() {
     if (cloud.owner()) cloud.discard()
     session.activate('guest')
     if (prototype) exitDemo()
+    if (checkout && view === 'pricing') return
     navigate(view === 'account' || view === 'new-project' ? view : 'projects')
     const signal = authWork.current.signal
     if (session.isCloud() || signal.aborted) return
@@ -435,7 +443,7 @@ function App() {
     <img className="v3-catalog-cover" src={seriesCatalogUrl(id)} alt="" />
   const demoErrorPanel = demoError && <p className="alert">{demoError} <button onClick={() => setDemoAttempt(x => x + 1)}>Повторить</button></p>
   const loginDialog = login && <Login key={loginAttempt} emailHint={cabinet.locked ? emailHint.current : ''}
-    close={() => setLogin(false)} onSuccess={value => void signedIn(value)} />
+    close={() => { setLogin(false); setCheckout(false) }} onSuccess={value => void signedIn(value)} />
 
   if (view === 'admin' && !auth?.account.isAdmin) return <main className="shell public-page">
     {identityReady ? <><h1>Страница недоступна</h1><a href="/">На главную</a></> : <p role="status">Загружаем кабинет…</p>}
@@ -507,7 +515,7 @@ function App() {
             <div className="profile-info">
               <strong>{auth.account.email}</strong>
               <span>{hasPro(auth.account) ? "PRO" : "Бесплатный тариф"}</span>
-              {!hasPro(auth.account) && <a className="upgrade-link" href="/pricing">Подключить PRO</a>}
+              {!hasPro(auth.account) && <PlanLink compact />}
             </div>
             <button disabled={creating} onClick={() => navigate('account')}><ProfileIcon name="settings" />Настройки аккаунта</button>
             {auth.account.isAdmin && <button disabled={creating} onClick={() => location.assign('/admin')}><ProfileIcon name="admin" />Админка</button>}
@@ -579,7 +587,7 @@ function App() {
     {view === 'privacy' && <Privacy />}
     {view === 'contacts' && <Contacts />}
     {view === 'help' && <Help openTemplates={() => auth ? void start('clean') : navigate('catalog')} />}
-    {view === 'pricing' && <Pricing />}
+    {view === 'pricing' && <Pricing connectPro={connectPro} />}
     {view === 'home' && <Home
       disabled={checking || Boolean(capabilityError) || state.busy} canRestore={state.available && !auth}
       removeDraft={() => void session.removeDraft()} start={() => navigate('catalog')} tryDemo={() => {
@@ -652,6 +660,9 @@ function App() {
         if (project?.id === projectId) void session.importFiles(target.kind === 'add' ? files : files.slice(0, 1), target, retryId)
       }} />
     {loginDialog}
+    {checkout && !login && <Modal title="Подключить PRO" close={() => setCheckout(false)}>
+      {auth ? <Billing auth={auth} checkout /> : <p>Для оплаты нужен доступ к личному кабинету.</p>}
+    </Modal>}
     {auth && renaming && cloudEditor && <RenameProject initialName={projectLabel} close={() => setRenaming(false)}
       submit={cloud.rename} />}
     {logout && auth && <Logout dirty={cloud.dirty()} run={signOut} close={() => setLogout(false)} />}

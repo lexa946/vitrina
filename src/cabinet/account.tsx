@@ -8,6 +8,16 @@ import './account.css'
 
 const support = import.meta.env.VITE_SUPPORT_EMAIL?.trim()
 
+export function PlanLink({ compact = false }: { compact?: boolean }) {
+  return <a className={compact ? 'plan-link compact' : 'plan-link'} href="/pricing">
+    <div>
+      <strong><b>PRO</b> 490 ₽ в год</strong>
+      {!compact && <small>Все 12 шаблонов и 10 проектов в облаке</small>}
+    </div>
+    <em>{compact ? 'О тарифе' : 'Сравнить тарифы'} <CabinetIcon name="arrow-right" /></em>
+  </a>
+}
+
 export function AccountSettings({ auth, back, logout, deleted, onAuthError }: {
   deleted: () => void
   auth: Credentials
@@ -60,13 +70,15 @@ export function AccountSettings({ auth, back, logout, deleted, onAuthError }: {
       <div><dt>Email</dt><dd>{auth.account.email}</dd></div>
       <div><dt>Текущий тариф</dt><dd className="account-plan">
         <span>{hasPro(auth.account) ? "PRO" : "Бесплатный"}</span>
-        {!hasPro(auth.account) && <a className="upgrade-link" href="/pricing">Подключить PRO</a>}
       </dd></div>
       <div><dt>Проекты</dt><dd aria-live="polite">{failed
         ? <button className="plain" onClick={() => setRetry(retry + 1)}>Обновить</button>
         : <button className="plain" onClick={back} aria-label="Открыть мои проекты">{count ?? '…'} <CabinetIcon name="arrow-right" /></button>}</dd></div>
     </dl>
-    <Billing auth={auth} />
+    {!hasPro(auth.account) && <PlanLink />}
+    <div id="subscription" style={{scrollMarginTop:96}}>
+      <Billing auth={auth} />
+    </div>
     <section>
       <h2>Управление аккаунтом</h2>
       <div className="account-row">
