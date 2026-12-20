@@ -34,6 +34,7 @@ import { TemplateDetail } from './screens/template-detail'
 import { TemplateCatalog } from './screens/template-catalog'
 import './style.css'
 import { Requirements } from './screens/requirements'
+import { Offer } from './screens/offer'
 import { Agreement } from './screens/agreement'
 import { Privacy } from './screens/privacy'
 import { Contacts } from './screens/contacts'
@@ -220,7 +221,7 @@ function App() {
     return () => abort.abort()
   }, [capabilityAttempt])
 
-  const publicPage = view === 'pricing' || view === 'help' || view === 'contacts' || view === 'privacy' || view === 'agreement' || view === 'requirements'
+  const publicPage = view === 'pricing' || view === 'help' || view === 'contacts' || view === 'privacy' || view === 'agreement' || view === 'offer' || view === 'requirements'
   function navigate(next: View, correction?: ExportCorrection) {
     if (next === 'editor' || next === 'upload' || next === 'home') restoreCreateFocus.current = false
     navigation.show(next, correction)
@@ -573,6 +574,7 @@ function App() {
     </NewProject>}
 
     {view === 'requirements' && <Requirements />}
+    {view === 'offer' && <Offer />}
     {view === 'agreement' && <Agreement />}
     {view === 'privacy' && <Privacy />}
     {view === 'contacts' && <Contacts />}

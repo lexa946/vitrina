@@ -4,6 +4,7 @@ import { CabinetIcon } from './visual'
 import { templates } from '../templates/templates'
 import type { AdminReport } from './admin-report'
 import { AdminUsers } from './admin-users'
+import { Billing } from './billing'
 import './admin.css'
 
 const num = (n: number) => n.toLocaleString('ru-RU', { maximumFractionDigits: 1 })
@@ -65,6 +66,7 @@ export function Admin({ auth }: { auth: Credentials }) {
       </div>
     </div>
     {error && <p className="alert" role="alert">{error}</p>}
+    <Billing key={days+'-'+reload} auth={auth} days={days} />
     {report?.days === days ? <Report r={report} /> : !error && <p role="status">Загружаем отчёт…</p>}
     </>}
   </main>
@@ -136,7 +138,7 @@ function Report({ r }: { r: AdminReport }) {
       <section className="admin-wide"><h2>Монетизация</h2>
         <Row label="Посетители тарифов" value={pricing} />
         <Row label="Нажатия «Подключить PRO»" value={hits('pro')} />
-        <p>Оплата пока не подключена. Покупки, возвраты и действующие доступы недоступны.</p>
+
       </section>
     </div>
   </>

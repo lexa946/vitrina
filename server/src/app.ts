@@ -1,3 +1,4 @@
+import { billing, type Gateway } from './billing'
 import { z } from 'zod'
 import { proEnd } from '../../src/cabinet/pro-term'
 import { adminAccess, registerAdmin } from './admin'
@@ -18,7 +19,8 @@ import { registerWorkflowRoutes } from './workflow-routes'
 
 export type CabinetOptions = {
   pool: Pool; client: S3Client; bucket: string; origin: string
-  localTestAuth?: boolean; adminEmails?: string; analyticsSecret?: string
+  remind?: (email:string,end:Date,auto:boolean) => Promise<void>
+  gateway?: Gateway; localTestAuth?: boolean; adminEmails?: string; analyticsSecret?: string
   sendCode?: import('./mailer').SendCode; loginSecret?: string; journalBucket?: string; editorV2Write?: boolean
   afterCommit?: (request: FastifyRequest, reply: FastifyReply) => void
 }
@@ -30,6 +32,14 @@ export function createCabinet(options: CabinetOptions) {
   const store = { client, bucket }
   const app = Fastify({ logger: false, bodyLimit: 160 * 1024, requestIdHeader: false, genReqId: () => randomUUID() })
   const isAdmin = adminAccess(options)
+  const payments = billing(pool, origin, options.gateway, options.remind)
+  if (options.gateway) {
+    let running: Promise<void> | undefined
+    const timer = setInterval(() => {
+      running ??= payments.tick().catch(() => console.warn('Billing worker failed')).finally(() => { running = undefined })
+    }, 60000).unref()
+    app.addHook('onClose', async () => { clearInterval(timer); await running })
+  }
   registerAdmin(app, options, isAdmin)
   if (options.journalBucket) {
     const jobs = { pool, client, bucket, journalBucket: options.journalBucket }
@@ -85,6 +95,15 @@ export function createCabinet(options: CabinetOptions) {
       }
       return reply.code(204).header('Set-Cookie', sessionCookie('', 0)).send()
     })
+    api.post('/billing/webhook', async request => {
+      const { event, object } = parse(z.object({ event:z.string(), object:z.object({
+        id:z.string(), payment_id:z.string().optional()
+      }) }), request.body, 'InvalidNotification')
+      const provider = event === 'refund.succeeded' ? object.payment_id : object.id
+      const { rows:[p] } = await pool.query('SELECT account_id,id FROM pro_payments WHERE provider_id=$1',[provider])
+      if (p) await payments.sync(p.account_id,p.id)
+      return { ok:true }
+    })
     api.register(async scoped => {
       const sessions = new WeakMap<FastifyRequest, Session>()
       const access = (request: FastifyRequest) => sessions.get(request)!
@@ -103,6 +122,7 @@ export function createCabinet(options: CabinetOptions) {
         session.isAdmin = isAdmin(session.email, session.emailVerified)
         sessions.set(request, session)
       })
+      payments.register(scoped,access)
       scoped.get('/admin/users', async request => {
         if (!access(request).isAdmin) throw new CabinetError(404, 'NotFound')
         const { q, plan, page, order } = parse(z.strictObject({
@@ -138,11 +158,13 @@ export function createCabinet(options: CabinetOptions) {
           const { rows: [user] } = await db.query(
             'SELECT id, email, is_pro, pro_expires_at FROM cabinet_accounts WHERE email=$1 FOR UPDATE', [email.toLowerCase()])
           if (!user) throw new CabinetError(404, 'AccountNotFound')
+          if ((await db.query("SELECT FROM pro_payments WHERE account_id=$1 AND status='pending'",[user.id])).rowCount)
+            conflict('PaymentPending')
           const previous = user.pro_expires_at?.getTime()
           if (extendFrom && (!user.is_pro || previous !== Date.parse(extendFrom))) conflict('SubscriptionChanged')
           const now = Date.now()
           const proExpiresAt = proEnd(extendFrom ? Math.max(now, previous) : now, { days, months })
-          await db.query('UPDATE cabinet_accounts SET is_pro=$1, pro_expires_at=$2 WHERE id=$3', [isPro, proExpiresAt, user.id])
+          await db.query('UPDATE cabinet_accounts SET is_pro=$1, pro_expires_at=$2, renewal_method=NULL WHERE id=$3', [isPro, proExpiresAt, user.id])
           return { email: user.email, isPro, proExpiresAt }
         })
       })

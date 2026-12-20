@@ -6,6 +6,7 @@ export const paths = {
   account: '/account', 'new-project': '/projects/new', upload: '/upload',
   editor: '/editor', 'series-texts': '/editor/texts', preview: '/preview',
   help: '/help', contacts: '/contacts', requirements: '/requirements',
+  offer: '/offer',
   agreement: '/agreement', privacy: '/privacy',
 } satisfies Record<Exclude<View, 'template'>, string>
 
@@ -23,5 +24,6 @@ export const titles = {
   account: 'Настройки аккаунта', 'new-project': 'Новый проект', upload: 'Загрузка скриншотов',
   editor: 'Редактор', 'series-texts': 'Тексты серии', preview: 'Предпросмотр',
   help: 'Помощь', contacts: 'Контакты', requirements: 'Требования к скриншотам',
+  offer: 'Публичная оферта на подписку PRO',
   agreement: 'Пользовательское соглашение', privacy: 'Политика конфиденциальности',
 }

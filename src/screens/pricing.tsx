@@ -1,5 +1,5 @@
 import { track } from '../analytics'
-import { useState } from 'react'
+
 import first from '../../assets/brand/home-01.png'
 import second from '../../assets/brand/home-02.png'
 import third from '../../assets/brand/home-03.png'
@@ -19,7 +19,7 @@ const features = [
 
 function Comparison() {
   return <div className="sheet"><table aria-label="Сравнение тарифов">
-    <thead><tr><th>Возможность</th><th>Бесплатно</th><th>Проект <em>PRO</em></th></tr></thead>
+    <thead><tr><th>Возможность</th><th>Бесплатно</th><th>Подписка <em>PRO</em></th></tr></thead>
     <tbody>
     <tr><th>Стоимость</th><td>Бесплатно</td><td><strong>490 ₽</strong></td></tr>
     <tr><th>Срок доступа к платным функциям</th><td>—</td><td>12 месяцев</td></tr>
@@ -36,7 +36,7 @@ function Comparison() {
 }
 
 export function Pricing() {
-  const [unavailable, setUnavailable] = useState(false)
+
   const design = new URLSearchParams(location.search).get('design')
   const variant = design === 'classic' || design === 'compare' ? design : 'hero'
   const art = variant === 'classic' && <div className="art" aria-hidden="true"><i /><i /><i /></div>
@@ -53,11 +53,11 @@ export function Pricing() {
           {art}
         </article>
         <article className="pro">
-          <h2>Проект <em>PRO</em></h2>
+          <h2>Подписка <em>PRO</em></h2>
           <div className="price">490 ₽ <small>за 12 месяцев</small></div>
           <ul><li>Все 12 базовых шаблонов</li><li>10 проектов в облаке</li></ul>
-          <button type="button" className="connect" onClick={() => { track('pro'); setUnavailable(true) }}>Подключить PRO</button>
-          <span id="availability" role="status">{unavailable && 'Подключение PRO пока недоступно.'}</span>
+          <button type="button" className="connect" onClick={() => { track('pro'); location.assign('/account') }}>Подключить PRO</button>
+          <span id="availability" role="status">Оплата и автопродление в аккаунте</span>
           {art || <div className="screens" aria-hidden="true">
             <img src={first} alt="" /><img src={third} alt="" /><img src={second} alt="" />
           </div>}
@@ -68,5 +68,6 @@ export function Pricing() {
         <ul>{features.map(name => <li key={name}>{name}</li>)}</ul>
       </section>
     </>}
+    <p>Автопродление подключается отдельно. <a href="/offer">Публичная оферта</a> · <a href="/offer#refunds">Оплата и возвраты</a></p>
   </main>
 }

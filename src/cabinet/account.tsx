@@ -3,6 +3,7 @@ import { api, errorText, type Credentials } from './api'
 import { hasPro } from './contracts'
 import { Modal } from './modal'
 import { CabinetIcon } from './visual'
+import { Billing } from './billing'
 import './account.css'
 
 const support = import.meta.env.VITE_SUPPORT_EMAIL?.trim()
@@ -65,15 +66,7 @@ export function AccountSettings({ auth, back, logout, deleted, onAuthError }: {
         ? <button className="plain" onClick={() => setRetry(retry + 1)}>Обновить</button>
         : <button className="plain" onClick={back} aria-label="Открыть мои проекты">{count ?? '…'} <CabinetIcon name="arrow-right" /></button>}</dd></div>
     </dl>
-    <section>
-      <h2>История покупок</h2>
-      <div className="account-empty">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
-          <path d="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2zM9 10h6M9 14h4"/>
-        </svg>
-        <div><strong>Покупок пока нет</strong><p>Здесь появятся даты и суммы платежей.</p></div>
-      </div>
-    </section>
+    <Billing auth={auth} />
     <section>
       <h2>Управление аккаунтом</h2>
       <div className="account-row">

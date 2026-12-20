@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
+import { supportEmail as email } from './provider'
 import './legal-document.css'
 
 type DocumentProps = {
@@ -9,7 +10,10 @@ type DocumentProps = {
 }
 
 export function LegalDocument({ title, contact, sections, children }: DocumentProps) {
-  const email = import.meta.env.VITE_SUPPORT_EMAIL?.trim() || 'help@skrinpak.ru'
+  useEffect(() => {
+    const id = location.hash.slice(1)
+    if (sections.some(section => section.id === id)) document.getElementById(id)?.scrollIntoView()
+  }, [sections])
   return <main className="legal">
     <header>
       <h1>{title}</h1>

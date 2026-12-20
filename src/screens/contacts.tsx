@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import './contacts.css'
 
-const address = import.meta.env.VITE_SUPPORT_EMAIL?.trim() || 'help@skrinpak.ru'
+import { Provider, supportEmail as address } from './provider'
 const reasons = [
   ['Техническая поддержка', 'Проблема в работе СкринПак', 'M10 28v-4a14 14 0 0 1 28 0v7q0 10-12 10M10 24h6v12h-4q-5 0-5-6t3-6M38 24h-6v12h4q5 0 5-6t-3-6M22 41h4'],
   ['Предложения и идеи', 'Идея для улучшения СкринПак', 'M18 33c0-6-7-6-7-15a13 13 0 0 1 26 0c0 9-7 9-7 15zM19 38h10m-8 5h6M24 33V22l-5-5m5 5 5-5'],
@@ -61,6 +61,9 @@ export function Contacts() {
       <div role="status">{message}</div>
       <a href={'mailto:' + address}>Написать письмо ↗</a>
     </section>
+    <h2>Реквизиты исполнителя</h2>
+    <p><Provider /></p>
+    <p><a href="/offer#refunds">Отказ от подписки и возврат оплаты</a></p>
     <h2>С чем мы можем помочь?</h2>
     <div className="contact-reasons">
       {reasons.map(([label, subject, icon]) => <a key={subject} href={'mailto:' + address + '?subject=' + encodeURIComponent(subject)}>

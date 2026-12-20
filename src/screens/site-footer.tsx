@@ -32,12 +32,12 @@ export function SiteFooter({ openTemplates, disabled }: { openTemplates: () => v
       <FooterGroup title="Поддержка">
         <a href="/help">Помощь</a>
         <a href="/contacts">Контакты</a>
-        <span>Оплата и возвраты</span>
+        <a href="/offer#refunds">Оплата и возвраты</a>
       </FooterGroup>
       <FooterGroup title="Документы">
         <a href="/privacy">Политика</a>
         <a href="/agreement">Соглашение</a>
-        <span>Оферта</span>
+        <a href="/offer">Оферта</a>
       </FooterGroup>
       <button className="footer-up" aria-label="Наверх" onClick={() => window.scrollTo(0, 0)}>↑</button>
     </div>

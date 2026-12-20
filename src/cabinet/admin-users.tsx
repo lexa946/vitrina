@@ -57,6 +57,7 @@ function TermDialog({ user, busy, close, revoke, save }: {
           {extend ? 'После продления PRO до' : 'PRO до'} <strong>{formatEnd(end)}</strong>
         </> : 'PRO без ограничения срока'}
       </div>
+      {user.isPro && <p>Изменение срока вручную отключит автопродление.</p>}
       {!extend && user.isPro && end && <p>Новый срок заменит текущий и начнётся с момента сохранения.</p>}
       <div className="actions cabinet-form-actions">
         {user.isPro && <button type="button" className="plain plan-revoke" disabled={busy} onClick={revoke}>Снять PRO</button>}
