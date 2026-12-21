@@ -6,7 +6,10 @@ const sizes = [[320,800], [390,844], [768,1024], [1280,720], [1440,900], [1920,1
 async function inspect(page: Page, name: string) {
   for (const [width, height] of sizes) {
     await page.setViewportSize({width, height})
-    await page.evaluate(() => document.fonts.ready.then(() => undefined))
+    await page.evaluate(async () => {
+      await document.fonts.ready
+      await Promise.all([...document.images].filter(img => img.loading !== 'lazy').map(img => img.decode().catch(() => {})))
+    })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     if (process.env.PRO_SCREENSHOTS) await page.screenshot({
       path: process.env.PRO_SCREENSHOTS + '/' + name + '-' + width + '.png', animations: 'disabled', fullPage: true,
@@ -30,7 +33,7 @@ test('лимит, поиск, заблокированная карточка и
   })
   await page.goto('/projects')
   const pricing = page.getByRole('link',{name:'Посмотреть тарифы'})
-  await expect(pricing).toHaveAttribute('href','/pricing')
+  await expect(pricing).toHaveAttribute('href','/pricing?from=limit')
   await inspect(page,'limit')
   await page.getByRole('searchbox').fill('нет совпадений')
   await expect(pricing).toBeVisible()
@@ -57,6 +60,7 @@ test('платный шаблон доступен после подтвержд
     if (route.request().method() === 'POST') writes++
     return route.fulfill({json:{projects:[],atLimit:false}})
   })
+  await page.route('**/api/v1/account', route => route.fulfill({json:{projects:0}}))
   await page.route('**/api/v1/billing', route => route.fulfill({json:{enabled:true,rows:[],auto:false}}))
   await page.goto('/templates/panorama')
   await page.locator('.template-pro-link').click()

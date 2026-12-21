@@ -641,7 +641,16 @@ body:has(.cabinet-setup-layout) { min-width: 0; }
   line-height: 1.4;
 }
 .cabinet-limit strong { font-size: 18px; }
-.cabinet-limit a.primary { white-space: normal; text-decoration: none; }
+.cabinet-limit a.primary {
+  background: var(--lime);
+  color: var(--dark);
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-weight: 650;
+  white-space: normal;
+  text-decoration: none;
+}
+.pro-choice a { color: inherit; text-underline-offset: 3px; }
 
 .pro-choice { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; padding-block: 16px; }
 .pro-choice p, .pro-choice h2 { margin: 0; overflow-wrap: anywhere; }

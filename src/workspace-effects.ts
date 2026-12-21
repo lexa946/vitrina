@@ -13,6 +13,12 @@ export function useActivity(initialPage: View | undefined, view: View, prototype
   useEffect(() => { if (initialPage !== 'admin') track('visit') }, [])
   useEffect(() => {
     if (!prototype && (view === 'home' || view === 'catalog' || view === 'pricing')) track(view)
+    if (!prototype && view === 'pricing') {
+      const source = new URLSearchParams(location.search).get('from')
+      if (source === 'limit') track('pricing_limit')
+      else if (source === 'locked') track('pricing_locked')
+      else if (!document.referrer.startsWith(location.origin + '/templates/')) track('pricing_direct')
+    }
   }, [view, prototype])
   useEffect(() => {
     if (project && !prototype) track('open', project)

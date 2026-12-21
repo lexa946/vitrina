@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type Ref } from 'react'
+import { track } from '../analytics'
 import { BlobPicture } from '../rendering/pictures'
 import { templateFor } from '../templates/templates'
 import { api, ApiError, errorText, file, type Card, type Credentials } from './api'
@@ -76,6 +77,12 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
   useEffect(() => {
     if (list) onLimitChange(atLimit)
   }, [list, atLimit, onLimitChange])
+  const reportedLimit = useRef(false)
+  useEffect(() => {
+    if (!list || hidden) return
+    if (atLimit && !reportedLimit.current) track('project_limit')
+    reportedLimit.current = atLimit
+  }, [atLimit, list, hidden])
   const term = search.trim().toLocaleLowerCase('ru')
   const searching = Boolean(term)
   const projects = list?.projects.filter(card => card.projectName.toLocaleLowerCase('ru').includes(term)) ?? []
@@ -161,7 +168,7 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
         {atLimit && !hasPro(auth.account) && <section className="cabinet-card cabinet-limit">
           <strong>Использован 1 из 1 проекта</strong>
           <span>С PRO можно хранить до {projectLimit({isPro:true, isAdmin:false})} проектов.</span>
-          <a className="primary" href="/pricing">Посмотреть тарифы</a>
+          <a className="primary" href="/pricing?from=limit">Посмотреть тарифы</a>
           <small>Чтобы создать новый проект бесплатно, удалите доступный проект через его меню.</small>
         </section>}
         {!atLimit && <button type="button" ref={createRef} className="cabinet-card cabinet-create-card" disabled={createDisabled || Boolean(opening)} onClick={create}>
@@ -187,7 +194,7 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
             <time dateTime={card.updatedAt}>{date.format(new Date(card.updatedAt)).replace(/\sг\.$/, '')}</time></div>
         </div>
             {!card.deletionPending && <CabinetMenu label={`Действия проекта ${card.projectName}`} summary={<CabinetIcon name="more" />}>
-              {card.locked && <button onClick={() => location.assign('/pricing')}>Подключить PRO</button>}
+              {card.locked && <button onClick={() => location.assign('/pricing?from=locked')}>Подключить PRO</button>}
               {(['rename', 'duplicate', 'delete'] as const).map(type => (card.locked && type !== 'delete') || (atLimit && type === 'duplicate') ? null : <button className={`project-action-${type}`} key={type}
                 onClick={() => setAction({ type, card })}><CabinetIcon name={type} />{actions[type]}</button>)}
             </CabinetMenu>}
@@ -196,7 +203,7 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
     </>}
     {locked && <Modal hideClose title="Только PRO" close={() => setLocked(false)}>
       <p>Проект сохранён и станет доступен после подключения PRO.</p>
-      <button className="primary" onClick={() => location.assign('/pricing')}>Подключить PRO</button>
+      <button className="primary" onClick={() => location.assign('/pricing?from=locked')}>Подключить PRO</button>
       <button onClick={() => setLocked(false)}>Закрыть</button>
     </Modal>}
     {action && <ProjectAction {...action} auth={auth} onAuthError={onAuthError} close={() => setAction(undefined)}

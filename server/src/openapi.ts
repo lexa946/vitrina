@@ -38,7 +38,7 @@ const schemas: Record<string, object> = {
   Detail: required({ ...model, snapshot: ref('Snapshot'), files: { type: 'array', items: ref('File') } }),
   File: required({ assetId: id, kind: { enum: ['source', 'thumbnail'] }, mime: { enum: ['image/png', 'image/jpeg'] },
     bytes: count, sha256: { type: 'string' }, rawWidth: count, rawHeight: count, width: count, height: count, url: { type: 'string' } }),
-  Page: required({ projects: { type: 'array', items: required({ ...model, projectName: { type: 'string' }, frameCount: count,
+  Page: required({ atLimit: { type: 'boolean' }, projects: { type: 'array', items: required({ ...model, projectName: { type: 'string' }, frameCount: count,
     template: z.toJSONSchema(template), thumbnailUrl: { type: ['string', 'null'] }, locked: { type: 'boolean' }, deletionPending: { type: 'boolean' } }) },
     nextCursor: { type: ['string', 'null'] } }),
   Intent: { type: 'object', properties: { uploadId: id, expiresAt: date,

@@ -68,6 +68,8 @@ function App() {
   const authRef = useRef<Credentials | null>(null)
   const authWork = useRef(new AbortController())
   const [login, setLogin] = useState(false)
+  const fromCatalog = useRef(false)
+  const continuedTemplate = useRef<TemplateId | undefined>(undefined)
   const [choice, setChoice] = useState(() => selectedTemplate())
   function clearChoice() {
     forgetTemplate()
@@ -123,7 +125,7 @@ function App() {
   const saveLabel = hosted ? { ...statusNames, saved: 'Все изменения сохранены', error: 'Не удалось сохранить' }[state.status] : statusNames[state.status]
   const cabinetPage = view === 'projects' && Boolean(auth)
   const setupPage = view === 'new-project' && Boolean(auth)
-  const checkFooterLimit = !cabinetPage && !setupPage && !editorStep
+  const checkFooterLimit = !cabinetPage && !editorStep
   useEffect(() => {
     if (!auth || !checkFooterLimit) return
     const load = new AbortController()
@@ -150,6 +152,7 @@ function App() {
     authWork.current = new AbortController()
     abortOpening()
     creation.accountChanged(value?.account.id)
+    if (authRef.current?.account.id !== value?.account.id) continuedTemplate.current = undefined
     authRef.current = value
     setAuth(value)
     setChoice(selectedTemplate(value?.account.id))
@@ -235,6 +238,8 @@ function App() {
     try {
       await creation.create(name, newProject(id).template, current, signal, head => {
         setAtProjectLimit(undefined)
+        if (continuedTemplate.current === id && hasPro(current.account)) track('pro_project')
+        continuedTemplate.current = undefined
         cloud.install(head, new Map(), current)
         session.activate('cloud')
         setSelected('')
@@ -257,6 +262,7 @@ function App() {
     if (await session.start(id)) { setSelected(''); navigate('upload') }
   }
   const showTemplate = (id: TemplateId) => {
+    fromCatalog.current = view === 'catalog'
     setTemplateId(id)
     navigate('template')
   }
@@ -462,8 +468,9 @@ function App() {
         {choice.editing ? <p>Вернитесь во вкладку редактора и нажмите «Использовать шаблон», чтобы применить «{templateFor(choice.id).name}».</p>
           : atProjectLimit ? <p>Достигнут лимит проектов. Чтобы создать новый проект, удалите один из существующих.</p>
           : <><p>Теперь вы можете создать проект с шаблоном «{templateFor(choice.id).name}».</p>
-            <button className="primary" disabled={atProjectLimit === undefined} onClick={() => {
+            <button className="primary" onClick={() => {
               clearChoice()
+              continuedTemplate.current = choice.id
               void start(choice.id)
             }}>Создать проект</button></>}
         <button onClick={() => { clearChoice(); navigate('projects') }}>Мои проекты</button>
@@ -510,6 +517,7 @@ function App() {
 
     {view === 'template' && <TemplateDetail locked={!canUseTemplate(templateId, auth?.account)} id={templateId}
       editing={Boolean(project)} upgrade={() => {
+        track(fromCatalog.current ? 'pricing_catalog' : 'pricing_template')
         rememberTemplate(templateId, auth?.account.id, Boolean(project))
         if (project) window.setTimeout(forgetTemplate, 0)
       }}

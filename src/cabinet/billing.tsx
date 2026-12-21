@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { track } from '../analytics'
 import { selectedTemplate } from './pro-intent'
 import { canUseTemplate } from './contracts'
 import { api, type Card, type Credentials } from './api'
@@ -58,6 +59,7 @@ export function Billing({ auth, checkout = false }: { auth: Credentials; checkou
         await api('/billing/renewal',{method:'DELETE'},auth)
         location.replace('/account')
       } else {
+        if (!pending) track('checkout_start')
         const result = await api<{url?:string}>('/billing',{method:'POST',body:{consent:pending?.consent ?? consent}},auth)
         if (result.url && new URL(result.url).protocol === 'https:') location.assign(result.url)
         else location.replace('/account?payment=return')
