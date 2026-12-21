@@ -113,9 +113,9 @@ export function registerProjectRoutes(scoped: FastifyInstance, { pool, store, ac
         const revision = expected(request)
         const operationId = key(request)
         return respond(reply, await operation(pool, auth, operationId, ['delete', project, revision], async db => {
-          await requireProject(db, auth, project)
+          // Deletion requires ownership and a current revision, even after PRO expires.
           matchHead(await projectRow(db, auth.accountId, project, true), revision)
-          await db.query('UPDATE cabinet_projects SET pending_delete=$2 WHERE id=$1', [project, operationId])
+          await db.query('UPDATE cabinet_projects SET pending_delete=$2 WHERE id=$1 AND owner_id=$3', [project, operationId, auth.accountId])
           return ok({ operationId, state: 'pending' }, 202)
         }))
       })

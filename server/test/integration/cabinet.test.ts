@@ -244,7 +244,7 @@ test('real PostgreSQL and S3 keep one full revision across lost response, race, 
   assert.deepEqual(Buffer.from(await file.arrayBuffer()), original)
   await json(asset.url.replace('/api/v1', ''), other, { expected: 404 })
   const { rows: [stored] } = await pool.query('SELECT object_key FROM cabinet_upload_attempts WHERE intent_id=$1', [sourceId])
-  assert.notEqual((await fetch(`http://127.0.0.1:58335/skrinpak-probe/${stored.object_key}`)).status, 200)
+  assert.notEqual((await fetch(`${process.env.CABINET_S3_ENDPOINT ?? "http://127.0.0.1:58335"}/skrinpak-probe/${stored.object_key}`)).status, 200)
   const race = await Promise.all([owner, second].map((device, i) => call(endpoint + '/head', device, {
     method: 'PUT', etag: 2, key: randomUUID(), body: { ...snapshot, series: { ...snapshot.series, appName: `Проект ${i + 1}` } },
   })))
@@ -285,6 +285,9 @@ test('real PostgreSQL and S3 keep one full revision across lost response, race, 
     }
     throw Error('Deletion did not finish')
   }
+  await pool.query('UPDATE cabinet_accounts SET is_pro=false WHERE id=$1', [owner.account.id])
+  await json(endpoint, owner, { expected: 403 })
+  await json(endpoint, other, { method: 'DELETE', etag: 4, key: randomUUID(), expected: 404 })
   await remove(project, 4)
   await json(endpoint, second, { expected: 404 })
   await collectCabinetObjects({ ...deps, pool })

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { api, type Credentials } from './api'
+import { canUseTemplate } from './contracts'
+import { api, type Card, type Credentials } from './api'
 
 import type { BillingHistory, BillingReport, Payment } from './billing-contracts'
 const date = (value:string) => new Date(value).toLocaleDateString('ru-RU',{ timeZone:'Europe/Moscow' })
@@ -37,6 +38,16 @@ export function Billing({ auth, checkout = false }: { auth: Credentials; checkou
   const [busy,setBusy] = useState(false)
   const [consent,setConsent] = useState(false)
   const account = auth.account
+  const [fallback, setFallback] = useState<string | null>()
+  const expires = !checkout && !account.isAdmin && account.isPro && account.proExpiresAt
+  useEffect(() => {
+    if (!expires) return
+    const controller = new AbortController()
+    void api<{projects: Card[]}>('/projects', {signal: controller.signal}, auth).then(({projects}) => {
+      if (!controller.signal.aborted) setFallback(projects.find(p => canUseTemplate(p.template.id))?.projectName ?? null)
+    }).catch(() => {})
+    return () => controller.abort()
+  }, [auth, expires])
   const pending = data?.rows.find(p => p.status === 'pending')
   async function submit(cancel:boolean) {
     setBusy(true)
@@ -60,6 +71,10 @@ export function Billing({ auth, checkout = false }: { auth: Credentials; checkou
     {!account.isAdmin && account.isPro && !account.proExpiresAt && <p>PRO подключён бессрочно.</p>}
     {pending?.recurring && <p role="status">Проверяем платёж за автопродление. Повторно платить не нужно.</p>}
     {account.isPro && account.proExpiresAt && <p>Доступ до {date(account.proExpiresAt)}. Автопродление {data.auto ? 'включено' : 'выключено'}.</p>}
+    {expires && <p>После окончания PRO все проекты сохранятся. {fallback === null
+      ? 'Вы сможете создать новый бесплатный проект.'
+      : <>Для редактирования останется последний изменённый проект с бесплатным шаблоном{fallback && ' «' + fallback + '»'}.</>}
+      {' '}Остальные проекты можно будет удалить или открыть после возобновления PRO.</p>}
     {(data.auto || (pending?.consent && !pending.opted_out)) && <button className="plain" disabled={busy} onClick={() => void submit(true)}>Отключить автопродление</button>}
     {checkout && data.enabled && !account.isAdmin && !account.isPro && !pending?.recurring && <div style={{display:'grid',gap:14,justifyItems:'start'}}>
       <p>Перед оплатой ознакомьтесь с <a href="/offer" target="_blank" rel="noopener">офертой</a>, <a href="/offer#refunds" target="_blank" rel="noopener">условиями возврата</a> и <a href="/privacy#payments" target="_blank" rel="noopener">обработкой данных платежа</a>.</p>

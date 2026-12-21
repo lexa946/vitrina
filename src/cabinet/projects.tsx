@@ -54,6 +54,7 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
   const [query, setQuery] = useState(0)
   const [search, setSearch] = useState('')
   const searchField = useRef<HTMLInputElement>(null)
+  const [locked, setLocked] = useState(false)
   const [opening, setOpening] = useState('')
   const [action, setAction] = useState<{ type: 'rename' | 'duplicate' | 'delete'; card: Card }>()
   const controller = useRef<AbortController | null>(null)
@@ -123,7 +124,8 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
   }
 
   async function openCard(card: Card) {
-    if (opening || card.locked || card.deletionPending) return
+    if (opening || card.deletionPending) return
+    if (card.locked) return setLocked(true)
     setOpening(card.projectId)
     try { await open(card.projectId) } catch (error) { setProblem(errorText(error)); onAuthError(error) }
     finally { setOpening('') }
@@ -165,25 +167,31 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
           <button type="button" onClick={clearSearch}>Очистить поиск</button>
         </section> : null}
         {projects.map(card => <article
-        className={`cabinet-card ${card.template.id}${opening || card.locked || card.deletionPending ? '' : ' openable'}`} key={card.projectId}
+        className={`cabinet-card ${card.template.id}${opening || card.deletionPending ? '' : ' openable'}`} key={card.projectId}
         onClick={event => {
           if (event.target instanceof Element && !event.target.closest('button, .project-menu')) void openCard(card)
         }}>
         <PrivateThumbnail key={card.thumbnailUrl ?? ''} src={card.thumbnailUrl} auth={auth} count={card.frameCount} />
         <div className="cabinet-card-text">
-          <h2 title={card.projectName}><button className="plain" disabled={Boolean(opening) || card.locked || card.deletionPending}
+          <h2 title={card.projectName}><button className="plain" disabled={Boolean(opening) || card.deletionPending}
             onClick={() => void openCard(card)}>{opening === card.projectId ? 'Открываем…' : card.projectName}</button></h2>
           <p>{templateFor(card.template.id).name} · {frameCountLabel(card.frameCount)}</p>
           <div className="cabinet-card-info"><span className={`project-status ${card.status}`}>{card.locked ? 'Только PRO' : card.deletionPending ? 'Удаляем…' : statusNames[card.status]}</span>
             <time dateTime={card.updatedAt}>{date.format(new Date(card.updatedAt)).replace(/\sг\.$/, '')}</time></div>
         </div>
-            {!card.locked && !card.deletionPending && <CabinetMenu label={`Действия проекта ${card.projectName}`} summary={<CabinetIcon name="more" />}>
-              {(['rename', 'duplicate', 'delete'] as const).map(type => atLimit && type === 'duplicate' ? null : <button className={`project-action-${type}`} key={type}
+            {!card.deletionPending && <CabinetMenu label={`Действия проекта ${card.projectName}`} summary={<CabinetIcon name="more" />}>
+              {card.locked && <button onClick={() => location.assign('/pricing')}>Подключить PRO</button>}
+              {(['rename', 'duplicate', 'delete'] as const).map(type => (card.locked && type !== 'delete') || (atLimit && type === 'duplicate') ? null : <button className={`project-action-${type}`} key={type}
                 onClick={() => setAction({ type, card })}><CabinetIcon name={type} />{actions[type]}</button>)}
             </CabinetMenu>}
       </article>)}</div>
       {!searching && list?.nextCursor && <button className="cabinet-more" disabled={Boolean(opening)} onClick={() => void more()}>Показать ещё</button>}
     </>}
+    {locked && <Modal title="Только PRO" close={() => setLocked(false)}>
+      <p>Проект сохранён и станет доступен после подключения PRO.</p>
+      <button className="primary" onClick={() => location.assign('/pricing')}>Подключить PRO</button>
+      <button onClick={() => setLocked(false)}>Закрыть</button>
+    </Modal>}
     {action && <ProjectAction {...action} auth={auth} onAuthError={onAuthError} close={() => setAction(undefined)}
       done={() => { setAction(undefined); setQuery(value => value + 1) }} />}
   </main>
