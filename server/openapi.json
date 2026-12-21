@@ -1925,7 +1925,15 @@
                           "catalog",
                           "demo",
                           "pricing",
-                          "pro"
+                          "pro",
+                          "project_limit",
+                          "pricing_limit",
+                          "pricing_locked",
+                          "pricing_template",
+                          "pricing_catalog",
+                          "pricing_direct",
+                          "checkout_start",
+                          "pro_project"
                         ]
                       }
                     },
@@ -2180,9 +2188,6 @@
                     "enabled": {
                       "type": "boolean"
                     },
-                    "auto": {
-                      "type": "boolean"
-                    },
                     "rows": {
                       "type": "array",
                       "items": {
@@ -2206,32 +2211,19 @@
                           },
                           "refunded": {
                             "type": "string"
-                          },
-                          "recurring": {
-                            "type": "boolean"
-                          },
-                          "consent": {
-                            "type": "boolean"
-                          },
-                          "opted_out": {
-                            "type": "boolean"
                           }
                         },
                         "required": [
                           "id",
                           "created_at",
                           "status",
-                          "refunded",
-                          "recurring",
-                          "consent",
-                          "opted_out"
+                          "refunded"
                         ]
                       }
                     }
                   },
                   "required": [
                     "enabled",
-                    "auto",
                     "rows"
                   ]
                 }
@@ -2275,14 +2267,8 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": {
-                  "consent": {
-                    "type": "boolean"
-                  }
-                },
-                "required": [
-                  "consent"
-                ]
+                "properties": {},
+                "required": []
               }
             }
           }
@@ -2320,58 +2306,6 @@
           },
           "503": {
             "description": "Billing disabled"
-          }
-        }
-      }
-    },
-    "/billing/renewal": {
-      "delete": {
-        "operationId": "disableRenewal",
-        "parameters": [
-          {
-            "name": "X-Skrinpak-Account",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "Origin",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "X-CSRF-Token",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "ok": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "ok"
-                  ]
-                }
-              }
-            }
           }
         }
       }
@@ -2506,9 +2440,6 @@
                           "refunded": {
                             "type": "string"
                           },
-                          "recurring": {
-                            "type": "boolean"
-                          },
                           "email": {
                             "type": "string"
                           },
@@ -2521,7 +2452,6 @@
                           "created_at",
                           "status",
                           "refunded",
-                          "recurring",
                           "email",
                           "receipt_sent"
                         ]
@@ -4068,6 +3998,9 @@
       "Page": {
         "type": "object",
         "properties": {
+          "atLimit": {
+            "type": "boolean"
+          },
           "projects": {
             "type": "array",
             "items": {
@@ -4172,6 +4105,7 @@
           }
         },
         "required": [
+          "atLimit",
           "projects",
           "nextCursor"
         ]

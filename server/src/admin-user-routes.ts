@@ -52,7 +52,7 @@ export function registerAdminUsers(scoped: FastifyInstance, options: CabinetOpti
       if (extendFrom && (!user.is_pro || previous !== Date.parse(extendFrom))) conflict('SubscriptionChanged')
       const now = Date.now()
       const proExpiresAt = proEnd(extendFrom ? Math.max(now, previous) : now, { days, months })
-      await db.query('UPDATE cabinet_accounts SET is_pro=$1, pro_expires_at=$2, renewal_method=NULL WHERE id=$3', [isPro, proExpiresAt, user.id])
+      await db.query('UPDATE cabinet_accounts SET is_pro=$1, pro_expires_at=$2 WHERE id=$3', [isPro, proExpiresAt, user.id])
       return { email: user.email, isPro, proExpiresAt }
     })
   })

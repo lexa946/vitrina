@@ -38,7 +38,6 @@ function useBillingHistory(auth: Credentials, checkout: boolean) {
 export function Billing({ auth, checkout = false }: { auth: Credentials; checkout?: boolean }) {
   const { data, error, setError } = useBillingHistory(auth, checkout)
   const [busy,setBusy] = useState(false)
-  const [consent,setConsent] = useState(false)
   const account = auth.account
   const [fallback, setFallback] = useState<string | null>()
   const expires = !checkout && !account.isAdmin && account.isPro && account.proExpiresAt
@@ -51,40 +50,31 @@ export function Billing({ auth, checkout = false }: { auth: Credentials; checkou
     return () => controller.abort()
   }, [auth, expires])
   const pending = data?.rows.find(p => p.status === 'pending')
-  async function submit(cancel:boolean) {
+  async function submit() {
     setBusy(true)
     setError('')
     try {
-      if (cancel) {
-        await api('/billing/renewal',{method:'DELETE'},auth)
-        location.replace('/account')
-      } else {
-        if (!pending) track('checkout_start')
-        const result = await api<{url?:string}>('/billing',{method:'POST',body:{consent:pending?.consent ?? consent}},auth)
-        if (result.url && new URL(result.url).protocol === 'https:') location.assign(result.url)
-        else location.replace('/account?payment=return')
-      }
+      if (!pending) track('checkout_start')
+      const result = await api<{url?:string}>('/billing',{method:'POST',body:{}},auth)
+      if (result.url && new URL(result.url).protocol === 'https:') location.assign(result.url)
+      else location.replace('/account?payment=return')
     } catch { setBusy(false); setError('Не удалось выполнить операцию. Обновите страницу и проверьте статус подписки.') }
   }
   if (!data) return <p role="status">{error || 'Загружаем платежи…'}</p>
   return <section style={{overflowWrap:'anywhere'}}>
-    <h2>{checkout ? 'Подписка PRO · 490 ₽ в год' : 'Подписка и платежи'}</h2>
+    <h2>{checkout ? 'Подписка PRO · 490 ₽ за 12 месяцев' : 'Подписка и платежи'}</h2>
     {checkout && !data.enabled && <p role="status">Тестовая оплата недоступна. На сервере не настроен тестовый магазин ЮKassa.</p>}
     {checkout && account.isAdmin && <p>У администратора уже есть PRO. Для проверки оплаты войдите в обычный аккаунт без PRO.</p>}
     {!account.isAdmin && account.isPro && !account.proExpiresAt && <p>PRO подключён бессрочно.</p>}
-    {pending?.recurring && <p role="status">Проверяем платёж за автопродление. Повторно платить не нужно.</p>}
-    {account.isPro && account.proExpiresAt && <p>Доступ до {date(account.proExpiresAt)}. Автопродление {data.auto ? 'включено' : 'выключено'}.</p>}
+    {account.isPro && account.proExpiresAt && <p>Доступ до {date(account.proExpiresAt)}.</p>}
     {expires && <p>После окончания PRO все проекты сохранятся. {fallback === null
       ? 'Вы сможете создать новый бесплатный проект.'
       : <>Для редактирования останется последний изменённый проект с бесплатным шаблоном{fallback && ' «' + fallback + '»'}.</>}
       {' '}Остальные проекты можно будет удалить или открыть после возобновления PRO.</p>}
-    {(data.auto || (pending?.consent && !pending.opted_out)) && <button className="plain" disabled={busy} onClick={() => void submit(true)}>Отключить автопродление</button>}
-    {checkout && data.enabled && !account.isAdmin && !account.isPro && !pending?.recurring && <div style={{display:'grid',gap:14,justifyItems:'start'}}>
+    {checkout && data.enabled && !account.isAdmin && !account.isPro && <div style={{display:'grid',gap:14,justifyItems:'start'}}>
       <p>Перед оплатой ознакомьтесь с <a href="/offer" target="_blank" rel="noopener">офертой</a>, <a href="/offer#refunds" target="_blank" rel="noopener">условиями возврата</a> и <a href="/privacy#payments" target="_blank" rel="noopener">обработкой данных платежа</a>.</p>
       <p>Тестовый режим ЮKassa. Используйте только тестовую карту. Деньги не списываются.</p>
-      <label><input type="checkbox" disabled={!!pending || busy} checked={pending ? pending.consent && !pending.opted_out : consent}
-        onChange={e => setConsent(e.target.checked)} /> Согласен сохранить способ оплаты и автоматически продлевать PRO за 490 ₽ каждые 12 месяцев. Отключить можно здесь до следующего платежа.</label>
-      <button className="primary" disabled={busy} onClick={() => void submit(false)}>{pending ? 'Продолжить оплату' : 'Оплатить 490 ₽'}</button>
+      <button className="primary" disabled={busy} onClick={() => void submit()}>{pending ? 'Продолжить оплату' : 'Оплатить 490 ₽'}</button>
     </div>}
     {error && <p role="alert">{error}</p>}
     {!checkout && <History rows={data.rows} />}
@@ -127,7 +117,7 @@ function History({ rows, markReceipt }: {
 }) {
   return <><h3>История покупок</h3>
     {!rows.length && <p>Покупок пока нет</p>}
-    {rows.map(p => <p key={p.id || p.created_at}>{date(p.created_at)} · {'email' in p && p.email} {p.recurring ? 'Автопродление' : 'PRO'} · 490 ₽ · {labels[p.status]}
+    {rows.map(p => <p key={p.id || p.created_at}>{date(p.created_at)} · {'email' in p && p.email} PRO · 490 ₽ · {labels[p.status]}
       {Number(p.refunded)>0 && ' · Возврат '+p.refunded+' ₽'}
       {markReceipt && 'receipt_sent' in p && p.status==='succeeded' && (p.receipt_sent ? ' · Чек отмечен' :
         <button className="plain" onClick={() => void markReceipt(p.id)}>Отметить тестовый чек</button>)}</p>)}

@@ -136,7 +136,7 @@ paths['/admin/overview'] = { get: {
 }}
 const paymentFields = {
   id, created_at: date, status: { type: 'string', enum: ['pending', 'succeeded', 'canceled'] },
-  refunded: { type: 'string' }, recurring: { type: 'boolean' }
+  refunded: { type: 'string' }
 }
 const flag = { type: 'boolean' }
 const accountHeaders = [header('X-Skrinpak-Account', id)]
@@ -146,13 +146,13 @@ const ok = success(required({ ok: flag }))
 paths['/billing'] = {
   get: {
     operationId: 'billingHistory', parameters: accountHeaders,
-    responses: success(required({ enabled: flag, auto: flag, rows: {
-      type: 'array', items: required({ ...paymentFields, consent: flag, opted_out: flag })
+    responses: success(required({ enabled: flag, rows: {
+      type: 'array', items: required(paymentFields)
     }}))
   },
   post: {
     operationId: 'checkout', parameters: mutationHeaders,
-    requestBody: { required: true, content: json(required({ consent: flag })) },
+    requestBody: { required: true, content: json(required({})) },
     responses: {
       ...success({ type: 'object', required: ['status'], properties: {
         status: paymentFields.status, url: { type: 'string', format: 'uri' }
@@ -162,9 +162,6 @@ paths['/billing'] = {
     }
   }
 }
-paths['/billing/renewal'] = { delete: {
-  operationId: 'disableRenewal', parameters: mutationHeaders, responses: ok
-}}
 paths['/billing/webhook'] = { post: {
   operationId: 'paymentNotification', security: [],
   description: 'The server checks the payment with the provider before applying a notification.',

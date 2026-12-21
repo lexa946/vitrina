@@ -6,7 +6,6 @@ export const payment = z.object({
   paid: z.boolean(), amount: z.object({ currency: z.literal('RUB'), value: z.literal('490.00') }),
   metadata: z.object({ order: z.string() }),
   refunded_amount: z.object({ currency: z.literal('RUB'), value: z.string() }).optional(),
-  payment_method: z.object({ saved: z.boolean(), id: z.string().optional() }).optional(),
   confirmation: z.object({ confirmation_url: z.url().optional() }).optional()
 })
 export type Gateway = (id: string, body?: object) => Promise<unknown>

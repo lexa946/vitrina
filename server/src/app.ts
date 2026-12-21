@@ -20,7 +20,7 @@ import { registerWorkflowRoutes } from './workflow-routes'
 
 export type CabinetOptions = {
   pool: Pool; client: S3Client; bucket: string; origin: string
-  remind?: (email:string,end:Date,auto:boolean) => Promise<void>
+  remind?: (email:string,end:Date) => Promise<void>
   gateway?: Gateway; localTestAuth?: boolean; adminEmails?: string; analyticsSecret?: string
   sendCode?: import('./mailer').SendCode; loginSecret?: string; journalBucket?: string; editorV2Write?: boolean
   afterCommit?: (request: FastifyRequest, reply: FastifyReply) => void

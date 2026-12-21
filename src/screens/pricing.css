@@ -44,8 +44,8 @@
 .pricing .connect:hover { background:#30483b; }
 .pricing .connect:focus-visible { outline:3px solid #536259; outline-offset:3px; }
 .pricing.classic .connect { background:var(--lime); color:#172820; }
-.pricing #availability { display:block; max-width:350px; margin-top:10px; font-size:15px; }
-.pricing #availability:empty { display:none; }
+.pricing #availability { display:block; max-width:350px; margin-top:10px; font-size:14px; line-height:1.4; }
+.pricing #availability a { color:inherit; text-underline-offset:2px; }
 .pricing .screens { pointer-events:none; }
 .pricing.hero .free { align-items:center; }
 .pricing.hero .free>* { margin:0; padding:0; border:0; }

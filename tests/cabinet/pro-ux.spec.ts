@@ -61,7 +61,7 @@ test('платный шаблон доступен после подтвержд
     return route.fulfill({json:{projects:[],atLimit:false}})
   })
   await page.route('**/api/v1/account', route => route.fulfill({json:{projects:0}}))
-  await page.route('**/api/v1/billing', route => route.fulfill({json:{enabled:true,rows:[],auto:false}}))
+  await page.route('**/api/v1/billing', route => route.fulfill({json:{enabled:true,rows:[]}}))
   await page.goto('/templates/panorama')
   await page.locator('.template-pro-link').click()
   await expect(page.locator('.pro-choice')).toContainText('доступен с PRO')
@@ -95,8 +95,8 @@ test('гость входит с выбранным шаблоном, отмен
     }
     if (attempts === 2 && ++pending > 1) paid = true
     const status = paid ? 'succeeded' : attempts === 1 ? 'canceled' : 'pending'
-    const rows = attempts ? [{id:'test', created_at:new Date().toISOString(), status, refunded:'0.00', recurring:false, consent:false}] : []
-    return route.fulfill({json:{enabled:true,auto:false,rows}})
+    const rows = attempts ? [{id:'test', created_at:new Date().toISOString(), status, refunded:'0.00'}] : []
+    return route.fulfill({json:{enabled:true,rows}})
   })
   await page.goto('/templates/panorama')
   await page.locator('.template-pro-link').click()
@@ -134,7 +134,7 @@ test('срочный PRO показывает бесплатный проект 
   await page.route('**/api/v1/session', route => route.fulfill({json:{account,csrf:'test'}}))
   await page.route('**/api/v1/account', route => route.fulfill({json:{projects:projects.length}}))
   await page.route('**/api/v1/projects', route => route.fulfill({json:{projects,atLimit:false}}))
-  await page.route('**/api/v1/billing', route => route.fulfill({json:{enabled:true,rows:[],auto:false}}))
+  await page.route('**/api/v1/billing', route => route.fulfill({json:{enabled:true,rows:[]}}))
   await page.goto('/account')
   const billing = page.locator('#subscription')
   await expect(billing).toContainText('«Новый релиз»')
@@ -154,7 +154,7 @@ test('при смене аккаунта после оплаты выбор не
   await page.route('**/api/v1/session', route => route.fulfill({json:{account,csrf:'test'}}))
   await page.route('**/api/v1/account', route => route.fulfill({json:{projects:0}}))
   await page.route('**/api/v1/projects', route => route.fulfill({json:{projects:[],atLimit:false}}))
-  await page.route('**/api/v1/billing', route => route.fulfill({json:{enabled:true,rows:[],auto:false}}))
+  await page.route('**/api/v1/billing', route => route.fulfill({json:{enabled:true,rows:[]}}))
   await page.goto('/templates/panorama')
   await expect(page.locator('.account-menu')).toBeVisible()
   await page.locator('.template-pro-link').click()
@@ -176,7 +176,7 @@ test('тарифы из черновика открываются отдельн
   await context.route('**/api/v1/session', route => route.fulfill({json:{account:paid ? account : null, csrf:'test'}}))
   await context.route('**/api/v1/projects', route => route.fulfill({json:{projects:[],atLimit:false}}))
   await context.route('**/api/v1/account', route => route.fulfill({json:{projects:0}}))
-  await context.route('**/api/v1/billing', route => route.fulfill({json:{enabled:true,rows:[],auto:false}}))
+  await context.route('**/api/v1/billing', route => route.fulfill({json:{enabled:true,rows:[]}}))
   await page.goto('/templates/clean')
   const use = page.getByRole('button',{name:'Использовать шаблон'})
   await use.click()

@@ -10,7 +10,7 @@ export function loginMailer(env: NodeJS.ProcessEnv, origin: string): SendCode | 
 }
 
 export function mailers(env:NodeJS.ProcessEnv,origin:string): {
-  sendCode?:SendCode; remind?:(email:string,end:Date,auto:boolean)=>Promise<void>
+  sendCode?:SendCode; remind?:(email:string,end:Date)=>Promise<void>
 } {
   if (env.CABINET_TEST_AUTH === '1') {
     if (!['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname)) {
@@ -37,13 +37,12 @@ export function mailers(env:NodeJS.ProcessEnv,origin:string): {
       html: template.replace('{{code}}', code),
     })
   }
-  return { sendCode, remind:async (email,end,auto) => {
+  return { sendCode, remind:async (email,end) => {
     const when = end.toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})
     await transport.sendMail({
       from:{name:'СкринПак',address:from!},to:email,subject:'Тестовая подписка СкринПак PRO',
       text:'Тестовый доступ PRO заканчивается '+when+' МСК. '+
-        (auto ? 'Запланировано тестовое автопродление на 490 ₽ без списания денег. Отключить его можно до этой даты.' : 'Автопродление выключено.')+
-        ' Настройки подписки — '+origin+'/account'
+        'Настройки подписки — '+origin+'/account'
     })
   }}
 }

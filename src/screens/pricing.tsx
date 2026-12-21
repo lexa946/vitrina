@@ -57,7 +57,7 @@ export function Pricing({ connectPro }: { connectPro: () => void }) {
           <div className="price">490 ₽ <small>за 12 месяцев</small></div>
           <ul><li>Все 12 базовых шаблонов</li><li>10 проектов в облаке</li></ul>
           <button type="button" className="connect" onClick={() => { track('pro'); connectPro() }}>Подключить PRO</button>
-          <span id="availability">Автопродление по желанию</span>
+          <span id="availability">* Подключая PRO, вы принимаете <a href="/offer">публичную оферту</a> и соглашаетесь с <a href="/offer#refunds">условиями оплаты и возврата</a>.</span>
           {art || <div className="screens" aria-hidden="true">
             <img src={first} alt="" /><img src={third} alt="" /><img src={second} alt="" />
           </div>}
@@ -68,7 +68,5 @@ export function Pricing({ connectPro }: { connectPro: () => void }) {
         <ul>{features.map(name => <li key={name}>{name}</li>)}</ul>
       </section>
     </>}
-    <p>После окончания PRO все проекты сохранятся. Для редактирования останется доступен последний изменённый проект с бесплатным шаблоном. Если такого нет, можно создать новый бесплатный проект. Остальные проекты можно удалить или открыть после возобновления PRO.</p>
-    <p>Автопродление подключается отдельно. <a href="/offer">Публичная оферта</a> · <a href="/offer#refunds">Оплата и возвраты</a></p>
   </main>
 }

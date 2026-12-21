@@ -759,9 +759,9 @@ test('возврат после оплаты обновляет историю �
   await signIn(page)
   let checks = 0
   await page.route('**/api/v1/billing', route => route.fulfill({ json: {
-    auto: false, enabled: true, rows: [{
+    enabled: true, rows: [{
       id: 'order', status: ++checks === 1 ? 'pending' : 'succeeded',
-      created_at: '2026-01-01T00:00:00Z', recurring: false, consent: false, opted_out: false, refunded: '0.00'
+      created_at: '2026-01-01T00:00:00Z', refunded: '0.00'
     }]
   } }))
   await page.goto('/account?payment=return')
@@ -771,7 +771,7 @@ test('возврат после оплаты обновляет историю �
   await expect(page.getByRole('button', { name: /Отметить тестовый чек/ })).toHaveCount(0)
 })
 
-test('продолжение оплаты сохраняет согласие, уход из профиля прекращает опрос', async ({ page }) => {
+test('продолжение оплаты не требует параметров, уход из профиля прекращает опрос', async ({ page }) => {
   const account = { id: randomUUID(), email: 'billing@example.test', isAdmin: false, isPro: false }
   let reads = 0
   await page.route('**/api/v1/**', async route => {
@@ -779,13 +779,13 @@ test('продолжение оплаты сохраняет согласие, �
     if (request.url().endsWith('/session')) return route.fulfill({ json: { account, csrf: 'sample' } })
     if (!request.url().endsWith('/billing')) return route.fulfill({ json: { projects: [] } })
     if (request.method() === 'POST') {
-      expect(request.postDataJSON()).toEqual({ consent: true })
+      expect(request.postDataJSON()).toEqual({})
       return route.fulfill({ json: { status: 'pending' } })
     }
     reads++
-    return route.fulfill({ json: { enabled: true, auto: false, rows: [{
-      id: 'existing', created_at: '2026-01-01T00:00:00Z', status: 'pending', recurring: false,
-      refunded: '0.00', consent: true, opted_out: false
+    return route.fulfill({ json: { enabled: true, rows: [{
+      id: 'existing', created_at: '2026-01-01T00:00:00Z', status: 'pending',
+      refunded: '0.00'
     }] } })
   })
   await page.goto('/pricing')
