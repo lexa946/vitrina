@@ -1,3 +1,4 @@
+import { provisionPro } from './pro-account'
 import { startGuestSeries } from '../guest-series'
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, readdir } from 'node:fs/promises'
@@ -22,10 +23,12 @@ async function expectRendered(canvases: Locator, count: number) {
   }).length)).toBe(count)
 }
 
-async function login(page: Page) {
+async function login(page: Page, pro = false) {
   await page.getByRole('button', { name: 'Войти', exact: true }).click()
   const form = page.getByRole('dialog', { name: /^(Введите email|Введите код из письма)$/ })
-  await form.getByLabel('Email').fill(`anna@demo-${randomUUID().slice(0, 8)}.test`)
+  const email = `anna@demo-${randomUUID().slice(0, 8)}.test`
+  if (pro) await provisionPro(email)
+  await form.getByLabel('Email').fill(email)
   await form.getByRole('button', { name: 'Получить код' }).click()
   const code = form.getByLabel('ТЕСТОВЫЙ код')
   await expect(code).toHaveText(/^\d{6}$/)
@@ -191,8 +194,6 @@ test('клавиатура прокручивает сетку к выбранн
   await expect(last).toBeInViewport({ ratio: 1 })
   await expect(last).toHaveCSS('outline-style', 'solid')
   await page.keyboard.press('Tab')
-  await expect(form.getByRole('button', { name: 'Примерить на своих скриншотах' })).toBeFocused()
-  await page.keyboard.press('Tab')
   const submit = form.getByRole('button', { name: 'Создать проект' })
   await expect(submit).toBeFocused()
   await expect(submit).toBeInViewport({ ratio: 1 })
@@ -207,7 +208,7 @@ test('10 проектов занимают два ряда и скрывают �
   }))
   await page.route('**/api/v1/projects', route => route.fulfill({ json: { projects, nextCursor: null } }))
   await page.goto('/')
-  await login(page)
+  await login(page, true)
   const cards = page.locator('article.cabinet-card')
   const create = page.getByRole('button', { name: 'Новый проект' })
   await expect(cards).toHaveCount(10)
@@ -245,7 +246,7 @@ test('эталонная сетка, меню и диалоги при 1440 и 1
   await page.route('**/api/v1/demo-covers/*', route =>
     route.fulfill({ path: path.join(demo, fixture[Number(new URL(route.request().url()).pathname.split('/').pop())].cover!) }))
   await page.goto('/')
-  await login(page)
+  await login(page, true)
   await expect(page.getByText('У вас пока нет проектов')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Новый проект' })).toBeEnabled()
   await screenshot(page, '08-projects-empty')
@@ -370,7 +371,7 @@ test('перенос, загрузка и три состояния сохран
   }
   await expect(page.getByText('Черновик сохранён')).toBeVisible()
   await page.getByRole('button', { name: 'СкринПак, главная' }).click()
-  await login(page)
+  await login(page, true)
   const transfer = page.getByRole('dialog', { name: 'Найден локальный черновик' })
   await expectRendered(transfer.locator('.import-summary canvas'), 1)
   await expect(page.locator('.cabinet-list .lede')).toContainText('У вас пока нет проектов')
@@ -421,7 +422,7 @@ test('перенос, загрузка и три состояния сохран
   await setup.getByRole('button', { name: 'Создать проект' }).click()
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await page.getByRole('button', { name: 'Мои проекты' }).click()
-  await page.locator('.cabinet-card h2 button').click()
+  await page.getByRole('button', { name: 'Полка — зимняя серия', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Продолжить', exact: true })).toBeDisabled()
   await screenshot(page, '13-upload-from-projects')
 })

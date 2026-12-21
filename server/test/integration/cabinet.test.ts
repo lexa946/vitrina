@@ -316,6 +316,7 @@ test('account deletion requires confirmation, removes files and sessions and iso
     method: 'POST', expected: 201, key: randomUUID(),
     body: { projectName: randomUUID(), template: { id: 'clean', version: 1 } },
   })
+  await pool.query('UPDATE cabinet_accounts SET is_pro=true WHERE id=$1', [owner.account.id])
   const project = await create(owner)
   await create(owner)
   await create(other)

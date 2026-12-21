@@ -1,6 +1,26 @@
 import { test, expect } from '@playwright/test'
 import { startGuestSeries } from '../guest-series'
 
+test('на широком экране подвал выровнен по краям шапки', async ({ page }) => {
+  for (const path of ['/', '/pricing', '/templates']) {
+    await page.goto(path)
+    for (const [width, height] of [[1920, 1080], [2560, 1440]]) {
+      await page.setViewportSize({ width, height })
+      const bounds = await page.evaluate(() => {
+        const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+        const header = rect('.topbar')
+        const logo = rect('.topbar .brand img')
+        const footer = rect('.footer img')
+        return {
+          top: [logo.left, logo.width, header.right - logo.left],
+          bottom: [footer.left, footer.width, rect('.footer-columns').right],
+        }
+      })
+      expect(bounds.bottom).toEqual(bounds.top)
+    }
+  }
+})
+
 test('ссылки шаблонов и история браузера', async ({ page }) => {
   await page.goto('/templates')
   const link = page.locator('a[href="/templates/panorama"]')

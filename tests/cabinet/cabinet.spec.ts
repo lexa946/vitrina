@@ -1,3 +1,4 @@
+import { provisionPro } from './pro-account'
 import { startGuestSeries } from '../guest-series'
 import { setSeriesCount } from '../series-count'
 import { randomUUID } from 'node:crypto'
@@ -17,10 +18,11 @@ async function evidence(page: Page, name: string) {
   await mkdir(folder, { recursive: true })
   await page.screenshot({ path: path.join(folder, name + '.png') })
 }
-const signIn = async (page: Page) => {
+const signIn = async (page: Page, pro = false) => {
   await page.getByRole('button', { name: 'Войти', exact: true }).click()
   const form = page.getByRole('dialog', { name: /^(Введите email|Введите код из письма)$/ })
   const email = `qa-${randomUUID()}@skrinpak.test`
+  if (pro) await provisionPro(email)
   await form.getByLabel('Email').fill(email)
   await form.getByRole('button', { name: 'Получить код' }).click()
   const shown = form.getByLabel('ТЕСТОВЫЙ код')
@@ -37,11 +39,12 @@ async function createProject(page: Page, name = 'Проект без назва�
   const form = page.getByRole('main', { name: 'Новый проект' })
   await form.getByLabel('Название проекта').fill(name)
   await form.getByRole('button', { name: 'Создать проект' }).click()
+  await expect(page.locator('main.upload').or(form.getByRole('alert'))).toBeVisible()
 }
 
 test('Повторное создание проекта с тем же названием запрещено', async ({ page }) => {
   await page.goto('/')
-  await signIn(page)
+  await signIn(page, true)
   await createProject(page, 'Весна')
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await page.getByRole('button', { name: 'Мои проекты', exact: true }).click()
@@ -56,7 +59,7 @@ test('Повторное создание проекта с тем же назв
 
 test('Занятое название при переименовании и дублировании можно исправить', async ({ page }) => {
   await page.goto('/')
-  await signIn(page)
+  await signIn(page, true)
   for (const name of ['Весна', 'Лето']) {
     await createProject(page, name)
     await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
@@ -87,6 +90,7 @@ test('Занятое название при переименовании и д�
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await page.getByLabel('Исходные скриншоты').setInputFiles(fixtures)
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
+  await expect(page.getByText('Все изменения сохранены')).toBeVisible({ timeout: 20_000 })
   await page.getByRole('button', { name: 'Переименовать проект' }).click()
   await checkDialog('Сохранить', 'Сентябрь')
   await page.getByRole('button', { name: 'СкринПак, главная' }).click()
@@ -132,19 +136,27 @@ async function zip(page: Page) {
   return data
 }
 
-test('Геометрия с двумя исходниками отмечается экспортированной после скачивания трёх кадров', async ({ page }) => {
+test('Конструктор требует третий исходник и отмечает скачанную серию экспортированной', async ({ page }) => {
   await page.goto('/')
-  await signIn(page)
+  await signIn(page, true)
   await page.getByRole('button', { name: 'Новый проект', exact: true }).click()
   const form = page.getByRole('main', { name: 'Новый проект' })
   await form.getByLabel('Название проекта').fill('Короткая Геометрия')
-  await form.locator('.new-project-option').filter({ hasText: 'Геометрия' }).click()
-  await expect(form.getByRole('radio', { name: 'Геометрия', exact: true })).toBeChecked()
+  await form.locator('.new-project-option').filter({ hasText: 'Конструктор' }).click()
+  await expect(form.getByRole('radio', { name: 'Конструктор', exact: true })).toBeChecked()
   await form.getByRole('button', { name: 'Создать проект' }).click()
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await page.getByLabel('Исходные скриншоты').setInputFiles(fixtures.slice(0, 2))
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
   await setSeriesCount(page, 3)
+  await page.getByRole('button', { name: 'Предпросмотр', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Экспорт', exact: true })).toBeDisabled()
+  await page.getByRole('button', { name: 'Назначить исходник для 03' }).click()
+  await page.getByRole('tab', { name: 'Исходники' }).click()
+  const picker = page.waitForEvent('filechooser')
+  await page.locator('.add-source').click()
+  await (await picker).setFiles(fixtures[2])
+  await expect(page.locator('.source-row')).toHaveCount(3)
   await expect(page.getByText('Все изменения сохранены')).toBeVisible({ timeout: 20_000 })
   await zip(page)
   await page.getByRole('button', { name: 'Мои проекты' }).click()
@@ -153,7 +165,7 @@ test('Геометрия с двумя исходниками отмечаетс
 
 test('кабинет повторяет загрузку в то же пустое назначение общего телефона', async ({ page }) => {
   await page.goto('/')
-  await signIn(page)
+  await signIn(page, true)
   await page.getByRole('button', { name: 'Новый проект', exact: true }).click()
   const form = page.getByRole('main', { name: 'Новый проект' })
   await form.getByLabel('Название проекта').fill('Повтор назначения Панорамы')
@@ -188,7 +200,7 @@ test('кабинет повторяет загрузку в то же пусто
 
 test('тексты серии в кабинете используют общую историю и восстанавливаются после перезагрузки', async ({ page }) => {
   await page.goto('/')
-  await signIn(page)
+  await signIn(page, true)
   await createProject(page, 'Тексты серии — тест сохранения')
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await page.getByLabel('Исходные скриншоты').setInputFiles(fixtures)
@@ -213,7 +225,7 @@ test('тексты серии в кабинете используют общу�
 test('выход из облачного проекта отбрасывает запоздавший импорт', async ({ page }) => {
   const delayed = await delayImport(page)
   await page.goto('/')
-  await signIn(page)
+  await signIn(page, true)
   await createProject(page)
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await delayed.hold()
@@ -245,7 +257,7 @@ test('тестовый вход подсказывает адрес localhost п
 
 test('тестовый вход, нулевая серия, ZIP, второе устройство, копия и удаление', async ({ browser, page, baseURL }) => {
   await page.goto('/')
-  await signIn(page)
+  await signIn(page, true)
   await createProject(page)
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await page.getByRole('button', { name: 'Мои проекты' }).click()
@@ -341,7 +353,7 @@ test('явный перенос гостевого черновика возоб
 
 test('логотип, название проекта, шаблон и палитры серии сохраняются', async ({ page }) => {
   await page.goto('/')
-  await signIn(page)
+  await signIn(page, true)
   const profile = page.locator('.account-menu')
   await profile.locator('summary').click()
   await expect(profile.getByRole('button', { name: 'Выйти' })).toBeVisible()
@@ -373,7 +385,7 @@ test('логотип, название проекта, шаблон и пали�
   await page.keyboard.press('ArrowRight')
   await expect(setup.getByRole('radio', { name: 'Сдвиг' })).toBeChecked()
   await setup.getByRole('button', { name: 'Создать проект' }).click()
-  await expect(page.getByText('Сдвиг', { exact: true })).toBeVisible()
+  await expect(page.locator('main.upload').getByText('Сдвиг', { exact: true })).toBeVisible()
   await page.locator('input[type=file]').setInputFiles(fixtures)
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
   await page.getByLabel('Заголовок кадра').fill('Новый релиз')
@@ -410,7 +422,7 @@ test('логотип, название проекта, шаблон и пали�
 
 test('подгонка на втором устройстве и защита схемы', async ({ browser, page, baseURL }) => {
   await page.goto('/')
-  await signIn(page)
+  await signIn(page, true)
   await page.getByRole('button', { name: 'Новый проект', exact: true }).click()
   await page.locator('.new-project-option').filter({ hasText: 'Заголовок снизу' }).click()
   const identity = await (await page.request.get('/api/v1/session')).json()
@@ -418,6 +430,7 @@ test('подгонка на втором устройстве и защита с
     Origin: new URL(baseURL!).origin, 'X-Skrinpak-Snapshot-Schema': '2' }
   await page.getByLabel('Название проекта').fill('Подгонка')
   await page.getByRole('button', { name: 'Создать проект' }).click()
+  await expect(page.locator('main.upload')).toBeVisible()
   await page.getByLabel('Исходные скриншоты').setInputFiles(fixtures)
   await page.getByRole('button', { name: 'Продолжить', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Подгонка' })).toBeVisible({ timeout: 30_000 })
@@ -462,7 +475,7 @@ test('подгонка на втором устройстве и защита с
 
 test('конфликт двух открытых редакторов, правки проигравшего сохраняются копией', async ({ browser, page, baseURL }) => {
   await page.goto('/')
-  await signIn(page)
+  await signIn(page, true)
   await createProject(page)
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await page.locator('input[type=file]').setInputFiles(fixtures)
@@ -536,7 +549,7 @@ test('редактор скрывается при отзыве сессии и 
 
 test('кабинет восстанавливает раскладку V3, лишние исходники и подгонку общего телефона', async ({ page }) => {
   await page.goto('/')
-  await signIn(page)
+  await signIn(page, true)
   await createProject(page, 'Серия V3')
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await page.getByLabel('Исходные скриншоты').setInputFiles([...fixtures, path.resolve('assets/punkt-screens/04-focus.png')])
@@ -592,7 +605,7 @@ test('кабинет восстанавливает раскладку V3, ли�
 
 test('UI-аудит: кабинет сохраняет Мою палитру отдельно от пресетов', async ({ page }) => {
   await page.goto('/')
-  await signIn(page)
+  await signIn(page, true)
   await createProject(page, 'Цвета красной ленты')
   await expect(page.getByRole('heading', { name: 'Загрузите скриншоты' })).toBeVisible()
   await page.getByLabel('Исходные скриншоты').setInputFiles(fixtures)
@@ -638,7 +651,7 @@ if (profileRuns > 0) {
         return { name, mimeType: 'image/png', buffer: Buffer.concat([base.subarray(0, -12), chunk, base.subarray(-12)]) }
       }
       await page.goto('/')
-      await signIn(page)
+      await signIn(page, true)
       const cdp = await context.newCDPSession(page)
       await cdp.send('Network.enable')
       await cdp.send('Network.emulateNetworkConditions', {
@@ -720,4 +733,49 @@ test('кабинет сохраняет кадр без исходника и в
   await page.getByRole('tab', { name: 'Назначения' }).click()
   await expect(slots.first()).toHaveValue('')
   await expect(slots.last()).toHaveValue(firstFrame)
+})
+
+test('возврат после оплаты обновляет историю и завершает опрос', async ({ page }) => {
+  await page.goto('/')
+  await signIn(page)
+  let checks = 0
+  await page.route('**/api/v1/billing', route => route.fulfill({ json: {
+    auto: false, enabled: true, rows: [{
+      id: 'order', status: ++checks === 1 ? 'pending' : 'succeeded',
+      created_at: '2026-01-01T00:00:00Z', recurring: false, consent: false, opted_out: false, refunded: '0.00'
+    }]
+  } }))
+  await page.goto('/account?payment=return')
+  await expect(page.getByText(/Ждём подтверждения/)).toBeVisible()
+  await expect(page).toHaveURL(/\/account$/, { timeout: 12000 })
+  await expect(page.getByText(/490 ₽ · Оплачен/)).toBeVisible()
+  await expect(page.getByRole('button', { name: /Отметить тестовый чек/ })).toHaveCount(0)
+})
+
+test('продолжение оплаты сохраняет согласие, уход из профиля прекращает опрос', async ({ page }) => {
+  const account = { id: randomUUID(), email: 'billing@example.test', isAdmin: false, isPro: false }
+  let reads = 0
+  await page.route('**/api/v1/**', async route => {
+    const request = route.request()
+    if (request.url().endsWith('/session')) return route.fulfill({ json: { account, csrf: 'sample' } })
+    if (!request.url().endsWith('/billing')) return route.fulfill({ json: { projects: [] } })
+    if (request.method() === 'POST') {
+      expect(request.postDataJSON()).toEqual({ consent: true })
+      return route.fulfill({ json: { status: 'pending' } })
+    }
+    reads++
+    return route.fulfill({ json: { enabled: true, auto: false, rows: [{
+      id: 'existing', created_at: '2026-01-01T00:00:00Z', status: 'pending', recurring: false,
+      refunded: '0.00', consent: true, opted_out: false
+    }] } })
+  })
+  await page.goto('/pricing')
+  await page.getByRole('button', { name: 'Подключить PRO', exact: true }).click()
+  await page.getByRole('button', { name: 'Продолжить оплату' }).click()
+  await expect(page.getByText(/Ждём подтверждения/)).toBeVisible()
+  const before = reads
+  await page.getByRole('button', { name: 'Открыть мои проекты' }).click()
+  await expect(page).toHaveURL(/\/projects$/)
+  await page.waitForTimeout(3300)
+  expect(reads).toBe(before)
 })

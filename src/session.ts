@@ -13,18 +13,8 @@ import { work } from './rendering/worker-client'
 export { messageFor } from './error-message'
 
 export type { Rejected } from './editor/import-batch'
-type Status = 'idle' | 'changed' | 'saving' | 'saved' | 'error'
-export type State = {
-  snapshot: Snapshot | null
-  sources: ReadonlyMap<string, Source>
-  rejected: Rejected[]
-  available: boolean
-  storageError: string
-  notice: string
-  busy: boolean
-  importing: boolean
-  status: Status
-}
+import type { State } from './editor/session-state'
+export type { State } from './editor/session-state'
 let state: State = {
   snapshot: null, sources: new Map(), rejected: [], available: false, storageError: '', notice: '',
   busy: false, importing: false, status: 'idle',

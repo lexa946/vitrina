@@ -45,6 +45,12 @@ test('test checkout, webhook verification, renewal, opt out and refunds', {skip:
   const headers={origin,cookie:cookieName+'='+token,'x-csrf-token':csrf,'x-skrinpak-account':id}
   const checkout=()=>app.inject({method:'POST',url:'/api/v1/billing',headers,payload:{consent:true}})
   const read=async ()=>(await pool.query('SELECT * FROM cabinet_accounts')).rows[0]
+  const history = async () => (await app.inject({url:'/api/v1/billing',headers})).json()
+  assert.deepEqual(await history(), { enabled:true, auto:false, rows:[] })
+  const report=()=>app.inject({url:'/api/v1/admin/billing?days=7',headers})
+  await pool.query('UPDATE cabinet_sessions SET email_verified=true')
+  assert.deepEqual((await report()).json().rows, [])
+  await pool.query('UPDATE cabinet_sessions SET email_verified=false')
   const results=await Promise.all([checkout(),checkout()])
   assert.equal(results[0].statusCode,200,results[0].body)
   assert.equal(creates,1)
@@ -54,6 +60,9 @@ test('test checkout, webhook verification, renewal, opt out and refunds', {skip:
   assert.equal((await read()).is_pro,false)
   paid=true
   await Promise.all([notify(),notify()])
+  const purchases = await history()
+  assert.deepEqual(Object.keys(purchases.rows[0]).sort(), ['consent','created_at','id','opted_out','recurring','refunded','status'])
+  assert.equal(typeof purchases.rows[0].refunded, 'string')
   const account=await read()
   assert.equal(account.renewal_method,'saved')
   assert.ok(Math.abs((account.pro_expires_at-Date.now())/86400000-365)<2)
@@ -73,17 +82,23 @@ test('test checkout, webhook verification, renewal, opt out and refunds', {skip:
   assert.equal(cancel.statusCode,200,cancel.body)
   assert.equal((await read()).renewal_method,null)
   const latest=(await pool.query('SELECT id FROM pro_payments WHERE recurring')).rows[0]
+  const original = purchases.rows[0].id
+  const renewedUntil = (await read()).pro_expires_at
+  refund='490.00'
+  await worker.sync(id, original)
+  assert.deepEqual((await read()).pro_expires_at, renewedUntil)
   refund='100.00'
   await worker.sync(id,latest.id)
   assert.equal((await read()).is_pro,true)
   refund='490.00'
   await worker.sync(id,latest.id)
   assert.equal((await read()).is_pro,false)
-  const report=()=>app.inject({url:'/api/v1/admin/billing?days=7',headers})
   assert.equal((await report()).statusCode,404)
   await pool.query('UPDATE cabinet_sessions SET email_verified=true')
   const result=await report()
   assert.equal(result.statusCode,200,result.body)
+  assert.deepEqual(Object.keys(result.json()).sort(), ['active','buyers','enabled','registrations','rows'])
+  assert.deepEqual(Object.keys(result.json().rows[0]).sort(), ['created_at','email','id','receipt_sent','recurring','refunded','status'])
   assert.equal(result.json().buyers,1)
   assert.equal(result.json().rows.length,2)
 })

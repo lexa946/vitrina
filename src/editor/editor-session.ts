@@ -1,3 +1,4 @@
+import type { State } from './session-state'
 import * as guest from '../session'
 import * as cloud from '../cabinet/session'
 import { editController, stepSnapshot } from './workspace-edit'
@@ -5,7 +6,7 @@ import type { Command, Project, Source } from '../model'
 import type { ImportTarget } from './import-batch'
 import { subscriptions } from './subscriptions'
 
-let demo: guest.State | undefined
+let demo: State | undefined
 const edits = editController()
 
 export function openDemo(project: Project, sources: ReadonlyMap<string, Source>) {
@@ -40,10 +41,10 @@ cloud.subscribe(() => { if (mode === 'cloud') publish() })
 
 export function activate(next: typeof mode) { mode = next; publish() }
 export const isCloud = () => mode === 'cloud'
-export const getState = (): guest.State => demo ?? active().getState()
+export const getState = (): State => demo ?? active().getState()
 export const subscribe = events.subscribe
 const active = () => mode === 'guest' ? guest : cloud
-export const messageFor = guest.messageFor
+export { messageFor } from '../error-message'
 export const refreshAvailability = guest.refreshAvailability
 export const takeEditing = guest.takeEditing
 export const clearHistory = guest.clearHistory
@@ -78,4 +79,4 @@ export const stepHistory = (direction: 'past' | 'future') => {
 export const importFiles = (files: File[], target?: ImportTarget, retryId?: string) => active().importFiles(files, target, retryId)
 export const discardRejected = (id: string) => active().discardRejected(id)
 export const leave = () => active().leave()
-export type Rejected = guest.Rejected
+export type { Rejected } from './import-batch'

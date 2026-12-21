@@ -99,6 +99,10 @@ img, canvas { display: block; max-width: 100%; }
 .footer { border-top: 1px solid var(--line); padding-block: 28px; font: 14px/1.5 "Segoe UI", "Noto Sans", sans-serif; color: var(--muted); }
 .footer-columns { display: grid; grid-template-columns: 29% 21% 28% 1fr auto; }
 .footer img { display: block; width: 146px; margin: -6px 0 12px; }
+@media (min-width: 1280px) {
+  .shell.footer { width: 100%; max-width: none; padding-inline: var(--gutter); }
+  .footer img { width: 138px; }
+}
 .footer h2, .footer .footer-toggle { margin: 0; font: inherit; font-weight: 650; color: var(--dark); }
 .footer-toggle { display: none; }
 .footer-links { display: grid; justify-items: start; gap: 8px; margin-top: 15px; }

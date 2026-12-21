@@ -4,7 +4,7 @@ import { CabinetIcon } from './visual'
 import { templates } from '../templates/templates'
 import type { AdminReport } from './admin-report'
 import { AdminUsers } from './admin-users'
-import { Billing } from './billing'
+import { AdminBilling } from './billing'
 import './admin.css'
 
 const num = (n: number) => n.toLocaleString('ru-RU', { maximumFractionDigits: 1 })
@@ -66,7 +66,7 @@ export function Admin({ auth }: { auth: Credentials }) {
       </div>
     </div>
     {error && <p className="alert" role="alert">{error}</p>}
-    <Billing key={days+'-'+reload} auth={auth} days={days} />
+    <AdminBilling key={days+'-'+reload} auth={auth} days={days} />
     {report?.days === days ? <Report r={report} /> : !error && <p role="status">Загружаем отчёт…</p>}
     </>}
   </main>

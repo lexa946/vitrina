@@ -1,6 +1,7 @@
+import { useActivity, useCapabilities, useBrowserHistory, useRestoreProject } from './workspace-effects'
 import { track } from './analytics'
-import { paths, route, templatePath, titles } from './routes'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { paths, route, titles } from './routes'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import logo from '../assets/brand/skrinpak-logo.svg'
 import { demoProject, demoProjects, loadDemo } from './templates/demo'
@@ -8,7 +9,7 @@ import { ExportDialog, saveFile } from './export/export'
 import { canEditProject, type TemplateId } from './model'
 import { outputFrames } from './templates/output-frames'
 import { useWorkspaceNavigation, type View, type ExportCorrection } from './workspace-navigation'
-import { addTarget, type ImportTarget } from './editor/import-batch'
+import { useFilePicker } from './editor/use-file-picker'
 import * as session from './editor/editor-session'
 import * as cloud from './cabinet/session'
 import { api, ApiError, cabinetEnabled, cabinetOrigin, type Credentials } from './cabinet/api'
@@ -23,7 +24,7 @@ import { Modal } from './cabinet/modal'
 import { Login, Logout, NewProject, Projects, RenameProject, Transfer } from './cabinet/ui'
 import { CabinetIcon, CabinetMenu, ProfileIcon } from './cabinet/visual'
 import { readHead, readImport } from './storage'
-import { two, seriesCatalogUrl, selectableTemplates, templateFor } from './templates/templates'
+import { two, seriesCatalogUrl } from './templates/templates'
 import { newProject } from './model'
 import { work } from './rendering/worker-client'
 import { Editor } from './screens/editor'
@@ -35,13 +36,8 @@ import { Home } from './screens/home'
 import { TemplateDetail } from './screens/template-detail'
 import { TemplateCatalog } from './screens/template-catalog'
 import './style.css'
-import { Requirements } from './screens/requirements'
-import { Offer } from './screens/offer'
-import { Agreement } from './screens/agreement'
-import { Privacy } from './screens/privacy'
-import { Contacts } from './screens/contacts'
-import { Help } from './screens/help'
-import { Pricing } from './screens/pricing'
+// Public page styles override the shared .shell rules.
+import { PublicPages } from './screens/public-pages'
 import { SiteFooter } from './screens/site-footer'
 import './cabinet/style.css'
 import './screens/editor-audit.css'
@@ -63,9 +59,7 @@ function App() {
   const [templateId, setTemplateId] = useState<TemplateId>(initialRoute?.id ?? 'clean')
   const [demoError, setDemoError] = useState('')
   const [demoAttempt, setDemoAttempt] = useState(0)
-  const [capabilityError, setCapabilityError] = useState('')
-  const [capabilityAttempt, setCapabilityAttempt] = useState(0)
-  const [checking, setChecking] = useState(true)
+  const { checking, capabilityError, setCapabilityAttempt } = useCapabilities()
   const [auth, setAuth] = useState<Credentials | null>(null)
   const [atProjectLimit, setAtProjectLimit] = useState<boolean>()
   const authRef = useRef<Credentials | null>(null)
@@ -100,22 +94,9 @@ function App() {
   const creation = useProjectCreation()
   const { creating } = creation
   const emailHint = useRef('')
-  const fileInput = useRef<HTMLInputElement>(null)
-  const fileContext = useRef<{ target: ImportTarget; retryId?: string; projectId?: string } | null>(null)
   const project = state.snapshot?.project
-  useEffect(() => { if (initialPage !== 'admin') track('visit') }, [])
-  useEffect(() => {
-    if (!prototype && (view === 'home' || view === 'catalog' || view === 'pricing')) track(view)
-  }, [view, prototype])
-  useEffect(() => {
-    if (project && !prototype) track('open', project)
-  }, [project?.id, prototype])
-  useEffect(() => {
-    if (project && !prototype && (view === 'editor' || view === 'preview')) track(view, project)
-  }, [view, project?.id, prototype])
-  useEffect(() => {
-    if (project && !prototype && view === 'upload') track('template', project)
-  }, [view, project?.id, project?.template.id, prototype])
+  const { choose, input } = useFilePicker(project?.id, state.importing)
+  useActivity(initialPage, view, prototype, project)
   const sources = state.sources
   const currentFrame = project?.frames.find(frame => frame.id === selected) ?? project?.frames[0]
   const textsPage = view === 'series-texts'
@@ -217,16 +198,6 @@ function App() {
       .catch(error => { if (active) setDemoError(session.messageFor(error)) })
     return () => { active = false }
   }, [prototype, demoAttempt])
-  useEffect(() => {
-    const abort = new AbortController()
-    setChecking(true)
-    void work('probe', null, abort.signal, 5).then(() => setCapabilityError(
-      navigator.locks && globalThis.indexedDB ? '' : 'Для черновика требуется доступ к IndexedDB и Web Locks.',
-    )).catch(error => {
-      if (!abort.signal.aborted) setCapabilityError(`${session.messageFor(error)} Проверьте Chrome или Edge.`)
-    }).finally(() => { if (!abort.signal.aborted) setChecking(false) })
-    return () => abort.abort()
-  }, [capabilityAttempt])
 
   const publicPage = view === 'pricing' || view === 'help' || view === 'contacts' || view === 'privacy' || view === 'agreement' || view === 'offer' || view === 'requirements'
   function navigate(next: View, correction?: ExportCorrection) {
@@ -234,97 +205,9 @@ function App() {
     navigation.show(next, correction)
   }
   const workspace = editorStep || view === 'upload' || view === 'preview'
-  useLayoutEffect(() => {
-    const path = view === 'template' ? templatePath(templateId) : paths[view]
-    const title = view === 'template' ? templateFor(templateId).name : titles[view]
-    document.title = title ? title + ' — СкринПак' : 'СкринПак — скриншоты для RuStore'
-    const url = path + (prototype ? '#prototype' : '')
-    const entry = workspace && hosted ? { cloudId: project?.id } :
-      view === 'upload' && project ? { template: project.template.id } : null
-    if (location.pathname !== path || (prototype && location.hash !== '#prototype')) {
-      history.pushState(entry, '', url)
-    } else if (project && workspace) {
-      history.replaceState(entry, '')
-    }
-  }, [view, templateId, prototype, hosted, project?.id])
-
-  useEffect(() => {
-    const pop = async () => {
-      const target = route(location.pathname)
-      if (!target) return
-      const demo = location.hash === '#prototype' && ['editor', 'preview', 'series-texts'].includes(target.view)
-      const leaving = ['home', 'projects', 'account', 'admin', 'new-project'].includes(target.view) || demo
-      if (prototype && !demo) {
-        session.closeDemo()
-        setDemoError('')
-      } else if (!prototype && project && leaving) {
-        if (!await session.leave()) {
-          history.pushState(hosted ? { cloudId: project.id } : null, '', view === 'template' ? templatePath(templateId) : paths[view])
-          return
-        }
-        session.activate('guest')
-      } else if (project && !prototype) void session.save()
-      setPrototype(demo)
-      if (target.id) setTemplateId(target.id)
-      navigate(target.view)
-    }
-    window.addEventListener('popstate', pop)
-    return () => window.removeEventListener('popstate', pop)
-  })
-
-  const cloudId = workspace && !prototype && !project ? history.state?.cloudId : undefined
-  useEffect(() => {
-    if (!cloudId || !identityReady) return
-    const controller = new AbortController()
-    const signal = AbortSignal.any([controller.signal, authWork.current.signal])
-    async function reopenCloud() {
-      if (auth) {
-        try {
-          await cloud.open(cloudId, auth, signal)
-          if (signal.aborted) return
-          session.activate('cloud')
-          setSelected('')
-          if (view !== 'upload' && !canEditProject(cloud.getState().snapshot?.project)) {
-            history.replaceState({ cloudId }, '', paths.upload)
-            navigate('upload')
-          }
-          return
-        } catch (error) {
-          if (signal.aborted) return
-          onAuthError(error)
-        }
-      }
-      history.replaceState(null, '', paths.projects)
-      navigate('projects')
-    }
-    void reopenCloud()
-    return () => controller.abort()
-  }, [cloudId, identityReady, auth, view])
-
-  useEffect(() => {
-    if (view === 'template' && !selectableTemplates.some(item => item.id === templateId)) {
-      history.replaceState(null, '', paths.catalog)
-      navigate('catalog')
-      return
-    }
-    if (!workspace || prototype || project) return
-    let active = true
-    async function reopen() {
-      const entry = history.state
-      if (entry?.cloudId) return
-      const restored = await session.restore()
-      if (!active) return
-      if (!restored && view === 'upload' && selectableTemplates.some(item => item.id === entry?.template)) {
-        if (await session.start(entry.template) || !active) return
-      }
-      if (restored && (view === 'upload' || canEditProject(session.getState().snapshot?.project))) return
-      const next = restored ? 'upload' : 'catalog'
-      history.replaceState(null, '', paths[next])
-      navigate(next)
-    }
-    void reopen()
-    return () => { active = false }
-  }, [view, prototype, templateId])
+  const locationState = { view, prototype, templateId, hosted, project, workspace, navigate }
+  useBrowserHistory(locationState, setPrototype, setDemoError, setTemplateId)
+  const cloudId = useRestoreProject(locationState, auth, authWork, identityReady, onAuthError, setSelected)
 
   function backFromTexts() {
     if (activeTextTarget) setSelected(activeTextTarget.frame.id)
@@ -431,12 +314,6 @@ function App() {
     accountChannel?.postMessage('changed')
     void session.refreshAvailability()
     navigate('home')
-  }
-  function choose(target: ImportTarget = addTarget, retryId?: string) {
-    if (!fileInput.current || state.importing) return
-    fileContext.current = { target, retryId, projectId: project?.id }
-    fileInput.current.multiple = target.kind === 'add'
-    fileInput.current.click()
   }
   const move = (id: string, to: number) => void session.command({ type: 'move', id, to })
   const cover = (id: TemplateId) =>
@@ -580,14 +457,7 @@ function App() {
       preview={cover}>
       {demoErrorPanel}
     </NewProject>}
-
-    {view === 'requirements' && <Requirements />}
-    {view === 'offer' && <Offer />}
-    {view === 'agreement' && <Agreement />}
-    {view === 'privacy' && <Privacy />}
-    {view === 'contacts' && <Contacts />}
-    {view === 'help' && <Help openTemplates={() => auth ? void start('clean') : navigate('catalog')} />}
-    {view === 'pricing' && <Pricing connectPro={connectPro} />}
+    <PublicPages view={view} openTemplates={() => auth ? void start('clean') : navigate('catalog')} connectPro={connectPro} />
     {view === 'home' && <Home
       disabled={checking || Boolean(capabilityError) || state.busy} canRestore={state.available && !auth}
       removeDraft={() => void session.removeDraft()} start={() => navigate('catalog')} tryDemo={() => {
@@ -651,14 +521,7 @@ function App() {
       }} onFrame={id => { setSelected(id); navigate('editor') }}
       onText={(id, text) => { setSelected(id); navigate('series-texts', { text: { ...text, frameId: id } }) }} />}
 
-    <input type="file" ref={fileInput} hidden aria-label="Исходные скриншоты" accept="image/png,image/jpeg,.png,.jpg,.jpeg"
-      multiple onChange={event => {
-        const { target, retryId, projectId } = fileContext.current ?? { target: addTarget, projectId: project?.id }
-        fileContext.current = null
-        const files = Array.from(event.currentTarget.files ?? [])
-        event.currentTarget.value = ''
-        if (project?.id === projectId) void session.importFiles(target.kind === 'add' ? files : files.slice(0, 1), target, retryId)
-      }} />
+    {input}
     {loginDialog}
     {checkout && !login && <Modal title="Подключить PRO" close={() => setCheckout(false)}>
       {auth ? <Billing auth={auth} checkout /> : <p>Для оплаты нужен доступ к личному кабинету.</p>}

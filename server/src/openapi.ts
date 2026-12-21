@@ -134,6 +134,60 @@ paths['/admin/overview'] = { get: {
   parameters:[{name:'days',in:'query',schema:{type:'string',enum:['1','7','30'],default:'7'}}],
   responses:{200:{description:'Aggregate metrics',content:json({type:'object'})},404:{description:'Not found'},429:{description:'Rate limit'}},
 }}
+const paymentFields = {
+  id, created_at: date, status: { type: 'string', enum: ['pending', 'succeeded', 'canceled'] },
+  refunded: { type: 'string' }, recurring: { type: 'boolean' }
+}
+const flag = { type: 'boolean' }
+const accountHeaders = [header('X-Skrinpak-Account', id)]
+const mutationHeaders = [...accountHeaders, header('Origin'), header('X-CSRF-Token')]
+const success = (schema: object) => ({ 200: { description: 'Success', content: json(schema) } })
+const ok = success(required({ ok: flag }))
+paths['/billing'] = {
+  get: {
+    operationId: 'billingHistory', parameters: accountHeaders,
+    responses: success(required({ enabled: flag, auto: flag, rows: {
+      type: 'array', items: required({ ...paymentFields, consent: flag, opted_out: flag })
+    }}))
+  },
+  post: {
+    operationId: 'checkout', parameters: mutationHeaders,
+    requestBody: { required: true, content: json(required({ consent: flag })) },
+    responses: {
+      ...success({ type: 'object', required: ['status'], properties: {
+        status: paymentFields.status, url: { type: 'string', format: 'uri' }
+      }}),
+      409: { description: 'Subscription or order conflict' },
+      503: { description: 'Billing disabled' }
+    }
+  }
+}
+paths['/billing/renewal'] = { delete: {
+  operationId: 'disableRenewal', parameters: mutationHeaders, responses: ok
+}}
+paths['/billing/webhook'] = { post: {
+  operationId: 'paymentNotification', security: [],
+  description: 'The server checks the payment with the provider before applying a notification.',
+  requestBody: { required: true, content: json(required({
+    event: { type: 'string' }, object: { type: 'object', required: ['id'],
+      properties: { id: { type: 'string' }, payment_id: { type: 'string' } } }
+  })) },
+  responses: ok
+}}
+paths['/admin/billing'] = { get: {
+  operationId: 'billingReport', parameters: [...accountHeaders,
+    { name: 'days', in: 'query', required: true, schema: { type: 'integer', minimum: 1, maximum: 366 } }],
+  responses: { ...success(required({
+    enabled: flag, active: { type: 'string' }, registrations: count, buyers: count,
+    rows: { type: 'array', items: required({ ...paymentFields, email: { type: 'string' }, receipt_sent: flag }) }
+  })), 404: { description: 'Not found' } }
+}}
+paths['/admin/billing/receipt'] = { post: {
+  operationId: 'markReceipt', parameters: mutationHeaders,
+  requestBody: { required: true, content: json(required({ id })) },
+  responses: { ...ok, 404: { description: 'Not found' } }
+}}
+
 const schema = {
   openapi: '3.1.0', info: { title: 'СкринПак · API локальной пробы кабинета', version: '0.1.0' },
   servers: [{ url: '/api/v1' }],

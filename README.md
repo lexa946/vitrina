@@ -83,6 +83,7 @@ docker compose --env-file .env.local -p skrinpak-dev --profile dev up -d --build
 
 - `src/editor/`, `src/templates/`, `src/rendering/` и `src/export/` — редактор, раскладки, рендер и экспорт.
 - [Границы модулей проекта](ARCHITECTURE.md) — типы, команды, локальная и облачная сессии, форматы схем 1 и 2.
+- [План рефакторинга](REFACTORING_PLAN.md) — этапы и проверки оплаты, навигации, сохранения и рендеринга.
 - [Отчёт о рефакторинге](REFACTORING_REPORT.md) — изменения, проверки и сравнение производительности с `main`.
 - [Как устроены шаблоны](TEMPLATES.md) — общая база, способы композиции и совместимость данных.
 - `src/cabinet/` и `src/screens/` — кабинет и экраны сценариев. `server/` содержит API.

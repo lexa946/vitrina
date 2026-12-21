@@ -7,7 +7,9 @@ import { editController, stepSnapshot } from '../editor/workspace-edit'
 import { subscriptions } from '../editor/subscriptions'
 import { saveScheduler } from '../editor/save-scheduler'
 import { pendingUnload } from '../editor/pending-unload'
-import { messageFor, type State } from '../session'
+import { messageFor } from '../error-message'
+import type { State } from '../editor/session-state'
+import { exportDelivery } from './export-delivery'
 import { work } from '../rendering/worker-client'
 import { api, ApiError, errorText, file, mapTwo, retry, stage, type CloudDetail, type CloudHead, type CloudSnapshot, type Credentials } from './api'
 
@@ -38,15 +40,11 @@ let writing: Promise<void> | null = null
 type Pending = { version: number; expected: number; key: string; project: Project; projectName: string;
   sources: ReadonlyMap<string, Source>; body?: CloudSnapshot }
 let pending: Pending | null = null
-type ExportEvent = { projectId: string; revision: number; renderRevision: number; key: string }
-const queuedExports = new Map<string, ExportEvent>()
-let exportAuth: Credentials | null = null
-let exportOwner: string | null = null
-let exportLifetime = new AbortController()
-let exportInFlight: AbortSignal | null = null
 export const owner = () => credentials?.account.id
 export const dirty = () => version !== storedVersion
 const statusGuard = pendingUnload(dirty)
+const { enqueue, updateExportAccount, deliverExport } = exportDelivery(id => { if (owner() === id) pause() })
+export { updateExportAccount }
 
 export function discard() {
   delayedSave.cancel()
@@ -287,47 +285,6 @@ export async function leave() {
 
 export function downloaded(project: Project) {
   if (!confirmed || dirty() || state.locked || state.snapshot?.project !== project) return
-  const { projectId, revision, renderRevision } = confirmed
-  const prior = queuedExports.get(projectId)
-  if (!prior || prior.renderRevision < renderRevision) {
-    queuedExports.set(projectId, { projectId, revision, renderRevision, key: crypto.randomUUID() })
-  }
-  void deliverExport()
+  enqueue(confirmed)
 }
-
-export function updateExportAccount(auth: Credentials | null, discard = false) {
-  exportLifetime.abort()
-  exportLifetime = new AbortController()
-  if (discard || (auth && exportOwner && exportOwner !== auth.account.id)) queuedExports.clear()
-  exportOwner = auth?.account.id ?? (discard ? null : exportOwner)
-  exportAuth = auth
-  void deliverExport()
-}
-
-async function deliverExport() {
-  const auth = exportAuth
-  const signal = exportLifetime.signal
-  if (!auth || !queuedExports.size || exportInFlight === signal) return
-  exportInFlight = signal
-  try {
-    while (queuedExports.size) {
-      const [id, item] = queuedExports.entries().next().value!
-      try {
-        await api(`/projects/${id}/exports`, { method: 'POST', key: item.key,
-          body: { revision: item.revision, renderRevision: item.renderRevision }, signal }, auth)
-        if (!signal.aborted) window.dispatchEvent(new Event('skrinpak:export-mark'))
-      } catch (error) {
-        if (signal.aborted) return
-        if (error instanceof ApiError && (error.status === 401 || error.code === 'AccountChanged')) {
-          if (owner() === auth.account.id) pause()
-          return
-        }
-        if (!(error instanceof ApiError) || (error.status !== 404 && error.code !== 'ExportRevisionUnavailable')) return
-      }
-      if (signal.aborted) return
-      if (queuedExports.get(id) === item) queuedExports.delete(id)
-    }
-  } finally { if (exportInFlight === signal) exportInFlight = null }
-}
-
 window.addEventListener('online', () => { if (state.status === 'error' && !state.locked) void save(true); void deliverExport() })
