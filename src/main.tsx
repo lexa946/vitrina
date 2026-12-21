@@ -14,7 +14,7 @@ import * as session from './editor/editor-session'
 import * as cloud from './cabinet/session'
 import { api, ApiError, cabinetEnabled, cabinetOrigin, type Credentials } from './cabinet/api'
 import { PlanContext } from './cabinet/plan'
-import { canUseTemplate, hasPro, projectLimit } from './cabinet/contracts'
+import { canUseTemplate, hasPro } from './cabinet/contracts'
 import { useProjectCreation } from './cabinet/project-creation'
 import { accountChannel, useCabinetIdentity, useCabinetOpening } from './cabinet/connection'
 import { Admin } from './cabinet/admin'
@@ -114,9 +114,9 @@ function App() {
   useEffect(() => {
     if (!auth || !checkFooterLimit) return
     const load = new AbortController()
-    void api<{ projects: { locked?: boolean }[] }>('/projects', { signal: load.signal }, auth)
-      .then(({ projects }) => {
-        if (!load.signal.aborted) setAtProjectLimit(projects.filter(card => !card.locked).length >= projectLimit(auth.account))
+    void api<{ atLimit: boolean }>('/projects', { signal: load.signal }, auth)
+      .then(({ atLimit }) => {
+        if (!load.signal.aborted) setAtProjectLimit(atLimit)
       }).catch(() => { /* Keep the last known limit if the list is unavailable. */ })
     return () => load.abort()
   }, [auth, checkFooterLimit])
@@ -234,6 +234,7 @@ function App() {
 
   const start = async (id: TemplateId) => {
     if (!canUseTemplate(id, auth?.account)) return navigate('pricing')
+    if (authRef.current && atProjectLimit) return navigate('projects')
     if (authRef.current) { setSetupTemplate(id); navigate('new-project'); return }
     if (await session.start(id)) { setSelected(''); navigate('upload') }
   }
@@ -453,7 +454,8 @@ function App() {
       order={projectOrder} changeOrder={() => setProjectOrder(order => order === 'desc' ? 'asc' : 'desc')} onAuthError={onAuthError} />}
     {(view === 'projects' || view === 'account' || view === 'new-project') && !auth && <main className="shell public-page"><h1>{titles[view]}</h1>
       <button className="primary" onClick={() => setLogin(true)}>Войти</button></main>}
-    {setupPage && auth && <NewProject initialTemplate={setupTemplate} initialName={creation.pending(auth.account.id)?.name} submit={createProject}
+    {setupPage && auth && atProjectLimit && <main className="shell public-page"><p>Достигнут лимит облачных проектов. Удалите один из доступных проектов.</p><button onClick={() => navigate('projects')}>Мои проекты</button></main>}
+    {setupPage && auth && !atProjectLimit && <NewProject initialTemplate={setupTemplate} initialName={creation.pending(auth.account.id)?.name} submit={createProject}
       preview={cover}>
       {demoErrorPanel}
     </NewProject>}
@@ -512,7 +514,7 @@ function App() {
       }}
       onEdit={() => navigate('editor')} onExport={navigation.openExport} />}
     {!editorStep && !setupPage && <SiteFooter openTemplates={() => { if (prototype) exitDemo(); navigate('catalog') }}
-      disabled={checking || Boolean(capabilityError) || state.busy || state.importing || creating || Boolean(auth && atProjectLimit !== false)} />}
+      disabled={checking || Boolean(capabilityError) || state.busy || state.importing || creating} />}
     {exporting && project && <ExportDialog demo={prototype} project={project} sources={sources} onClose={navigation.closeExport}
       projectName={hosted ? cabinet.projectName : project.series.appName}
       unsaved={hosted && cloud.dirty()} onDownload={hosted ? cloud.downloaded : undefined}

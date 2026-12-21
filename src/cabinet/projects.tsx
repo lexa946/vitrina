@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, type FormEvent, type Ref } from 'react'
 import { BlobPicture } from '../rendering/pictures'
 import { templateFor } from '../templates/templates'
 import { api, ApiError, errorText, file, type Card, type Credentials } from './api'
-import { projectLimit } from './contracts'
+import { hasPro, projectLimit } from './contracts'
 import { Modal } from './modal'
 import { CabinetIcon, CabinetMenu } from './visual'
 
-type Listing = { projects: Card[]; nextCursor: string | null }
+type Listing = { atLimit: boolean; projects: Card[]; nextCursor: string | null }
 const date = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', year: 'numeric' })
 const plural = new Intl.PluralRules('ru')
 const quantity = (amount: number, labels: { one: string; few: string; many: string }) =>
@@ -72,7 +72,7 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
     return () => load.abort()
   }, [auth, seed, query, order, onAuthError])
 
-  const atLimit = (list?.projects.filter(card => !card.locked).length ?? 0) >= projectLimit(auth.account)
+  const atLimit = list?.atLimit ?? false
   useEffect(() => {
     if (list) onLimitChange(atLimit)
   }, [list, atLimit, onLimitChange])
@@ -98,7 +98,7 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
           for (const card of page.projects) projects.set(card.projectId, card)
           cursor = page.nextCursor
         }
-        if (!load.signal.aborted) setList({ projects: [...projects.values()], nextCursor: null })
+        if (!load.signal.aborted) setList({ ...initial, projects: [...projects.values()], nextCursor: null })
       } catch (error) {
         if (!load.signal.aborted) { setProblem(errorText(error)); onAuthError(error) }
       }
@@ -117,7 +117,7 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
       const page = await api<Listing>(`/projects?${params}`, { signal }, auth)
       if (!signal.aborted) {
         const unique = new Map([...list.projects, ...page.projects].map(item => [item.projectId, item]))
-        setList({ projects: [...unique.values()], nextCursor: page.nextCursor })
+        setList({ ...page, projects: [...unique.values()], nextCursor: page.nextCursor })
       }
     } catch (error) { if (!signal.aborted) { setProblem(errorText(error)); onAuthError(error) } }
     finally { if (!signal.aborted) setOpening('') }
@@ -156,7 +156,14 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
       <strong className="cabinet-search-count" role="status">{pendingSearch ? (problem ? 'Поиск прерван' : 'Ищем проекты…') :
         (searching ? 'Найдено ' : '') + quantity(projects.length, { one: 'проект', few: 'проекта', many: 'проектов' })}</strong></>}
     {(list || problem) && <>
+      {atLimit && hasPro(auth.account) && <p role="status">Использовано {projectLimit(auth.account)} из {projectLimit(auth.account)} проектов. Чтобы создать новый проект, удалите один из существующих.</p>}
       <div className={`cabinet-grid${list?.projects.length ? '' : ' cabinet-grid-empty'}`}>
+        {atLimit && !hasPro(auth.account) && <section className="cabinet-card cabinet-limit">
+          <strong>Использован 1 из 1 проекта</strong>
+          <span>С PRO можно хранить до {projectLimit({isPro:true, isAdmin:false})} проектов.</span>
+          <a className="primary" href="/pricing">Посмотреть тарифы</a>
+          <small>Чтобы создать новый проект бесплатно, удалите доступный проект через его меню.</small>
+        </section>}
         {!atLimit && <button type="button" ref={createRef} className="cabinet-card cabinet-create-card" disabled={createDisabled || Boolean(opening)} onClick={create}>
           <span className="cabinet-thumb" aria-hidden="true"><span className="cabinet-create-plus" /></span>
           <span className="cabinet-create-label">Новый проект</span>

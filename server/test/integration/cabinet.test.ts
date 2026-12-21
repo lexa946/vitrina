@@ -264,6 +264,7 @@ test('real PostgreSQL and S3 keep one full revision across lost response, race, 
   assert.equal(duplicate.snapshot.frames[0].sourceId, sourceId)
   assert.equal((await json('/projects', second)).projects.length, 2)
   const firstOldest = await json('/projects?order=asc&limit=1', owner)
+  assert.equal(firstOldest.atLimit, false)
   assert.equal(firstOldest.projects[0].projectId, project)
   const afterOldest = `cursor=${encodeURIComponent(firstOldest.nextCursor)}`
   const nextOldest = await json(`/projects?order=asc&limit=1&${afterOldest}`, owner)
@@ -288,6 +289,7 @@ test('real PostgreSQL and S3 keep one full revision across lost response, race, 
   await pool.query('UPDATE cabinet_accounts SET is_pro=false WHERE id=$1', [owner.account.id])
   await json(endpoint, owner, { expected: 403 })
   await json(endpoint, other, { method: 'DELETE', etag: 4, key: randomUUID(), expected: 404 })
+  assert.equal((await json('/projects?order=asc&limit=1', owner)).atLimit, true)
   await remove(project, 4)
   await json(endpoint, second, { expected: 404 })
   await collectCabinetObjects({ ...deps, pool })

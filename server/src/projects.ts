@@ -77,6 +77,11 @@ export async function listProjects(db: Db, auth: Session, limit: number, cursor?
   const page = rows.slice(0, limit)
   const last = page.at(-1)
   return {
+    atLimit: available === undefined
+      ? (cursor || limit < projectLimit(auth)
+        ? Number((await db.query('SELECT count(*) FROM cabinet_projects WHERE owner_id=$1 AND deleted_at IS NULL', [owner])).rows[0].count)
+        : rows.length) >= projectLimit(auth)
+      : available !== null,
     projects: page.map(row => {
       const { projectId, revision, renderRevision, updatedAt, status, snapshot } = mapHead(row)
       const locked = available !== undefined && available !== projectId

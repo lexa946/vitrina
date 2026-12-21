@@ -90,7 +90,7 @@ export const errorText = (error: unknown) => {
     case 'ProjectNameTaken': return 'Проект с таким названием уже есть. Выберите другое название.'
     case 'ProjectLocked': return 'Этот проект доступен только с PRO.'
     case 'ProRequired': return 'Для этого шаблона нужен PRO.'
-    case 'ProjectLimitReached': return 'Достигнут лимит облачных проектов.'
+    case 'ProjectLimitReached': return 'Достигнут лимит облачных проектов. Удалите доступный проект в разделе «Мои проекты» и повторите попытку.'
     case 'QuotaExceeded':
     case 'UploadQuotaExceeded': return 'Достигнут лимит места.'
     case 'InvalidProject': return 'Сервер отклонил данные проекта. Проверьте доступность шаблона и длину полей: до 120 символов в названии проекта, до 80 в имени приложения и до 500 в заголовке и подписи.'
