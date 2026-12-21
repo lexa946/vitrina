@@ -19,6 +19,9 @@ import { useProjectCreation } from './cabinet/project-creation'
 import { accountChannel, useCabinetIdentity, useCabinetOpening } from './cabinet/connection'
 import { Admin } from './cabinet/admin'
 import { AccountSettings, PlanLink } from './cabinet/account'
+import { selectedTemplate, rememberTemplate, forgetTemplate } from './cabinet/pro-intent'
+import { templateFor } from './templates/templates'
+import { templatePath } from './routes'
 import { Billing } from './cabinet/billing'
 import { Modal } from './cabinet/modal'
 import { Login, Logout, NewProject, Projects, RenameProject, Transfer } from './cabinet/ui'
@@ -65,6 +68,16 @@ function App() {
   const authRef = useRef<Credentials | null>(null)
   const authWork = useRef(new AbortController())
   const [login, setLogin] = useState(false)
+  const [choice, setChoice] = useState(() => selectedTemplate())
+  function clearChoice() {
+    forgetTemplate()
+    setChoice(undefined)
+  }
+  useEffect(() => {
+    if (!choice) return
+    const timer = window.setTimeout(clearChoice, Math.max(0, choice.expires - Date.now()))
+    return () => clearTimeout(timer)
+  }, [choice])
   const [checkout, setCheckout] = useState(false)
   function connectPro() {
     setCheckout(true)
@@ -139,6 +152,7 @@ function App() {
     creation.accountChanged(value?.account.id)
     authRef.current = value
     setAuth(value)
+    setChoice(selectedTemplate(value?.account.id))
     setAtProjectLimit(undefined)
     cloud.updateExportAccount(value)
     if (value) { emailHint.current = value.account.email; setAccountDeleted(false) }
@@ -233,7 +247,11 @@ function App() {
   }
 
   const start = async (id: TemplateId) => {
-    if (!canUseTemplate(id, auth?.account)) return navigate('pricing')
+    if (!canUseTemplate(id, auth?.account)) {
+      rememberTemplate(id, auth?.account.id)
+      setChoice(selectedTemplate(auth?.account.id))
+      return navigate('pricing')
+    }
     if (authRef.current && atProjectLimit) return navigate('projects')
     if (authRef.current) { setSetupTemplate(id); navigate('new-project'); return }
     if (await session.start(id)) { setSelected(''); navigate('upload') }
@@ -306,6 +324,7 @@ function App() {
     finishSignOut()
   }
   function finishSignOut() {
+    clearChoice()
     cloud.discard()
     cloud.updateExportAccount(null, true)
     session.activate('guest')
@@ -437,6 +456,24 @@ function App() {
         <button onClick={restore}>{state.status === 'error' ? 'Перечитать черновик' : 'Повторить открытие'}</button>}
     </div>}
     {view === 'admin' && auth?.account.isAdmin && <Admin auth={auth} />}
+    {choice && (view === 'pricing' || (auth && view === 'account')) && <section className="shell pro-choice">
+      {hasPro(auth?.account) ? <>
+        <h2>PRO подключён</h2>
+        {choice.editing ? <p>Вернитесь во вкладку редактора и нажмите «Использовать шаблон», чтобы применить «{templateFor(choice.id).name}».</p>
+          : atProjectLimit ? <p>Достигнут лимит проектов. Чтобы создать новый проект, удалите один из существующих.</p>
+          : <><p>Теперь вы можете создать проект с шаблоном «{templateFor(choice.id).name}».</p>
+            <button className="primary" disabled={atProjectLimit === undefined} onClick={() => {
+              clearChoice()
+              void start(choice.id)
+            }}>Создать проект</button></>}
+        <button onClick={() => { clearChoice(); navigate('projects') }}>Мои проекты</button>
+      </> : <>
+        <p>Шаблон «{templateFor(choice.id).name}» доступен с PRO.</p>
+        <a href={templatePath(choice.id)} onClick={clearChoice}>Вернуться к шаблону</a>
+        {view === 'account' && <a href="/pricing">Перейти к тарифам</a>}
+      </>}
+      <button className="plain" onClick={clearChoice}>Закрыть</button>
+    </section>}
     {auth && view === 'account' && <AccountSettings auth={auth} back={() => navigate('projects')}
       logout={() => signOut(false, true)} onAuthError={onAuthError} deleted={() => {
         emailHint.current = ''
@@ -472,6 +509,10 @@ function App() {
       cover={cover} error={demoErrorPanel} select={showTemplate} />}
 
     {view === 'template' && <TemplateDetail locked={!canUseTemplate(templateId, auth?.account)} id={templateId}
+      editing={Boolean(project)} upgrade={() => {
+        rememberTemplate(templateId, auth?.account.id, Boolean(project))
+        if (project) window.setTimeout(forgetTemplate, 0)
+      }}
       demoProject={demoProjects[templateId]}
       disabled={checking || Boolean(capabilityError) || state.busy || creating}
       start={() => void useSelectedTemplate()} />}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { selectedTemplate } from './pro-intent'
 import { canUseTemplate } from './contracts'
 import { api, type Card, type Credentials } from './api'
 
@@ -11,7 +12,7 @@ function useBillingHistory(auth: Credentials, checkout: boolean) {
   const [error,setError] = useState('')
   const returning = !checkout && location.search.includes('payment=return')
   useEffect(() => {
-    if (data && (returning || location.hash === '#subscription'))
+    if (data && !selectedTemplate(auth.account.id) && (returning || location.hash === '#subscription'))
       document.getElementById('subscription')?.scrollIntoView({block:'start'})
   },[returning,!!data])
   useEffect(() => {
@@ -24,7 +25,7 @@ function useBillingHistory(auth: Credentials, checkout: boolean) {
       setData(result)
       if (returning && result.rows[0]?.status === 'pending' && ++tries < 30)
         timer = window.setTimeout(refresh,3000)
-      else if (tries && result.rows[0]?.status === 'succeeded') location.replace('/account')
+      else if (returning && !auth.account.isPro && result.rows[0]?.status === 'succeeded') location.replace('/account')
     }
     function refresh() { void load().catch(() => { if (!controller.signal.aborted) setError('Не удалось загрузить платежи.') }) }
     refresh()

@@ -5,7 +5,7 @@ import { Pool } from 'pg'
 export function probeDependencies() {
   const pool = process.env.PGHOST && !process.env.DATABASE_URL
     ? new Pool()
-    : new Pool({ connectionString: process.env.DATABASE_URL ?? 'postgresql://skrinpak_probe:local-skrinpak-probe-db@127.0.0.1:55443/skrinpak_probe' })
+    : new Pool({ connectionString: process.env.DATABASE_URL ?? `postgresql://skrinpak_probe:local-skrinpak-probe-db@127.0.0.1:${Number(process.env.PROBE_DB_PORT ?? 55443)}/skrinpak_probe` })
   const client = new S3Client({
     region: 'us-east-1', endpoint: process.env.CABINET_S3_ENDPOINT ?? 'http://127.0.0.1:58335', forcePathStyle: true,
     credentials: {

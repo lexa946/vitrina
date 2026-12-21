@@ -5,10 +5,12 @@ import { TemplateLock } from '../templates/template-collection'
 import { templateDefinitions } from '../templates/template-registry'
 
 export function TemplateDetail({ id, demoProject, locked,
-  disabled, start }: {
+  disabled, start, upgrade, editing }: {
   id: TemplateId
   demoProject: Project
   locked?: boolean
+  upgrade: () => void
+  editing: boolean
   disabled: boolean
   start: () => void
 }) {
@@ -16,7 +18,7 @@ export function TemplateDetail({ id, demoProject, locked,
   return <main className="shell public-page">
     <div className="page-heading"><div><h1>{template.name}</h1><p className="lede">{templateDefinitions[id].description}</p></div>
       {locked
-        ? <a className="primary template-pro-link" href="/pricing"><TemplateLock />Доступно с PRO</a>
+        ? <a className="primary template-pro-link" href="/pricing" onClick={upgrade} target={editing ? "_blank" : undefined} rel={editing ? "opener" : undefined}><TemplateLock />Доступно с PRO</a>
         : <button className="primary" disabled={disabled} onClick={start}>Использовать шаблон</button>}
     </div>
     <section className="demo-board template-board">

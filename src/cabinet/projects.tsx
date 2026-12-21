@@ -194,7 +194,7 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
       </article>)}</div>
       {!searching && list?.nextCursor && <button className="cabinet-more" disabled={Boolean(opening)} onClick={() => void more()}>Показать ещё</button>}
     </>}
-    {locked && <Modal title="Только PRO" close={() => setLocked(false)}>
+    {locked && <Modal hideClose title="Только PRO" close={() => setLocked(false)}>
       <p>Проект сохранён и станет доступен после подключения PRO.</p>
       <button className="primary" onClick={() => location.assign('/pricing')}>Подключить PRO</button>
       <button onClick={() => setLocked(false)}>Закрыть</button>
