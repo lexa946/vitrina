@@ -168,6 +168,7 @@ test('private reports, browser event limits and cohort counts', { skip: !process
   const html = await app.inject({url:'/admin?days=30',headers:admin})
   assert.equal(html.statusCode,200)
   assert.equal(html.headers['x-accel-redirect'],'/index.html')
+  assert.equal(html.headers['content-type'], 'text/html; charset=utf-8')
   assert.match(String(html.headers['cache-control']),/no-store/)
   for (let i=0;i<90;i++) await send(event('open'))
   assert.equal((await send(event('open'))).statusCode,429)

@@ -57,7 +57,7 @@ export function registerAdmin(app: FastifyInstance, options: CabinetOptions, isA
       const session = await admin(request)
       if (!session) return html ? reply.code(404).type('text/html').send(missing) : reply.code(404).send({ code: 'NotFound' })
       // Nginx serves the same built application as /projects only after authorization.
-      if (html) return reply.header('X-Accel-Redirect', '/index.html').send('')
+      if (html) return reply.type('text/html; charset=utf-8').header('X-Accel-Redirect', '/index.html').send('')
       if (!allowed('admin:'+session.accountId, 30)) return reply.code(429).send()
       const query = z.strictObject({ days: z.enum(['1','7','30']).default('7') }).safeParse(request.query)
       if (!query.success) return reply.code(400).send({ code: 'InvalidPeriod' })
