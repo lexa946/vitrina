@@ -61,9 +61,6 @@ export function Contacts() {
       <div role="status">{message}</div>
       <a href={'mailto:' + address}>Написать письмо ↗</a>
     </section>
-    <h2>Реквизиты исполнителя</h2>
-    <p><Provider /></p>
-    <p><a href="/offer#refunds">Отказ от подписки и возврат оплаты</a></p>
     <h2>С чем мы можем помочь?</h2>
     <div className="contact-reasons">
       {reasons.map(([label, subject, icon]) => <a key={subject} href={'mailto:' + address + '?subject=' + encodeURIComponent(subject)}>
@@ -74,5 +71,12 @@ export function Contacts() {
       </a>)}
     </div>
     <aside><h2>Возможно, ответ уже есть</h2><a href="/help">Центр помощи →</a></aside>
+    <section className="contact-provider">
+      <h2>Реквизиты исполнителя</h2>
+      <div>
+        <p><Provider /></p>
+        <a href="/offer#refunds">Отказ от подписки и возврат оплаты →</a>
+      </div>
+    </section>
   </main>
 }

@@ -22,6 +22,23 @@
 .contact-reasons svg { display:block; margin-bottom:28px; }
 .contacts aside { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:28px 32px; border:1px solid var(--line); background:var(--paper); border-radius:18px; }
 .contacts aside h2 { font-size:24px; }
+.contact-provider {
+  display:grid;
+  grid-template-columns:1fr 2fr;
+  gap:24px;
+  margin-top:40px;
+  padding-top:28px;
+  border-top:1px solid var(--line);
+  font-size:15px;
+  line-height:1.55;
+}
+.contact-provider h2 { font-size:20px; letter-spacing:-.025em; }
+.contact-provider p { margin:0 0 12px; color:var(--muted); }
+.contact-provider a { text-decoration:underline; text-underline-offset:3px; }
+.contact-provider div > a { font-weight:600; }
+@media (max-width:800px) {
+  .contact-provider { grid-template-columns:1fr; gap:12px; margin-top:28px; padding-top:22px; }
+}
 @media(max-width:800px) {
   .contact-mail { padding:30px; }
   .contact-reasons { grid-template-columns:1fr; gap:10px; }
