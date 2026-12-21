@@ -83,7 +83,7 @@ function App() {
   const [checkout, setCheckout] = useState(false)
   function connectPro() {
     setCheckout(true)
-    if (!auth && cabinetEnabled) setLogin(true)
+    if (identityReady && !auth && cabinetEnabled) setLogin(true)
   }
   const [loginAttempt, setLoginAttempt] = useState(0)
   const [logout, setLogout] = useState(false)
@@ -125,16 +125,16 @@ function App() {
   const saveLabel = hosted ? { ...statusNames, saved: 'Все изменения сохранены', error: 'Не удалось сохранить' }[state.status] : statusNames[state.status]
   const cabinetPage = view === 'projects' && Boolean(auth)
   const setupPage = view === 'new-project' && Boolean(auth)
-  const checkFooterLimit = !cabinetPage && !editorStep
+  const checkProjectLimit = !cabinetPage && !editorStep
   useEffect(() => {
-    if (!auth || !checkFooterLimit) return
+    if (!auth || !checkProjectLimit) return
     const load = new AbortController()
     void api<{ atLimit: boolean }>('/projects', { signal: load.signal }, auth)
       .then(({ atLimit }) => {
         if (!load.signal.aborted) setAtProjectLimit(atLimit)
       }).catch(() => { /* Keep the last known limit if the list is unavailable. */ })
     return () => load.abort()
-  }, [auth, checkFooterLimit])
+  }, [auth, checkProjectLimit])
   const cloudStep = hosted && projectPage
   const cloudEditor = cloudStep && editorStep
   const textTargets = textsPage && project ? outputFrames(project, sources) : []
@@ -184,6 +184,10 @@ function App() {
     if (cloud.owner()) void cloud.resume(current)
     if (initial && (location.pathname === '/' || location.pathname === '/projects') && location.hash !== '#prototype' && !session.isCloud() && await readImport(current.account.id) && !signal.aborted) setTransfer(true)
   }, onAuthError)
+
+  useEffect(() => {
+    if (checkout && identityReady && cabinetEnabled && !auth) setLogin(true)
+  }, [checkout, identityReady, auth])
 
   useEffect(() => {
     if (cabinet.locked) {
@@ -309,7 +313,7 @@ function App() {
     if (cloud.owner()) cloud.discard()
     session.activate('guest')
     if (prototype) exitDemo()
-    if (checkout && view === 'pricing') return
+    if ((checkout || selectedTemplate(current.account.id)) && view === 'pricing') return
     navigate(view === 'account' || view === 'new-project' ? view : 'projects')
     const signal = authWork.current.signal
     if (session.isCloud() || signal.aborted) return
@@ -563,7 +567,7 @@ function App() {
       }}
       onEdit={() => navigate('editor')} onExport={navigation.openExport} />}
     {!editorStep && !setupPage && <SiteFooter openTemplates={() => { if (prototype) exitDemo(); navigate('catalog') }}
-      disabled={checking || Boolean(capabilityError) || state.busy || state.importing || creating} />}
+      disabled={checking || Boolean(capabilityError) || state.busy || state.importing || creating || Boolean(cabinetPage && atProjectLimit)} />}
     {exporting && project && <ExportDialog demo={prototype} project={project} sources={sources} onClose={navigation.closeExport}
       projectName={hosted ? cabinet.projectName : project.series.appName}
       unsaved={hosted && cloud.dirty()} onDownload={hosted ? cloud.downloaded : undefined}
@@ -574,13 +578,13 @@ function App() {
 
     {input}
     {loginDialog}
-    {checkout && !login && <Modal title="Подключить PRO" close={() => setCheckout(false)}>
+    {checkout && !login && (auth || !cabinetEnabled) && <Modal title="Подключить PRO" close={() => setCheckout(false)}>
       {auth ? <Billing auth={auth} checkout /> : <p>Для оплаты нужен доступ к личному кабинету.</p>}
     </Modal>}
     {auth && renaming && cloudEditor && <RenameProject initialName={projectLabel} close={() => setRenaming(false)}
       submit={cloud.rename} />}
     {logout && auth && <Logout dirty={cloud.dirty()} run={signOut} close={() => setLogout(false)} />}
-    {transfer && auth && (view === 'projects' || view === 'admin') && <Transfer auth={auth} close={() => setTransfer(false)} open={openProject} onAuthError={onAuthError} />}
+    {transfer && auth && (view === 'projects' || view === 'admin') && <Transfer atLimit={atProjectLimit} auth={auth} close={() => setTransfer(false)} open={openProject} onAuthError={onAuthError} />}
   </div></PlanContext.Provider>
 }
 

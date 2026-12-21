@@ -206,13 +206,15 @@ test('10 проектов занимают два ряда и скрывают �
     projectName: `Проект ${i + 1}`, template: { id: 'frameless', version: 1 }, frameCount: 0,
     status: 'draft', thumbnailUrl: null, deletionPending: false,
   }))
-  await page.route('**/api/v1/projects', route => route.fulfill({ json: { projects, nextCursor: null } }))
+  await page.route('**/api/v1/projects', route => route.fulfill({ json: { projects, atLimit: projects.length >= 10, nextCursor: null } }))
   await page.goto('/')
   await login(page, true)
   const cards = page.locator('article.cabinet-card')
   const create = page.getByRole('button', { name: 'Новый проект' })
   await expect(cards).toHaveCount(10)
   const templates = page.locator('footer').getByRole('link', { name: 'Шаблоны' })
+  await expect(page.getByText(/Использовано 10 из 10 проектов/)).toBeVisible()
+  await expect(page.getByText('Посмотреть тарифы')).toHaveCount(0)
   await expect(templates).toBeDisabled()
   await expect(templates).not.toHaveAttribute('href')
   await expect(create).toHaveCount(0)

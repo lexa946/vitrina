@@ -319,6 +319,25 @@ test('тестовый вход, нулевая серия, ZIP, второе у
   } finally { await device.close() }
 })
 
+test('перенос при лимите не начинает загрузку и оставляет черновик', async ({page}) => {
+  await page.goto('/')
+  await startGuestSeries(page)
+  await page.locator('input[type=file]').setInputFiles(fixtures[0])
+  await expect(page.getByText('Черновик сохранён')).toBeVisible()
+  await page.getByRole('button', {name:'СкринПак, главная'}).click()
+  await page.route('**/api/v1/projects', route => route.fulfill({json:{
+    atLimit:true, projects:[{projectId:randomUUID(), projectName:'Релиз', updatedAt:new Date().toISOString(),
+      status:'draft', template:{id:'clean',version:1}, frameCount:0}], nextCursor:null,
+  }}))
+  await signIn(page)
+  const modal = page.getByRole('dialog',{name:'Найден локальный черновик'})
+  await expect(modal.getByText(/Лимит облачных проектов исчерпан/)).toBeVisible()
+  await expect(modal.getByRole('button',{name:'Сохранить в кабинете'})).toBeDisabled()
+  await modal.getByRole('button',{name:'Не сейчас'}).click()
+  await page.locator('.account-menu summary').click()
+  await expect(page.getByRole('button',{name:'Перенести локальный черновик'})).toBeVisible()
+})
+
 test('явный перенос гостевого черновика возобновляется после сбоя и перезагрузки', async ({ page }) => {
   await page.goto('/')
   await startGuestSeries(page)
@@ -531,7 +550,7 @@ test('редактор скрывается при отзыве сессии и 
   await evidence(page, 'relogin')
   const require = createRequire(new URL('../../server/package.json', import.meta.url))
   const { Pool } = require('pg')
-  const pool = new Pool({ connectionString: 'postgresql://skrinpak_probe:local-skrinpak-probe-db@127.0.0.1:55443/skrinpak_probe' })
+  const pool = new Pool({ connectionString: `postgresql://skrinpak_probe:local-skrinpak-probe-db@127.0.0.1:${Number(process.env.PROBE_DB_PORT ?? 55443)}/skrinpak_probe` })
   try {
     await pool.query("UPDATE cabinet_login_challenges SET created_at=now()-interval '61 seconds' WHERE email=$1", [email])
   } finally { await pool.end() }

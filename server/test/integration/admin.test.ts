@@ -141,7 +141,7 @@ test('private reports, browser event limits and cohort counts', { skip: !process
   const cookie = start.headers['set-cookie']!.toString().split(';')[0]
   const send = (payload:object, token=cookie, source=origin) => app.inject({method:'POST',url:'/api/v1/analytics/events',
     headers:{...headers,cookie:token,origin:source},payload})
-  for (const kind of ['home','catalog']) assert.equal((await send({kind,id:randomUUID()})).statusCode,204)
+  for (const kind of ['home','catalog','pricing_limit','project_limit','pricing_locked','pricing_direct','pricing_template','pricing_catalog','checkout_start','pro_project']) assert.equal((await send({kind,id:randomUUID()})).statusCode,204)
   const series = randomUUID()
   const event = (kind:string) => ({kind,id:randomUUID(),template:'clean',series})
   assert.equal((await send(event('open'),'')).statusCode,403)
@@ -162,6 +162,7 @@ test('private reports, browser event limits and cohort counts', { skip: !process
   assert.equal(data.created,1)
   assert.equal(data.downloaded,1)
   assert.equal(data.events.download.hits,2)
+  assert.equal(data.events.project_limit.hits,1)
   assert.equal(data.templates.clean,1)
   assert.doesNotMatch(response.body, /example.org|@/)
   const html = await app.inject({url:'/admin?days=30',headers:admin})

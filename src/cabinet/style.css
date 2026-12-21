@@ -642,6 +642,7 @@ body:has(.cabinet-setup-layout) { min-width: 0; }
 }
 .cabinet-limit strong { font-size: 18px; }
 .cabinet-limit a.primary {
+  font-size: 14px;
   background: var(--lime);
   color: var(--dark);
   padding: 11px 14px;

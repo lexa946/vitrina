@@ -236,7 +236,8 @@ export function Logout({ dirty, run, close }: {
 
 type TransferData = Awaited<ReturnType<typeof loadDraft>>
 
-export function Transfer({ auth, close, open, onAuthError }: {
+export function Transfer({ auth, close, open, onAuthError, atLimit }: {
+  atLimit?: boolean
   auth: Credentials; close: () => void; open: (id: string) => Promise<void>; onAuthError: (error: unknown) => void
 }) {
   const [draft, setDraft] = useState<TransferData>()
@@ -273,6 +274,7 @@ export function Transfer({ auth, close, open, onAuthError }: {
       const current = await api<{ projectId: string | null }>(`/draft-imports/${attempt.importId}`, { signal }, auth)
       let project = current.projectId
       if (!project) {
+        if (atLimit) throw new ApiError(409, 'ProjectLimitReached')
         const sources = await pinnedSources(pin)
         const body = await stage(pin.project, sources, pin.project.series.appName.trim() || 'Проект без названия',
           { scopeKind: 'draft-import', scopeId: attempt.importId }, auth, signal, undefined,
@@ -308,11 +310,12 @@ export function Transfer({ auth, close, open, onAuthError }: {
               <p>{templateFor(project.template.id).name} · {frameCountLabel(project.frames.length ? outputCount(project) : 0)}</p></div>
           </div> : existing && <p>Можно продолжить перенос ранее выбранного снимка.</p>}
         </>}
+      {atLimit && !existing && <p role="status">Лимит облачных проектов исчерпан. Удалите доступный проект в разделе «Мои проекты» и повторите перенос. Черновик останется в браузере.</p>}
       {busy && <p role="status">{progress || 'Начинаем перенос…'}</p>}
       {problem && <div className="alert import-error" role="alert"><CabinetIcon name="warning" />
         <div><strong>Не удалось перенести</strong><p>{problem} Черновик доступен в этом браузере.</p></div></div>}
       <div className="actions cabinet-form-actions"><button onClick={close} disabled={busy}>Не сейчас</button>
-        <button className="primary" disabled={busy || (!draft && !existing)} onClick={() => void move()}>
+        <button className="primary" disabled={busy || (!existing && (!draft || atLimit))} onClick={() => void move()}>
           {problem ? 'Повторить' : existing ? 'Продолжить перенос' : 'Сохранить в кабинете'}</button></div>
     </div>
   </Modal>

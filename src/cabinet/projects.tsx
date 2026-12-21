@@ -167,9 +167,9 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
       <div className={`cabinet-grid${list?.projects.length ? '' : ' cabinet-grid-empty'}`}>
         {atLimit && !hasPro(auth.account) && <section className="cabinet-card cabinet-limit">
           <strong>Использован 1 из 1 проекта</strong>
-          <span>С PRO можно хранить до {projectLimit({isPro:true, isAdmin:false})} проектов.</span>
+          <span>С PRO можно хранить до {projectLimit({ isPro: true })} проектов.</span>
           <a className="primary" href="/pricing?from=limit">Посмотреть тарифы</a>
-          <small>Чтобы создать новый проект бесплатно, удалите доступный проект через его меню.</small>
+          <small>Для нового проекта удалите текущий через его меню.</small>
         </section>}
         {!atLimit && <button type="button" ref={createRef} className="cabinet-card cabinet-create-card" disabled={createDisabled || Boolean(opening)} onClick={create}>
           <span className="cabinet-thumb" aria-hidden="true"><span className="cabinet-create-plus" /></span>
@@ -202,9 +202,13 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
       {!searching && list?.nextCursor && <button className="cabinet-more" disabled={Boolean(opening)} onClick={() => void more()}>Показать ещё</button>}
     </>}
     {locked && <Modal hideClose title="Только PRO" close={() => setLocked(false)}>
-      <p>Проект сохранён и станет доступен после подключения PRO.</p>
-      <button className="primary" onClick={() => location.assign('/pricing?from=locked')}>Подключить PRO</button>
-      <button onClick={() => setLocked(false)}>Закрыть</button>
+      <div className="cabinet-form">
+        <p>Проект сохранён и станет доступен после подключения PRO.</p>
+        <div className="actions cabinet-form-actions">
+          <button onClick={() => setLocked(false)}>Закрыть</button>
+          <button className="primary" onClick={() => location.assign('/pricing?from=locked')}>Подключить PRO</button>
+        </div>
+      </div>
     </Modal>}
     {action && <ProjectAction {...action} auth={auth} onAuthError={onAuthError} close={() => setAction(undefined)}
       done={() => { setAction(undefined); setQuery(value => value + 1) }} />}
