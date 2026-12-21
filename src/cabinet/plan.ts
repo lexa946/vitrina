@@ -1,4 +1,5 @@
 import { createContext } from 'react'
-import type { Plan } from './contracts'
+import type { Account } from './api'
 
-export const PlanContext = createContext<Plan | undefined>(undefined)
+type AccountPlan = Pick<Account, 'isAdmin' | 'isPro' | 'proExpiresAt'>
+export const PlanContext = createContext<AccountPlan | undefined>(undefined)

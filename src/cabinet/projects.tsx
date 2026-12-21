@@ -3,7 +3,7 @@ import { track } from '../analytics'
 import { BlobPicture } from '../rendering/pictures'
 import { templateFor } from '../templates/templates'
 import { api, ApiError, errorText, file, type Card, type Credentials } from './api'
-import { hasPro, projectLimit } from './contracts'
+import { hasPro, projectLimit, reachedProjectLimit } from './contracts'
 import { Modal } from './modal'
 import { CabinetIcon, CabinetMenu } from './visual'
 
@@ -17,7 +17,7 @@ const statusNames = { draft: 'Черновик', exported: 'Экспортиро
 export const frameCountLabel = (count: number) => quantity(count, { one: 'кадр', few: 'кадра', many: 'кадров' })
 const actions = { rename: 'Переименовать', duplicate: 'Дублировать', delete: 'Удалить' } as const
 
-function PrivateThumbnail({ src, auth, count }: { src: string | null; auth: Credentials; count: number }) {
+function PrivateThumbnail({ src, auth, count, compact }: { src: string | null; auth: Credentials; count: number; compact?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const [blob, setBlob] = useState<Blob>()
   useEffect(() => {
@@ -32,7 +32,7 @@ function PrivateThumbnail({ src, auth, count }: { src: string | null; auth: Cred
     return () => { observer.disconnect(); abort.abort(); setBlob(undefined) }
   }, [src, auth])
   return <div className={`cabinet-thumb ${blob ? 'has-cover' : ''}`} ref={ref}>
-    {blob ? <BlobPicture blob={blob} /> : <div className="cabinet-no-frame">
+    {blob ? <BlobPicture blob={blob} /> : compact ? <CabinetIcon name="empty-frames" /> : <div className="cabinet-no-frame">
       {count === 0 ? <><CabinetIcon name="empty-frames" />Нет кадров</> : <span>Превью недоступно</span>}
     </div>}
   </div>
@@ -73,7 +73,8 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
     return () => load.abort()
   }, [auth, seed, query, order, onAuthError])
 
-  const atLimit = list?.atLimit ?? false
+  const atLimit = list ? reachedProjectLimit(list, auth.account) : false
+  const proFull = atLimit && hasPro(auth.account)
   useEffect(() => {
     if (list) onLimitChange(atLimit)
   }, [list, atLimit, onLimitChange])
@@ -160,18 +161,22 @@ export function Projects({ auth, seed, open, create, createRef, createDisabled, 
         <span className="cabinet-sort">Сортировка <button type="button" onClick={changeOrder} disabled={Boolean(opening)}
           aria-label={`По дате изменения: ${order === 'asc' ? 'сначала старые' : 'сначала новые'}`}
           data-order={order}>По дате изменения <CabinetIcon name="sort-desc" /></button></span></div>
-      <strong className="cabinet-search-count" role="status">{pendingSearch ? (problem ? 'Поиск прерван' : 'Ищем проекты…') :
-        (searching ? 'Найдено ' : '') + quantity(projects.length, { one: 'проект', few: 'проекта', many: 'проектов' })}</strong></>}
+      {proFull && <div className="cabinet-quota" role="status">
+        <strong>Использовано {projectLimit(auth.account)} из {projectLimit(auth.account)} проектов</strong>
+        <span>Чтобы создать новый проект, удалите один из текущих через меню «•••».</span>
+      </div>}
+      {(!proFull || searching) && <strong className="cabinet-search-count" role="status">{pendingSearch ? (problem ? 'Поиск прерван' : 'Ищем проекты…') :
+        (searching ? 'Найдено ' : '') + quantity(projects.length, { one: 'проект', few: 'проекта', many: 'проектов' })}</strong>}</>}
     {(list || problem) && <>
-      {atLimit && hasPro(auth.account) && <p role="status">Использовано {projectLimit(auth.account)} из {projectLimit(auth.account)} проектов. Чтобы создать новый проект, удалите один из существующих.</p>}
       <div className={`cabinet-grid${list?.projects.length ? '' : ' cabinet-grid-empty'}`}>
-        {atLimit && !hasPro(auth.account) && <section className="cabinet-card cabinet-limit">
-          <strong>Использован 1 из 1 проекта</strong>
-          <span>С PRO можно хранить до {projectLimit({ isPro: true })} проектов.</span>
-          <a className="primary" href="/pricing?from=limit">Посмотреть тарифы</a>
-          <small>Для нового проекта удалите текущий через его меню.</small>
-        </section>}
-        {!atLimit && <button type="button" ref={createRef} className="cabinet-card cabinet-create-card" disabled={createDisabled || Boolean(opening)} onClick={create}>
+        {atLimit && !hasPro(auth.account) && <a className="cabinet-card cabinet-limit" href="/pricing?from=limit">
+          <span className="cabinet-limit-icon" aria-hidden="true"><span className="cabinet-create-plus" /></span>
+          <strong>Новый проект</strong>
+          <span>Бесплатное место занято.<br />С PRO — до {projectLimit({ isPro: true })} проектов.</span>
+          <span className="cabinet-limit-action">Посмотреть тарифы</span>
+          <small>Чтобы освободить место, удалите проект через меню «•••».</small>
+        </a>}
+        {list && !atLimit && <button type="button" ref={createRef} className="cabinet-card cabinet-create-card" disabled={createDisabled || Boolean(opening)} onClick={create}>
           <span className="cabinet-thumb" aria-hidden="true"><span className="cabinet-create-plus" /></span>
           <span className="cabinet-create-label">Новый проект</span>
         </button>}
@@ -260,15 +265,25 @@ function ProjectAction({ type, card, auth, close, done, onAuthError }: {
       }
     } finally { if (!signal.aborted) setBusy(false) }
   }
-  return <Modal title={title} variant={`cabinet-${type}-dialog`} titleIcon={type === 'delete' ? 'delete-warning' : undefined} close={busy ? () => {} : close}>
+  return <Modal title={type === 'delete' ? 'Удалить проект?' : title} accessibleTitle={title} variant={`cabinet-${type}-dialog`} close={busy ? () => {} : close}>
     <form className="cabinet-form" onSubmit={submit}>
-      {type === 'delete' ? <p>Проект исчезнет из кабинета. Исходники останутся доступны в проектах, которые их используют.</p> :
+      {type === 'delete' ? <>
+        <div className="delete-preview">
+          <PrivateThumbnail compact src={card.thumbnailUrl} auth={auth} count={card.frameCount} />
+          <div><strong>{card.projectName}</strong>
+            <p>{frameCountLabel(card.frameCount)} · {templateFor(card.template.id).name}</p></div>
+        </div>
+        <p>Проект исчезнет из кабинета. Исходники останутся в других проектах, где они используются.</p>
+      </> :
         <>{type === 'duplicate' && <p>Копия сохранит оформление и исходные кадры проекта «{card.projectName}».</p>}
           <label>Название проекта<input autoFocus value={name} onChange={event => { setName(event.target.value); setProblem('') }} required maxLength={120} readOnly={submitted} /></label></>}
       {problem && <p className="alert" role="alert">{problem}</p>}
       <div className="actions cabinet-form-actions"><button type="button" disabled={busy} onClick={close}>Отмена</button>
         <button className={type === 'delete' ? 'danger' : 'primary'} type="submit" disabled={busy}>
-          {busy ? 'Выполняем…' : problem ? 'Повторить' : type === 'delete' ? 'Удалить' : type === 'duplicate' ? 'Создать копию' : 'Сохранить'}</button>
+          {busy ? 'Выполняем…' : problem ? 'Повторить' : type === 'delete' ? <>
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
+            </svg>Удалить проект</> : type === 'duplicate' ? 'Создать копию' : 'Сохранить'}</button>
       </div>
     </form>
   </Modal>

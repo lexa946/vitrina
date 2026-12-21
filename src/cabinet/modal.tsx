@@ -1,12 +1,12 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { CabinetIcon } from './visual'
 
-export function Modal({ title, children, close, variant = '', titleIcon, hideClose }: {
-  title: string; children: ReactNode; close: () => void; variant?: string; titleIcon?: string; hideClose?: boolean
+export function Modal({ title, accessibleTitle = title, children, close, variant = '', titleIcon, hideClose }: {
+  title: string; accessibleTitle?: string; children: ReactNode; close: () => void; variant?: string; titleIcon?: string; hideClose?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { ref.current?.showModal() }, [])
-  return <dialog className={`export-dialog cabinet-dialog ${variant}`} ref={ref} aria-label={title} onCancel={event => {
+  return <dialog className={`export-dialog cabinet-dialog ${variant}`} ref={ref} aria-label={accessibleTitle} onCancel={event => {
     event.preventDefault()
     close()
   }}>

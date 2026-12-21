@@ -35,6 +35,14 @@ test('лимит, поиск, заблокированная карточка и
   const pricing = page.getByRole('link',{name:'Посмотреть тарифы'})
   await expect(pricing).toHaveAttribute('href','/pricing?from=limit')
   await inspect(page,'limit')
+  await pricing.hover()
+  await expect(pricing.locator('.cabinet-limit-icon')).not.toHaveCSS('transform', 'none')
+  await pricing.click({position:{x:18,y:18}})
+  await expect(page).toHaveURL('/pricing?from=limit')
+  await page.goBack()
+  await pricing.press('Enter')
+  await expect(page).toHaveURL('/pricing?from=limit')
+  await page.goBack()
   await page.getByRole('searchbox').fill('нет совпадений')
   await expect(pricing).toBeVisible()
   await page.getByRole('searchbox').fill('')
@@ -46,7 +54,7 @@ test('лимит, поиск, заблокированная карточка и
     await page.locator('summary[aria-label*="' + name + '"]').click()
     await page.locator('.project-action-delete:visible').click()
     await expect(page.getByRole('dialog')).toContainText('Удалить')
-    await page.getByRole('dialog').getByRole('button',{name:'Удалить',exact:true}).click()
+    await page.getByRole('dialog').getByRole('button',{name:'Удалить проект',exact:true}).click()
     await expect(page.locator('article').filter({hasText:name})).toHaveCount(0)
   }
   await expect(page.getByRole('button',{name:'Новый проект',exact:true})).toBeVisible()
@@ -198,4 +206,61 @@ test('тарифы из черновика открываются отдельн
   await use.click()
   await expect(page.locator('.upload .eyebrow')).toHaveText('Амфитеатр')
   await expect(page.locator('.filename')).toHaveText('01-today.png')
+})
+
+test('PRO с десятью проектами не видит создание во время проверки и после неё', async ({page}) => {
+  const account = {id:randomUUID(),email:'qa@example.test',isAdmin:false,isPro:true}
+  const projects = Array.from({length:10}, (_,i) => ({
+    projectId:randomUUID(),projectName:'Релиз ' + i,template:{id:'clean',version:1},
+    updatedAt:new Date().toISOString(),status:'draft',frameCount:0,
+  }))
+  await page.route('**/api/v1/session', route => route.fulfill({json:{account,csrf:'test'}}))
+  let release!: () => void
+  const loading = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/api/v1/projects', async route => {
+    await loading
+    await route.fulfill({json:{projects,nextCursor:null}})
+  })
+  await page.goto('/projects/new')
+  const create = page.getByRole('button',{name:/^(Новый проект|Создать проект)$/})
+  await expect(page.getByText('Проверяем лимит проектов…')).toBeVisible()
+  await expect(create).toHaveCount(0)
+  release()
+  await expect(page.getByText(/Достигнут лимит облачных проектов/)).toBeVisible()
+  await expect(create).toHaveCount(0)
+  await page.goto('/projects')
+  await expect(page.locator('article.cabinet-card')).toHaveCount(10)
+  await expect(create).toHaveCount(0)
+  projects.pop()
+  await page.reload()
+  await expect(create).toBeVisible()
+})
+
+test('тарифы показывают срок PRO по Москве вместо повторной покупки', async ({page}) => {
+  const account = {id:randomUUID(),email:'qa@example.test',isAdmin:false,isPro:true,
+    proExpiresAt:'2035-02-01T22:30:00Z' as string | null}
+  await page.route('**/api/v1/session', route => route.fulfill({json:{account,csrf:'test'}}))
+  await page.route('**/api/v1/projects', route => route.fulfill({json:{projects:[],atLimit:false}}))
+  const connect = page.getByRole('button',{name:'Подключить PRO',exact:true})
+  const status = page.locator('.subscription-status')
+  await page.goto('/pricing')
+  await expect(status).toContainText('PRO действует до 02.02.2035')
+  await expect(connect).toHaveCount(0)
+  await expect(page.locator('#availability')).toHaveCount(0)
+  await page.setViewportSize({width:320,height:800})
+  await expect(status).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  account.proExpiresAt = null
+  await page.reload()
+  await expect(status).toContainText('бессрочно')
+  await expect(connect).toHaveCount(0)
+  account.isPro = false
+  account.isAdmin = true
+  await page.reload()
+  await expect(status).toContainText('администратору')
+  await expect(connect).toHaveCount(0)
+  account.isAdmin = false
+  await page.reload()
+  await expect(connect).toBeVisible()
+  await expect(page.locator('#availability')).toBeVisible()
 })

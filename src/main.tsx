@@ -14,13 +14,14 @@ import * as session from './editor/editor-session'
 import * as cloud from './cabinet/session'
 import { api, ApiError, cabinetEnabled, cabinetOrigin, type Credentials } from './cabinet/api'
 import { PlanContext } from './cabinet/plan'
-import { canUseTemplate, hasPro } from './cabinet/contracts'
+import { canUseTemplate, hasPro, reachedProjectLimit, type ProjectAvailability } from './cabinet/contracts'
 import { useProjectCreation } from './cabinet/project-creation'
 import { accountChannel, useCabinetIdentity, useCabinetOpening } from './cabinet/connection'
 import { Admin } from './cabinet/admin'
 import { AccountSettings, PlanLink } from './cabinet/account'
 import { selectedTemplate, rememberTemplate, forgetTemplate } from './cabinet/pro-intent'
 import { templateFor } from './templates/templates'
+import { TemplateLock } from './templates/template-collection'
 import { templatePath } from './routes'
 import { Billing } from './cabinet/billing'
 import { Modal } from './cabinet/modal'
@@ -125,14 +126,19 @@ function App() {
   const saveLabel = hosted ? { ...statusNames, saved: 'Все изменения сохранены', error: 'Не удалось сохранить' }[state.status] : statusNames[state.status]
   const cabinetPage = view === 'projects' && Boolean(auth)
   const setupPage = view === 'new-project' && Boolean(auth)
-  const checkProjectLimit = !cabinetPage && !editorStep
+  const checkProjectLimit = !cabinetPage && (!editorStep || prototype || Boolean(cabinet.conflict))
+  const [limitFailed, setLimitFailed] = useState(false)
+  const checkingProLimit = hasPro(auth?.account) && atProjectLimit === undefined
+  const hideProCreation = hasPro(auth?.account) && atProjectLimit !== false
+  const limitStatus = limitFailed ? 'Не удалось проверить лимит. Откройте «Мои проекты».' : 'Проверяем лимит проектов…'
   useEffect(() => {
     if (!auth || !checkProjectLimit) return
     const load = new AbortController()
-    void api<{ atLimit: boolean }>('/projects', { signal: load.signal }, auth)
-      .then(({ atLimit }) => {
-        if (!load.signal.aborted) setAtProjectLimit(atLimit)
-      }).catch(() => { /* Keep the last known limit if the list is unavailable. */ })
+    setLimitFailed(false)
+    void api<ProjectAvailability>('/projects', { signal: load.signal }, auth)
+      .then(list => {
+        if (!load.signal.aborted) setAtProjectLimit(reachedProjectLimit(list, auth.account))
+      }).catch(() => { if (!load.signal.aborted) setLimitFailed(true) })
     return () => load.abort()
   }, [auth, checkProjectLimit])
   const cloudStep = hosted && projectPage
@@ -394,6 +400,8 @@ function App() {
       </div>
       {prototype ? <div className="demo-banner">
         <span>{!project && !demoError ? 'Загружаем пример «Пункт»…' : 'Пример «Пункт» · Изменения не сохраняются'}</span>
+        {hideProCreation ?
+          <button onClick={() => { exitDemo(); navigate('projects') }}>Мои проекты</button> :
         <button disabled={checking || Boolean(capabilityError)} onClick={() => {
           const id = project?.template.id ?? 'clean'
           exitDemo()
@@ -402,7 +410,7 @@ function App() {
             navigate('home')
             void restore()
           } else navigate('catalog')
-        }}>{hasGuestDraft && !auth ? 'Продолжить черновик' : 'Создать свой проект'}</button>
+        }}>{hasGuestDraft && !auth ? 'Продолжить черновик' : 'Создать свой проект'}</button>}
       </div> : !projectPage && !setupPage && auth && <nav className="nav" aria-label="Навигация">
         <button className={view === 'projects' ? 'active' : ''} aria-current={cabinetPage ? 'page' : undefined}
           onClick={() => navigate('projects')}>Мои проекты</button>
@@ -459,17 +467,19 @@ function App() {
         <button onClick={() => void session.clearHistory()}>Очистить историю</button></>}
       {hosted ? cabinet.conflict ? <>
         <button onClick={() => void restore()}>Открыть сохранённую версию</button>
+        {hideProCreation ? <span>{atProjectLimit ? 'Для сохранения копии освободите место в «Моих проектах».' : limitStatus}</span> :
         <button disabled={state.busy} onClick={() => void cloud.fork().then(success => {
           if (success) navigate(canEditProject(cloud.getState().snapshot?.project) ? 'editor' : 'upload')
-        })}>Сохранить мои правки как новый проект</button>
+        })}>Сохранить мои правки как новый проект</button>}
       </> : !cloudEditor && <button onClick={() => void session.save(true)}>Повторить сохранение</button> :
         <button onClick={restore}>{state.status === 'error' ? 'Перечитать черновик' : 'Повторить открытие'}</button>}
     </div>}
     {view === 'admin' && auth?.account.isAdmin && <Admin auth={auth} />}
-    {choice && (view === 'pricing' || (auth && view === 'account')) && <section className="shell pro-choice">
+    {choice && (view === 'pricing' || (auth && view === 'account')) && <section className={`shell pro-choice pro-choice-${view}`}>
       {hasPro(auth?.account) ? <>
         <h2>PRO подключён</h2>
         {choice.editing ? <p>Вернитесь во вкладку редактора и нажмите «Использовать шаблон», чтобы применить «{templateFor(choice.id).name}».</p>
+          : checkingProLimit ? <p role="status">{limitStatus}</p>
           : atProjectLimit ? <p>Достигнут лимит проектов. Чтобы создать новый проект, удалите один из существующих.</p>
           : <><p>Теперь вы можете создать проект с шаблоном «{templateFor(choice.id).name}».</p>
             <button className="primary" onClick={() => {
@@ -479,11 +489,14 @@ function App() {
             }}>Создать проект</button></>}
         <button onClick={() => { clearChoice(); navigate('projects') }}>Мои проекты</button>
       </> : <>
-        <p>Шаблон «{templateFor(choice.id).name}» доступен с PRO.</p>
-        <a href={templatePath(choice.id)} onClick={clearChoice}>Вернуться к шаблону</a>
+        <p className="pro-choice-template">
+          <span className="pro-choice-icon"><TemplateLock /></span>
+          <span>Шаблон <strong>«{templateFor(choice.id).name}»</strong> доступен с <b>PRO</b></span>
+        </p>
+        <a href={templatePath(choice.id)} onClick={clearChoice}><CabinetIcon name="arrow-left" />Вернуться к шаблону</a>
         {view === 'account' && <a href="/pricing">Перейти к тарифам</a>}
       </>}
-      <button className="plain" onClick={clearChoice}>Закрыть</button>
+      <button className="plain icon-btn pro-choice-close" aria-label="Закрыть" onClick={clearChoice}><CabinetIcon name="close" /></button>
     </section>}
     {auth && view === 'account' && <AccountSettings auth={auth} back={() => navigate('projects')}
       logout={() => signOut(false, true)} onAuthError={onAuthError} deleted={() => {
@@ -503,11 +516,12 @@ function App() {
     {(view === 'projects' || view === 'account' || view === 'new-project') && !auth && <main className="shell public-page"><h1>{titles[view]}</h1>
       <button className="primary" onClick={() => setLogin(true)}>Войти</button></main>}
     {setupPage && auth && atProjectLimit && <main className="shell public-page"><p>Достигнут лимит облачных проектов. Удалите один из доступных проектов.</p><button onClick={() => navigate('projects')}>Мои проекты</button></main>}
-    {setupPage && auth && !atProjectLimit && <NewProject initialTemplate={setupTemplate} initialName={creation.pending(auth.account.id)?.name} submit={createProject}
+    {setupPage && checkingProLimit && <main className="shell public-page" role="status">{limitStatus} {limitFailed && <button onClick={() => navigate('projects')}>Мои проекты</button>}</main>}
+    {setupPage && auth && !checkingProLimit && !atProjectLimit && <NewProject initialTemplate={setupTemplate} initialName={creation.pending(auth.account.id)?.name} submit={createProject}
       preview={cover}>
       {demoErrorPanel}
     </NewProject>}
-    <PublicPages view={view} openTemplates={() => auth ? void start('clean') : navigate('catalog')} connectPro={connectPro} />
+    <PublicPages view={view} identityReady={identityReady} openTemplates={() => auth ? void start('clean') : navigate('catalog')} connectPro={connectPro} />
     {view === 'home' && <Home
       disabled={checking || Boolean(capabilityError) || state.busy} canRestore={state.available && !auth}
       removeDraft={() => void session.removeDraft()} start={() => navigate('catalog')} tryDemo={() => {

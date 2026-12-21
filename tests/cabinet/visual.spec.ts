@@ -214,12 +214,14 @@ test('10 проектов занимают два ряда и скрывают �
   await expect(cards).toHaveCount(10)
   const templates = page.locator('footer').getByRole('link', { name: 'Шаблоны' })
   await expect(page.getByText(/Использовано 10 из 10 проектов/)).toBeVisible()
+  await expect(page.getByText('10 проектов', { exact: true })).toHaveCount(0)
   await expect(page.getByText('Посмотреть тарифы')).toHaveCount(0)
   await expect(templates).toBeDisabled()
   await expect(templates).not.toHaveAttribute('href')
   await expect(create).toHaveCount(0)
   expect(await cards.evaluateAll(items => new Set(items.map(item => item.getBoundingClientRect().top)).size)).toBe(2)
   await page.getByRole('searchbox').fill('Проект 10')
+  await expect(page.getByText('Найдено 1 проект', { exact: true })).toBeVisible()
   await expect(cards).toHaveCount(1)
   await expect(create).toHaveCount(0)
   projects.pop()
@@ -255,7 +257,7 @@ test('эталонная сетка, меню и диалоги при 1440 и 1
   state = 'error'
   await page.reload()
   await expect(page.getByText('Не удалось загрузить проекты')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Новый проект' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Новый проект' })).toHaveCount(0)
   await screenshot(page, '08-projects-error')
   state = 'demo'
   await page.getByRole('button', { name: 'Повторить' }).click()
@@ -328,6 +330,9 @@ test('эталонная сетка, меню и диалоги при 1440 и 1
   await page.getByRole('button', { name: 'Отмена' }).click()
   await first.click()
   await cards.first().getByRole('button', { name: 'Удалить' }).click()
+  const preview = page.locator('.delete-preview')
+  await expect(preview.locator('strong')).toHaveText(projects[0].projectName)
+  await expect(preview.locator('.has-cover img')).toBeVisible()
   await screenshot(page, '10-project-delete')
   await page.keyboard.press('Escape')
 
@@ -356,6 +361,10 @@ test('эталонная сетка, меню и диалоги при 1440 и 1
   const dialogBox = await dialog.boundingBox()
   expect(dialogBox!.x + dialogBox!.width).toBeLessThan(1280)
   await expect(dialog.getByRole('button', { name: 'Удалить' })).toBeInViewport()
+  await page.setViewportSize({ width: 320, height: 640 })
+  await expect(preview.locator('strong')).toHaveText(projects[3].projectName)
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await screenshot(page, '10-project-delete-mobile')
 })
 
 test('перенос, загрузка и три состояния сохранения на реальном кабинете', async ({ page }) => {

@@ -7,8 +7,9 @@ import { Help } from './help'
 import { Pricing } from './pricing'
 import type { View } from '../workspace-navigation'
 
-export function PublicPages({ view, openTemplates, connectPro }: {
+export function PublicPages({ view, identityReady, openTemplates, connectPro }: {
   view: View
+  identityReady: boolean
   openTemplates: () => void
   connectPro: () => void
 }) {
@@ -19,6 +20,6 @@ export function PublicPages({ view, openTemplates, connectPro }: {
     {view === 'privacy' && <Privacy />}
     {view === 'contacts' && <Contacts />}
     {view === 'help' && <Help openTemplates={openTemplates} />}
-    {view === 'pricing' && <Pricing connectPro={connectPro} />}
+    {view === 'pricing' && <Pricing identityReady={identityReady} connectPro={connectPro} />}
   </>
 }

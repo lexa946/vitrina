@@ -1,4 +1,7 @@
+import { useContext } from 'react'
 import { track } from '../analytics'
+import { hasPro } from '../cabinet/contracts'
+import { PlanContext } from '../cabinet/plan'
 
 import first from '../../assets/brand/home-01.png'
 import second from '../../assets/brand/home-02.png'
@@ -35,7 +38,15 @@ function Comparison() {
   </table></div>
 }
 
-export function Pricing({ connectPro }: { connectPro: () => void }) {
+export function Pricing({ identityReady, connectPro }: { identityReady: boolean; connectPro: () => void }) {
+  const account = useContext(PlanContext)
+  const expires = account?.proExpiresAt
+  const status = hasPro(account) && <div className="subscription-status" role="status">
+    <span aria-hidden="true">✓</span>
+    {account?.isAdmin ? 'PRO доступен администратору' : expires
+      ? <>PRO действует до <time dateTime={expires}>{new Date(expires).toLocaleDateString('ru-RU', { timeZone: 'Europe/Moscow' })}</time></>
+      : 'PRO действует бессрочно'}
+  </div>
 
   const design = new URLSearchParams(location.search).get('design')
   const variant = design === 'classic' || design === 'compare' ? design : 'hero'
@@ -45,7 +56,7 @@ export function Pricing({ connectPro }: { connectPro: () => void }) {
       <h1>Тарифы</h1>
       {variant !== 'hero' && <p>В PRO больше шаблонов и места для проектов.</p>}
     </div>
-    {variant === 'compare' ? <Comparison /> : <>
+    {variant === 'compare' ? <>{status}<Comparison /></> : <>
       <div className="cards">
         <article className="free">
           <h2>Бесплатно</h2>
@@ -56,8 +67,10 @@ export function Pricing({ connectPro }: { connectPro: () => void }) {
           <h2>Подписка <em>PRO</em></h2>
           <div className="price">490 ₽ <small>за 12 месяцев</small></div>
           <ul><li>Все 12 базовых шаблонов</li><li>10 проектов в облаке</li></ul>
-          <button type="button" className="connect" onClick={() => { track('pro'); connectPro() }}>Подключить PRO</button>
-          <span id="availability">* Подключая PRO, вы принимаете <a href="/offer">публичную оферту</a> и соглашаетесь с <a href="/offer#refunds">условиями оплаты и возврата</a>.</span>
+          {status || (identityReady && <>
+            <button type="button" className="connect" onClick={() => { track('pro'); connectPro() }}>Подключить PRO</button>
+            <span id="availability">* Подключая PRO, вы принимаете <a href="/offer">публичную оферту</a> и соглашаетесь с <a href="/offer#refunds">условиями оплаты и возврата</a>.</span>
+          </>)}
           {art || <div className="screens" aria-hidden="true">
             <img src={first} alt="" /><img src={third} alt="" /><img src={second} alt="" />
           </div>}
