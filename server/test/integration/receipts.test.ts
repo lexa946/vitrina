@@ -46,6 +46,11 @@ test('manual receipt, ownership, SMTP retry, correction, cancellation and test i
   const link='https://lknpd.nalog.ru/api/v1/receipt/525634569530/testonly01/print'
   const first={id,mode:'live',cents:49000,revision:null,url:link,action:'issue'}
   const post=(payload:object,headers=admin,api=app)=>api.inject({url,method:'POST',headers,payload})
+  const checkout=()=>app.inject({url:'/api/v1/billing',headers:buyer,method:'POST',payload:{mode:'live'}})
+  await pool.query('UPDATE cabinet_sessions SET email_verified=false WHERE account_id=$1',[buyer['x-skrinpak-account']])
+  assert.equal((await checkout()).statusCode,403)
+  assert.equal((await app.inject({url:'/api/v1/billing',headers:buyer})).statusCode,403)
+  await pool.query('UPDATE cabinet_sessions SET email_verified=true WHERE account_id=$1',[buyer['x-skrinpak-account']])
   assert.equal((await queue()).state,'issue')
   assert.equal((await post(first,buyer)).statusCode,404)
   assert.equal((await post(first,admin,sandbox)).statusCode,409)

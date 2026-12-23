@@ -27,6 +27,12 @@ test('replay, outage, stale events, lost refund, unknown order and mode mismatch
   await pool.query("INSERT INTO cabinet_accounts(id,email) VALUES ($1,'scan@example.org')",[account])
   await pool.query("INSERT INTO pro_payments(id,account_id,provider_id) VALUES($1,$2,'testpay')",[order,account])
   let offline=true
+  let calls=0
+  const paused=billing(pool,'http://localhost',Object.assign(async()=>{calls++},{paused:true}))
+  await pool.query('UPDATE pro_payments SET provider_id=NULL')
+  await assert.rejects(paused.sync(account,order),/BillingDisabled/)
+  assert.equal(calls,0)
+  await pool.query("UPDATE pro_payments SET provider_id='testpay'")
   const amount={value:'490.00',currency:'RUB'}
   const payment={id:'testpay',metadata:{order},amount,status:'succeeded',test:true,paid:true,refunded_amount:{...amount,value:'0.00'}}
   const refund={id:'return1',payment_id:'testpay',amount,created_at:new Date().toISOString(),status:'succeeded'}
@@ -49,8 +55,10 @@ test('replay, outage, stale events, lost refund, unknown order and mode mismatch
   assert.deepEqual(await profile(),before)
   assert.equal((await pool.query('SELECT deliveries FROM billing_events')).rows[0].deliveries,3)
   await service.webhook({...event,object:{id:'unknown'}})
+  await assert.rejects(service.webhook({event:'refund.succeeded',object:{id:'unknown',payment_id:'testpay'}}),/RefundNotConfirmed/)
+  assert.equal((await pool.query('SELECT FROM billing_events')).rowCount,1)
   await service.webhook({...event,event:'payment.canceled'})
-  assert.equal((await pool.query("SELECT FROM billing_events WHERE state='review'")).rowCount,2)
+  assert.equal((await pool.query("SELECT FROM billing_events WHERE state='review'")).rowCount,1)
   await assert.rejects(service.webhook({...event,event:'bogus'}))
   payment.test=false
   await assert.rejects(service.scan())
@@ -80,6 +88,14 @@ test('replay, outage, stale events, lost refund, unknown order and mode mismatch
   assert.equal((await service.scan()).ok,true)
   assert.deepEqual(await profile(),active)
   assert.equal((await pool.query('SELECT FROM pro_refunds')).rowCount,2)
+  await pool.query('UPDATE cabinet_accounts SET is_pro=false,pro_expires_at=NULL')
+  payment.id='restricted'
+  payment.metadata.order=randomUUID()
+  payment.refunded_amount.value='0.00'
+  gateway.testEmails=new Set(['other@example.org'])
+  await pool.query('INSERT INTO pro_payments(id,account_id,provider_id) VALUES($1,$2,$3)',[payment.metadata.order,account,payment.id])
+  await service.sync(account,payment.metadata.order)
+  assert.equal((await profile()).is_pro,false)
 })
 
 // Read-only against YooKassa. Reconstruct only in a disposable, isolated schema.

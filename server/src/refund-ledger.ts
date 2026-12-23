@@ -14,6 +14,7 @@ export async function recordRefund(db:PoolClient, order:string, payment:string, 
   const item=refund.parse(data)
   if (item.payment_id!==payment) throw new CabinetError(502,'RefundMismatch')
   const cents=Math.round(Number(item.amount.value)*100)
+  if(!Number.isSafeInteger(cents)||cents<=0||cents>49000) throw new CabinetError(502,'RefundMismatch')
   const reference=item.description?.match(/^Skrinpak ([a-f0-9-]{36})$/)?.[1]
   const id=local ?? (z.uuid().safeParse(reference).success ? reference : undefined)
   const matched=await db.query(`UPDATE pro_refunds SET provider_id=$3,provider_at=$4,

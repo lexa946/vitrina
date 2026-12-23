@@ -24,3 +24,17 @@ test('live mode fails closed and needs an explicit checkout switch',()=>{
   assert.equal(live.gateway?.mode,'live')
   assert.equal(live.gateway?.paused,false)
 })
+
+test('sandbox checkout requires an explicit verified audience except on loopback',()=>{
+  const keys={YOOKASSA_TEST_SHOP_ID:'1',YOOKASSA_TEST_SECRET:'test_fake'}
+  assert.equal(paymentEnvironment(keys,origin).gateway?.paused,true)
+  const allowed={...keys,YOOKASSA_TEST_EMAILS:' qa@example.org ;SECOND@example.org '}
+  assert.deepEqual([...paymentEnvironment(allowed,origin).gateway!.testEmails!],['qa@example.org','second@example.org'])
+  assert.equal(paymentEnvironment(allowed,'http://example.org').gateway?.paused,true)
+  assert.throws(()=>paymentEnvironment({...keys,YOOKASSA_TEST_EMAILS:'*'},origin))
+  assert.throws(()=>paymentEnvironment({...keys,CABINET_TEST_AUTH:'1'},origin))
+  assert.throws(()=>paymentEnvironment({...keys,CABINET_TEST_AUTH:'1'},'http://localhost:8905'))
+  const local=paymentEnvironment({...keys,CABINET_TEST_AUTH:'1',SKRINPAK_BIND_IP:'127.0.0.1'},'http://localhost:8905')
+  assert.equal(local.gateway?.paused,false)
+  assert.equal(local.gateway?.testEmails,undefined)
+})

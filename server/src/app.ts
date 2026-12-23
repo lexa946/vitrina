@@ -34,6 +34,13 @@ export function createCabinet(options: CabinetOptions) {
   const store = { client, bucket }
   const app = Fastify({ logger: false, bodyLimit: 160 * 1024, requestIdHeader: false, genReqId: () => randomUUID() })
   const isAdmin = adminAccess(options)
+  // Per-account limits also work when a reverse proxy hides client IP addresses.
+  const mutations=new Map<string,number[]>()
+  const clearLimits=setInterval(()=>{
+    const cutoff=Date.now()-60000
+    for(const [key,times] of mutations) if(times[times.length-1]<=cutoff)mutations.delete(key)
+  },60000).unref()
+  app.addHook('onClose',async()=>{clearInterval(clearLimits)})
   const payments = billing(pool, origin, options.gateway, options.remind)
   const receipts=receiptService(pool,options.gateway?.mode==='live',options.sendReceipt)
   if (options.gateway) {
@@ -123,6 +130,15 @@ export function createCabinet(options: CabinetOptions) {
         if (request.headers[accountHeader] !== session.accountId) conflict('AccountChanged')
         if (request.method !== 'GET' && request.method !== 'HEAD') checkMutation(request, session, origin)
         session.isAdmin = isAdmin(session.email, session.emailVerified)
+        const route=request.routeOptions.url
+        if(request.method==='POST' && route && (route==='/api/v1/billing'||route.startsWith('/api/v1/admin/billing/'))){
+          const key=session.accountId+':'+route
+          const now=Date.now()
+          const times=(mutations.get(key)??[]).filter(t=>t>now-60000)
+          const limit=route==='/api/v1/billing'?10:30
+          if(times.length>=limit)throw new CabinetError(429,'BillingRateLimited')
+          mutations.set(key,[...times,now])
+        }
         sessions.set(request, session)
       })
       payments.register(scoped,access)

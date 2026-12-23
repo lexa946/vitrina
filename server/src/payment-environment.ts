@@ -5,12 +5,15 @@ import { transaction } from './db'
 
 export function paymentEnvironment(env:NodeJS.ProcessEnv,origin:string) {
   const mode=z.enum(['test','live']).parse(env.YOOKASSA_MODE??'test')
+  const url=new URL(origin)
+  const local=['localhost','127.0.0.1','[::1]'].includes(url.hostname)
+  if(env.CABINET_TEST_AUTH==='1' && (!local || env.SKRINPAK_BIND_IP!=='127.0.0.1'))
+    throw Error('Test login requires localhost and SKRINPAK_BIND_IP=127.0.0.1')
   const live=mode==='live'
   const enabled=z.enum(['0','1']).parse(env.YOOKASSA_CHECKOUT_ENABLED||(live?'0':'1'))
   const shop=live?env.YOOKASSA_LIVE_SHOP_ID:env.YOOKASSA_TEST_SHOP_ID
   const key=live?env.YOOKASSA_LIVE_SECRET:env.YOOKASSA_TEST_SECRET
   if (live) {
-    const url=new URL(origin)
     if (url.protocol!=='https:' || /^(localhost|127\..*|\[::1\])$/.test(url.hostname) ||
         (env.CABINET_TEST_AUTH??'0')!=='0') throw Error('Live payments require HTTPS and production login')
     if (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASS || !z.email().safeParse(env.SMTP_FROM).success ||
@@ -18,7 +21,15 @@ export function paymentEnvironment(env:NodeJS.ProcessEnv,origin:string) {
       throw Error('Live payments require SMTP configuration')
   }
   const gateway=live||shop||key ? shopGateway(mode,shop,key) : undefined
-  if (gateway) gateway.paused=enabled==='0'
+  if (gateway) {
+    gateway.paused=enabled==='0'
+    if(!live && !(local && env.SKRINPAK_BIND_IP==='127.0.0.1')) {
+      const emails=(env.YOOKASSA_TEST_EMAILS??'').split(';').map(v=>v.trim().toLowerCase()).filter(Boolean)
+      if(emails.some(email=>!z.email().safeParse(email).success))throw Error('Invalid YOOKASSA_TEST_EMAILS')
+      gateway.testEmails=new Set(emails)
+      if(!emails.length || url.protocol!=='https:')gateway.paused=true
+    }
+  }
   return {mode,shop,gateway}
 }
 

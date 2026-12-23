@@ -55,6 +55,18 @@ export function reconciliation(pool:Pool,gateway:Gateway|undefined,sync:Sync) {
   async function webhook(body:unknown) {
     const {event,object}=parse(notification,body,'InvalidNotification')
     const provider=event==='refund.succeeded'?object.payment_id!:object.id
+    // Unknown orders are discovered by authenticated scans, never from untrusted input.
+    if(!gateway)return {ok:true}
+    const known=await pool.query('SELECT id FROM pro_payments WHERE provider_id=$1',[provider])
+    if(!known.rowCount)return {ok:true}
+    if(event==='refund.succeeded'){
+      const existing=await pool.query('SELECT FROM pro_refunds WHERE order_id=$1 AND provider_id=$2',[known.rows[0].id,object.id])
+      if(!existing.rowCount){
+        const items=await gateway.refunds?.(provider)
+        if(!items?.some(item=>z.object({id:z.literal(object.id),payment_id:z.literal(provider)}).safeParse(item).success))
+          throw new CabinetError(503,'RefundNotConfirmed')
+      }
+    }
     await processEvent(await log(event,object.id,provider,'pending',null),true)
     return {ok:true}
   }

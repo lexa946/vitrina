@@ -139,6 +139,24 @@ test('test checkout, webhook verification, expiry, manual purchase and refunds',
   await pool.query('UPDATE cabinet_sessions SET email_verified=true')
   assert.deepEqual((await report()).json().rows, [])
   await pool.query('UPDATE cabinet_sessions SET email_verified=false')
+  const restricted=Object.assign(async()=>{throw Error('unexpected provider call')},{
+    mode:'test' as const,testEmails:new Set(['billing@example.org'])})
+  const publicApp=createCabinet({pool,client,bucket:'test',origin,gateway:restricted})
+  t.after(()=>publicApp.close())
+  const publicCheckout=(h=headers)=>publicApp.inject({method:'POST',url:'/api/v1/billing',headers:h,payload:{mode:'test'}})
+  const available=async()=>(await publicApp.inject({url:'/api/v1/billing',headers})).json().checkoutEnabled
+  assert.equal(await available(),false)
+  assert.equal((await publicCheckout()).statusCode,403)
+  await pool.query('UPDATE cabinet_sessions SET email_verified=true')
+  assert.equal(await available(),true)
+  assert.equal((await publicCheckout({...headers,origin:'https://other.example.org'})).statusCode,403)
+  assert.equal((await publicCheckout({...headers,'x-csrf-token':randomUUID()})).statusCode,403)
+  restricted.testEmails.clear()
+  assert.equal(await available(),false)
+  for(let n=0;n<9;n++)assert.equal((await publicCheckout()).statusCode,403)
+  assert.equal((await publicCheckout()).statusCode,429)
+  assert.equal((await pool.query('SELECT FROM pro_payments')).rowCount,0)
+  await pool.query('UPDATE cabinet_sessions SET email_verified=false')
   const results=await Promise.all([checkout(),checkout()])
   assert.equal(results[0].statusCode,200,results[0].body)
   assert.equal(creates,1)
@@ -239,16 +257,26 @@ test('test checkout, webhook verification, expiry, manual purchase and refunds',
   await pool.query('UPDATE cabinet_accounts SET pro_expires_at=(SELECT granted_until FROM pro_payments WHERE id=$1)',[order])
   const end=(cents:number)=>app.inject({method:'POST',url:'/api/v1/admin/billing/refund',headers,
     payload:{id:order,previous:10000,cents,terminate:true,reason:'Early termination'}})
+  const unused=Math.round(49000*265/365)
   refund='100.00'
+  assert.equal((await end(unused-10000)).statusCode,409)
+  const outside={id:'outside',payment_id:'pay-'+order,status:'succeeded',amount:{currency:'RUB',value:refund},created_at:new Date().toISOString()}
+  refunds.push(outside)
+  const pendingExternal={...outside,id:'external-pending',status:'pending'}
+  refunds.push(pendingExternal)
+  assert.equal((await end(unused-10000)).statusCode,409)
+  pendingExternal.status='canceled'
   await worker.sync(id,order)
   const row=async()=> (await report()).json().rows.find((r:{id:string})=>r.id===order)
-  const unused=Math.round(49000*265/365)
   assert.deepEqual((await row()).quote,{total:365,used:100,unused,cents:unused-10000})
   assert.equal((await end(unused)).statusCode,409)
   delayed=true
   assert.deepEqual((await end(unused-10000)).json(),{ok:false})
   assert.equal((await read()).is_pro,true)
   assert.equal((await end(unused-10001)).statusCode,409)
+  const countBeforeRetry=refunds.length
+  assert.equal((await end(unused-10000)).statusCode,409)
+  assert.equal(refunds.length,countBeforeRetry)
   refunds.at(-1)!.status='succeeded'
   refund=(unused/100).toFixed(2)
   await worker.tick()

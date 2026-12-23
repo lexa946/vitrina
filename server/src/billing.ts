@@ -1,3 +1,4 @@
+import type { Session } from './auth'
 import { reconciliation } from './reconciliation'
 import { randomUUID } from 'node:crypto'
 import type { Pool } from 'pg'
@@ -13,6 +14,9 @@ export { type Gateway, testGateway } from './payment-gateway'
 
 export function billing(pool: Pool, origin: string, gateway?: Gateway, remind?: (email:string, end:Date) => Promise<void>) {
   const mode=gateway?.mode??'test'
+  const permitted=(email:string)=>!gateway?.testEmails || gateway.testEmails.has(email.trim().toLowerCase())
+  const canCheckout=(session:Session)=>!!gateway && !gateway.paused && !session.isAdmin &&
+    ((mode!=='live' && !gateway.testEmails) || session.emailVerified) && permitted(session.email)
   async function start(account: string) {
     if (!gateway || gateway.paused) throw new CabinetError(503, 'BillingDisabled')
     const id = await transaction(pool, async db => {
@@ -21,6 +25,7 @@ export function billing(pool: Pool, origin: string, gateway?: Gateway, remind?: 
       if (!a || a.active) {
         throw new CabinetError(409, 'SubscriptionChanged')
       }
+      if(!permitted(a.email))throw new CabinetError(403,'CheckoutRestricted')
       const { rows: [pending] } = await db.query("SELECT * FROM pro_payments WHERE account_id=$1 AND status='pending'", [account])
       if (pending) return pending.id
       const id = randomUUID()
@@ -40,6 +45,7 @@ export function billing(pool: Pool, origin: string, gateway?: Gateway, remind?: 
       if (p.status==='canceled' && !provider) return {status:'canceled'}
       if (provider && p.provider_id && provider!==p.provider_id) throw new CabinetError(502,'PaymentMismatch')
       const remote=p.provider_id??provider
+      if (!remote && (gateway.paused || !a || !permitted(a.email))) throw new CabinetError(503,'BillingDisabled')
       if (!remote && Date.now() - p.created_at.getTime() >= 23 * 3600000) {
         throw new CabinetError(409, 'ManualReviewRequired')
       }
@@ -73,9 +79,10 @@ export function billing(pool: Pool, origin: string, gateway?: Gateway, remind?: 
         checked_at=now() WHERE id=$1`, [id,data.id,data.status,refund,data.captured_at,!!canceled,settled])
       if (p.status === 'pending' && data.status === 'succeeded') {
         // A missed payment may already have been fully refunded before our first check.
-        const end = a && refund<490 ? grantSubscription(Date.now(), a) : null
+        const grant=a && refund<490 && permitted(a.email)
+        const end = grant ? grantSubscription(Date.now(), a) : null
         await db.query('UPDATE pro_payments SET paid_at=now(),granted_until=$2 WHERE id=$1', [id,end])
-        if(refund<490) await db.query('UPDATE cabinet_accounts SET is_pro=true,pro_expires_at=$2 WHERE id=$1',
+        if(grant) await db.query('UPDATE cabinet_accounts SET is_pro=true,pro_expires_at=$2 WHERE id=$1',
           [account,end])
       }
       const ending = settled && p.end_on_refund && p.refund_target != null && Math.round(refund*100)>=p.refund_target
@@ -93,17 +100,24 @@ export function billing(pool: Pool, origin: string, gateway?: Gateway, remind?: 
     if (!gateway) throw new CabinetError(503,'BillingDisabled')
     const {rows:[p]} = await pool.query("SELECT account_id,provider_id FROM pro_payments WHERE id=$1 AND status='succeeded'",[id])
     if (!p?.provider_id) throw new CabinetError(404,'NotFound')
-    await sync(p.account_id,id)
+    await sync(p.account_id,id,p.provider_id,true)
     const target = previous + cents
     const operation = await transaction(pool, async db => {
       if (p.account_id) await db.query('SELECT id FROM cabinet_accounts WHERE id=$1 FOR UPDATE',[p.account_id])
       const {rows:[current]}=await db.query(`SELECT p.*, ${eligibleForEnd} AS eligible
         FROM pro_payments p LEFT JOIN cabinet_accounts a ON p.account_id=a.id
         WHERE p.id=$1 FOR UPDATE OF p`,[id])
+      if (current.status!=='succeeded'||current.provider_id!==p.provider_id ||
+          current.account_id!==p.account_id)throw new CabinetError(409,'RefundConflict')
+      const {rows:[ledger]}=await db.query(`SELECT
+        coalesce(sum(cents) FILTER(WHERE status='succeeded'),0)::int AS total,
+        count(*) FILTER(WHERE status='pending' AND actor IS NULL)::int AS external_pending
+        FROM pro_refunds WHERE order_id=$1`,[id])
+      if(ledger.external_pending || ledger.total!==previous)throw new CabinetError(409,'RefundConflict')
       if (target>49000 || Math.round(Number(current.refunded)*100)!==previous)
         throw new CabinetError(409,'RefundConflict')
       if (current.refund_target!=null) {
-        const {rows:[pending]}=await db.query(`SELECT id FROM pro_refunds WHERE order_id=$1 AND actor IS NOT NULL
+        const {rows:[pending]}=await db.query(`SELECT id FROM pro_refunds WHERE order_id=$1 AND actor IS NOT NULL AND provider_id IS NULL
           AND status='pending' AND cents=$2 AND terminate=$3 AND created_at>now()-interval '23 hours'`,[id,cents,terminate])
         if (!pending || current.refund_target!==target) throw new CabinetError(409,'RefundConflict')
         return pending.id as string
@@ -141,7 +155,7 @@ export function billing(pool: Pool, origin: string, gateway?: Gateway, remind?: 
     return {ok:updated.result==='succeeded' && Math.round(Number(updated.refunded)*100)>=target}
   }
   const recovery=reconciliation(pool,gateway,sync)
-  const routes = billingRoutes(pool, {mode,enabled:!!gateway,checkoutEnabled:!!gateway&&!gateway.paused}, start, refund)
+  const routes = billingRoutes(pool, {mode,enabled:!!gateway,checkoutEnabled:!!gateway&&!gateway.paused}, start, refund, canCheckout)
   function register(...args:Parameters<typeof routes>) {
     routes(...args)
     recovery.register(...args)

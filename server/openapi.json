@@ -2326,8 +2326,14 @@
               }
             }
           },
+          "403": {
+            "description": "Checkout restricted for this session"
+          },
           "409": {
             "description": "Subscription or order conflict"
+          },
+          "429": {
+            "description": "Too many checkout attempts"
           },
           "503": {
             "description": "Billing disabled"

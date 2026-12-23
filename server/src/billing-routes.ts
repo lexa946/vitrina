@@ -7,22 +7,24 @@ import { earlyEnd, eligibleForEnd } from './subscription'
 import type { BillingReport, BillingHistory } from '../../src/cabinet/billing-contracts'
 
 export function billingRoutes(pool: Pool, settings:{mode:'test'|'live';enabled:boolean;checkoutEnabled:boolean}, start: (account: string) => Promise<unknown>,
-  refund: (id:string,previous:number,cents:number,terminate:boolean,reason:string,actor:string)=>Promise<unknown>) {
+  refund: (id:string,previous:number,cents:number,terminate:boolean,reason:string,actor:string)=>Promise<unknown>, canCheckout:(session:Session)=>boolean) {
   return function register(api: FastifyInstance, access: (r: FastifyRequest) => Session) {
     api.post('/billing', async r => {
       const s = access(r)
       if (s.isAdmin) throw new CabinetError(409,'AdminAccount')
       const {mode}=parse(z.strictObject({mode:z.enum(['test','live']).default('test')}), r.body, 'InvalidCheckout')
       if(mode!==settings.mode) throw new CabinetError(409,'PaymentEnvironmentMismatch')
+      if(!canCheckout(s)) throw new CabinetError(403,'CheckoutRestricted')
       return start(s.accountId)
     })
     api.get('/billing', async r => {
       const s = access(r)
+      if(settings.mode==='live' && !s.emailVerified) throw new CabinetError(403,'VerifiedEmailRequired')
       const { rows } = await pool.query<BillingHistory['rows'][number]>(`SELECT p.id,p.created_at,p.status,p.refunded,
           CASE WHEN $2 AND q.state IN ('queued','sent','error') THEN q.url END AS receipt
           FROM pro_payments p LEFT JOIN receipt_queue q ON q.id=p.id
         WHERE p.account_id=$1 ORDER BY p.created_at DESC LIMIT 50`,[s.accountId,settings.mode==='live'])
-      return { ...settings, rows:rows.map(({receipt,...p})=>receipt?{...p,receipt}:p) } satisfies BillingHistory
+      return { ...settings, checkoutEnabled:canCheckout(s), rows:rows.map(({receipt,...p})=>receipt?{...p,receipt}:p) } satisfies BillingHistory
     })
     api.post('/admin/billing/refund', async r => {
       const session=access(r)
@@ -75,7 +77,8 @@ export function billingRoutes(pool: Pool, settings:{mode:'test'|'live';enabled:b
         CASE WHEN $2 THEN EXISTS(SELECT FROM receipt_queue q WHERE q.id=p.id AND q.state IN ('sent','closed'))
           ELSE p.receipt_sent END AS receipt_sent,
         p.ended_early_at IS NOT NULL AS ended, p.paid_at,p.granted_until,p.provider_id,
-        p.refund_target IS NOT NULL AS refund_pending,${eligibleForEnd} AS eligible
+        (p.refund_target IS NOT NULL OR EXISTS(SELECT FROM pro_refunds WHERE order_id=p.id AND status='pending')
+          OR p.refunded*100<>(SELECT coalesce(sum(cents),0) FROM pro_refunds WHERE order_id=p.id AND status='succeeded')) AS refund_pending,${eligibleForEnd} AS eligible
         FROM pro_payments p LEFT JOIN cabinet_accounts a ON a.id=p.account_id
         WHERE $1::int=0 OR p.created_at >= ((now() AT TIME ZONE 'Europe/Moscow')::date - ($1::int-1)) AT TIME ZONE 'Europe/Moscow'
         ORDER BY p.created_at DESC`,[days,settings.mode==='live'])

@@ -159,6 +159,8 @@ paths['/billing'] = {
       ...success({ type: 'object', required: ['status'], properties: {
         status: paymentFields.status, url: { type: 'string', format: 'uri' }
       }}),
+      403: { description: 'Checkout restricted for this session' },
+      429: { description: 'Too many checkout attempts' },
       409: { description: 'Subscription or order conflict' },
       503: { description: 'Billing disabled' }
     }

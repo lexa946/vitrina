@@ -7,11 +7,12 @@ export const payment = z.object({
   metadata: z.object({ order: z.string() }),
   captured_at: z.iso.datetime().optional(),
   refunded_amount: z.object({ currency: z.literal('RUB'), value: z.string().regex(/^\d+\.\d{2}$/) }).optional(),
-  confirmation: z.object({ confirmation_url: z.url().optional() }).optional()
+  confirmation: z.object({ confirmation_url: z.url({protocol:/^https$/}).optional() }).optional()
 })
 export type Gateway = ((id: string, body?: object, resource?: 'payments'|'refunds') => Promise<unknown>) & {
   mode?: 'test'|'live'
   paused?: boolean
+  testEmails?: ReadonlySet<string>
   verify?: ()=>Promise<void>
   refunds?: (paymentId:string)=>Promise<unknown[]>
   list?: (resource:'payments'|'refunds', paymentId?:string)=>AsyncGenerator<unknown>
