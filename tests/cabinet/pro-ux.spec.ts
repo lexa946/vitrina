@@ -104,7 +104,7 @@ test('гость входит с выбранным шаблоном, отмен
     if (attempts === 2 && ++pending > 1) paid = true
     const status = paid ? 'succeeded' : attempts === 1 ? 'canceled' : 'pending'
     const rows = attempts ? [{id:'test', created_at:new Date().toISOString(), status, refunded:'0.00'}] : []
-    return route.fulfill({json:{enabled:true,rows}})
+    return route.fulfill({json:{enabled:true,checkoutEnabled:true,mode:'test',rows}})
   })
   await page.goto('/templates/panorama')
   await page.locator('.template-pro-link').click()
@@ -117,11 +117,14 @@ test('гость входит с выбранным шаблоном, отмен
   await page.getByLabel('Одноразовый код').fill((await code.innerText()).trim())
   const pay = page.getByRole('button',{name:'Оплатить 490 ₽'})
   await expect(pay).toBeVisible({timeout:15000})
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('#availability a[href="/privacy#payments"]')).toBeVisible()
+  await expect(page.getByText(/Используйте тестовую карту/)).toBeVisible()
+  expect(attempts).toBe(0)
   await pay.click()
-  await expect(page.getByText(/490 ₽ · Отменён/)).toBeVisible()
+  await expect(page.locator('.billing-state.canceled')).toHaveText('Отменён')
   await expect(page.locator('.pro-choice .primary')).toHaveCount(0)
   await page.locator('.pro-choice a[href="/pricing"]').click()
-  await connect.click()
   await expect(pay).toBeVisible({timeout:15000})
   await pay.click()
   await expect(page.getByText(/Ждём подтверждения/)).toBeVisible()
@@ -129,6 +132,27 @@ test('гость входит с выбранным шаблоном, отмен
   await expect(page.locator('.pro-choice .primary')).toBeVisible({timeout:15000})
   await page.locator('.pro-choice .primary').click()
   await expect(page.locator('input[value="panorama"]')).toBeChecked()
+})
+
+test('профиль различает оплату, частичный и полный возврат', async ({page})=>{
+  const account={id:randomUUID(),email:'qa@example.test',isAdmin:false,isPro:true,proExpiresAt:'2035-12-22T12:00:00Z'}
+  const rows=['0.00','355.75','490.00'].map((refunded,i)=>({
+    id:randomUUID(),created_at:(2034-i)+'-12-22T12:00:00Z',refunded,status:'succeeded'
+  }))
+  await page.route('**/api/v1/session',route=>route.fulfill({json:{account,csrf:'test'}}))
+  await page.route('**/api/v1/account',route=>route.fulfill({json:{projects:0}}))
+  await page.route('**/api/v1/projects',route=>route.fulfill({json:{projects:[],atLimit:false}}))
+  await page.route('**/api/v1/billing',route=>route.fulfill({json:{enabled:true,rows}}))
+  await page.goto('/account')
+  const block=page.locator('.account-billing')
+  await expect(block.locator('.billing-state')).toHaveText(['Оплачен','Частичный возврат','Возвращён'])
+  await expect(block.locator('.billing-price').nth(1)).toContainText('355,75')
+  await expect(block.locator('details p')).toBeHidden()
+  await inspect(page,'payments')
+  if(process.env.PRO_SCREENSHOTS) for(const width of [1280,390]){
+    await page.setViewportSize({width,height:950})
+    await block.screenshot({path:process.env.PRO_SCREENSHOTS+'/profile-'+width+'.png'})
+  }
 })
 
 test('срочный PRO показывает бесплатный проект или возможность создать новый', async ({page}) => {
@@ -145,6 +169,8 @@ test('срочный PRO показывает бесплатный проект 
   await page.route('**/api/v1/billing', route => route.fulfill({json:{enabled:true,rows:[]}}))
   await page.goto('/account')
   const billing = page.locator('#subscription')
+  await billing.locator('summary').click()
+  await expect(billing.locator('details p')).toBeVisible()
   await expect(billing).toContainText('«Новый релиз»')
   await inspect(page,'account')
   projects.splice(1)
@@ -241,8 +267,11 @@ test('тарифы показывают срок PRO по Москве вмес�
     proExpiresAt:'2035-02-01T22:30:00Z' as string | null}
   await page.route('**/api/v1/session', route => route.fulfill({json:{account,csrf:'test'}}))
   await page.route('**/api/v1/projects', route => route.fulfill({json:{projects:[],atLimit:false}}))
-  const connect = page.getByRole('button',{name:'Подключить PRO',exact:true})
+  const connect = page.getByRole('button',{name:'Оплатить 490 ₽',exact:true})
   const status = page.locator('.subscription-status')
+  await page.route('**/api/v1/billing',route=>route.fulfill({json:route.request().method()==='POST'
+    ? {url:'https://checkout.example.test/pay'} : {mode:'live',enabled:true,checkoutEnabled:true,rows:[]}}))
+  await page.route('https://checkout.example.test/pay',route=>route.fulfill({body:'Checkout'}))
   await page.goto('/pricing')
   await expect(status).toContainText('PRO действует до 02.02.2035')
   await expect(connect).toHaveCount(0)
@@ -263,4 +292,7 @@ test('тарифы показывают срок PRO по Москве вмес�
   await page.reload()
   await expect(connect).toBeVisible()
   await expect(page.locator('#availability')).toBeVisible()
+  await expect(page.getByText(/Разовый платёж через ЮKassa/)).toBeVisible()
+  await connect.click()
+  await expect(page).toHaveURL('https://checkout.example.test/pay')
 })

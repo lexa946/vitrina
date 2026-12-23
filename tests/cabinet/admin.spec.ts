@@ -1,5 +1,84 @@
 import { test, expect } from '@playwright/test'
 
+test('payment controls are confined to expandable orders', async ({page})=>{
+  let live=false
+  const account={id:crypto.randomUUID(),email:'admin@example.org',isAdmin:true}
+  const order={id:crypto.randomUUID(),provider_id:'qa-provider-1',email:'customer@example.org',
+    status:'succeeded',created_at:new Date().toISOString(),refunded:'0.00',receipt_sent:false,
+    ended:false,quote:{used:100,total:365,unused:35575,cents:35575},refund_pending:false,granted_until:null}
+  await page.route('**/admin',async route=>{
+    await route.fulfill({response:await route.fetch({url:new URL('/',route.request().url()).href})})
+  })
+  await page.route('**/api/v1/**',async route=>{
+    const request=route.request()
+    const path=new URL(request.url()).pathname
+    if(path.endsWith('/session'))return route.fulfill({json:{account,csrf:'test',testMode:true}})
+    if(path.endsWith('/admin/billing'))return route.fulfill({json:{enabled:true,mode:live?'live':'test',checkoutEnabled:!live,active:'1',registrations:1,buyers:1,rows:[order]}})
+    if(path.endsWith('/billing/sync')&&request.method()==='POST'){
+      expect(request.postDataJSON()).toEqual({id:order.id,mode:'test'})
+      return route.fulfill({json:{ok:true}})
+    }
+    if(path.endsWith('/billing/refund')){
+      expect(request.postDataJSON()).toEqual({id:order.id,previous:0,cents:10000,terminate:false,reason:'Компенсация',mode:'test'})
+      order.refunded='100.00'
+      return route.fulfill({json:{ok:true}})
+    }
+    return route.fulfill({json:{projects:[]}})
+  })
+  await page.goto('/admin')
+  const button=(name:string)=>page.getByRole('button',{name,exact:true})
+  await expect(button('Платежи')).toBeVisible()
+  await expect(page.locator('.pay-list')).toHaveCount(0)
+  await button('Платежи').click()
+  await expect(button(order.email)).toBeVisible()
+  await expect(button('Вернуть деньги')).toHaveCount(0)
+  await page.getByLabel('Поиск заказов').fill('qa-provider')
+  await button(order.email).click()
+  await expect(button('Отметить тестовый чек')).toBeVisible()
+  await button('Проверить в ЮKassa').click()
+  await expect(page.getByText('Заказ проверен в ЮKassa.')).toBeVisible()
+  await expect(page.locator('.pay-expanded td')).toHaveCSS('text-align','left')
+  await page.setViewportSize({width:1920,height:1080})
+  const width=(selector:string)=>page.locator(selector).evaluate(el=>el.getBoundingClientRect().width)
+  expect(await width('.payments')).toBeGreaterThan(1160)
+  await expect(page.locator('.pay-card')).toHaveCSS('border-bottom-style','solid')
+  await expect(page.locator('.pay-expanded td')).toHaveCSS('padding-bottom','12px')
+  expect(await width('.pay-card')).toBeCloseTo(await width('.pay-row')-24,0)
+  await button('Досрочно прекратить PRO').click()
+  const dialog=page.getByRole('dialog')
+  await expect(dialog).toContainText('100 из 365')
+  await expect(dialog).toContainText('355,75')
+  await page.setViewportSize({width:320,height:680})
+  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await button('Вернуть деньги').click()
+  await expect(page.getByLabel('Сумма возврата, ₽')).toHaveValue('')
+  await button('Вся сумма').click()
+  await expect(dialog).toContainText('Полный возврат отменит')
+  await page.getByLabel('Сумма возврата, ₽').fill('491')
+  await expect(button('Подтвердить возврат')).toBeDisabled()
+  await page.getByLabel('Сумма возврата, ₽').fill('100')
+  const confirm=button('Вернуть 100 ₽')
+  await expect(confirm).toBeDisabled()
+  await page.getByLabel('Причина возврата').fill('Компенсация')
+  await confirm.click()
+  await expect(page.locator('.pay-row')).toContainText('Частичный возврат')
+  await page.setViewportSize({width:320,height:780})
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await button('Статистика').click()
+  await expect(page.locator('.pay-list')).toHaveCount(0)
+  live=true
+  await button('Платежи').click()
+  await expect(page.getByText('Боевой магазин',{exact:true})).toBeVisible()
+  await expect(page.getByText(/Приём новых платежей приостановлен/)).toBeVisible()
+  await button(order.email).click()
+  await expect(button('Отметить тестовый чек')).toHaveCount(0)
+  await button('Вернуть деньги').click()
+  await expect(dialog).toContainText('Реальные деньги')
+  await button('Отмена').click()
+})
+
 test('admin shares the cabinet header, menu and responsive layout', async ({ page }) => {
   const account = { id: crypto.randomUUID(), email: 'admin@example.org', isAdmin: true }
   await page.route('**/api/v1/session', route => route.fulfill({ json: { account, csrf: 'sample', testMode: true } }))
@@ -91,4 +170,40 @@ test('истечение PRO обновляет открытый каталог'
   await page.goto('/templates')
   await expect(page.locator('.pro-collection')).toContainText('Коллекция')
   await expect(page.locator('.catalog .is-locked')).toHaveCount(9)
+})
+
+test('финансы показывают результаты сверки и журнал повторов',async({page})=>{
+  const account={id:crypto.randomUUID(),email:'admin@example.org',isAdmin:true}
+  let runs=0
+  await page.route('**/admin',async route=>{
+    await route.fulfill({response:await route.fetch({url:new URL('/',route.request().url()).href})})
+  })
+  await page.route('**/api/v1/**',async route=>{
+    const req=route.request()
+    const path=new URL(req.url()).pathname
+    if(path.endsWith('/session'))return route.fulfill({json:{account,csrf:'test',testMode:true}})
+    if(path.endsWith('/billing/sync')){
+      if(req.method()==='POST'){
+        expect(req.postDataJSON()).toEqual({mode:'test'})
+        runs++
+        return route.fulfill({json:{ok:true}})
+      }
+      const now=new Date().toISOString()
+      return route.fulfill({json:{mode:'test',enabled:true,successful_at:runs?now:null,finished_at:runs?now:null,
+        payments:7,refunds:7,total:1,errors:0,review:0,pending:0,rows:[{id:'1',event:'refund.succeeded',
+        updated_at:now,object_id:crypto.randomUUID(),payment_id:crypto.randomUUID(),deliveries:3,attempts:1,state:'done'}]}})
+    }
+    return route.fulfill({json:{mode:'test',projects:[],total:0,income:0,returned:0,rows:[]}})
+  })
+  await page.goto('/admin')
+  await page.getByRole('button',{name:'Финансы'}).click()
+  await page.getByRole('button',{name:'Синхронизировать'}).click()
+  await expect(page.getByText(/Последняя успешная сверка/)).toBeVisible()
+  await page.locator('.sync-panel summary').click()
+  await expect(page.getByText(/Повторов · 2/)).toBeVisible()
+  expect(runs).toBe(1)
+  for(const width of [1440,390,320]){
+    await page.setViewportSize({width,height:900})
+    expect(await page.locator('.sync-panel').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
+  }
 })

@@ -2188,6 +2188,17 @@
                     "enabled": {
                       "type": "boolean"
                     },
+                    "checkoutEnabled": {
+                      "type": "boolean"
+                    },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "test",
+                        "live"
+                      ],
+                      "default": "test"
+                    },
                     "rows": {
                       "type": "array",
                       "items": {
@@ -2224,6 +2235,8 @@
                   },
                   "required": [
                     "enabled",
+                    "checkoutEnabled",
+                    "mode",
                     "rows"
                   ]
                 }
@@ -2267,8 +2280,16 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "properties": {},
-                "required": []
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "test",
+                      "live"
+                    ],
+                    "default": "test"
+                  }
+                }
               }
             }
           }
@@ -2370,6 +2391,110 @@
         }
       }
     },
+    "/admin/billing/sync": {
+      "get": {
+        "operationId": "billingEvents",
+        "parameters": [
+          {
+            "name": "X-Skrinpak-Account",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "reconcileBilling",
+        "parameters": [
+          {
+            "name": "X-Skrinpak-Account",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "mode"
+                ],
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "test",
+                      "live"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/billing": {
       "get": {
         "operationId": "billingReport",
@@ -2387,9 +2512,10 @@
             "name": "days",
             "in": "query",
             "required": true,
+            "description": "0 selects all orders",
             "schema": {
               "type": "integer",
-              "minimum": 1,
+              "minimum": 0,
               "maximum": 366
             }
           }
@@ -2404,6 +2530,17 @@
                   "properties": {
                     "enabled": {
                       "type": "boolean"
+                    },
+                    "checkoutEnabled": {
+                      "type": "boolean"
+                    },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "test",
+                        "live"
+                      ],
+                      "default": "test"
                     },
                     "active": {
                       "type": "string"
@@ -2445,6 +2582,59 @@
                           },
                           "receipt_sent": {
                             "type": "boolean"
+                          },
+                          "provider_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "granted_until": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time"
+                          },
+                          "refund_pending": {
+                            "type": "boolean"
+                          },
+                          "ended": {
+                            "type": "boolean"
+                          },
+                          "quote": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "total": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "used": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "unused": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "cents": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "total",
+                                  "used",
+                                  "unused",
+                                  "cents"
+                                ]
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -2453,13 +2643,20 @@
                           "status",
                           "refunded",
                           "email",
-                          "receipt_sent"
+                          "receipt_sent",
+                          "provider_id",
+                          "granted_until",
+                          "refund_pending",
+                          "ended",
+                          "quote"
                         ]
                       }
                     }
                   },
                   "required": [
                     "enabled",
+                    "checkoutEnabled",
+                    "mode",
                     "active",
                     "registrations",
                     "buyers",
@@ -2471,6 +2668,339 @@
           },
           "404": {
             "description": "Not found"
+          }
+        }
+      }
+    },
+    "/admin/billing/ledger": {
+      "get": {
+        "operationId": "financialLedger",
+        "parameters": [
+          {
+            "name": "X-Skrinpak-Account",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "checkoutEnabled": {
+                      "type": "boolean"
+                    },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "test",
+                        "live"
+                      ],
+                      "default": "test"
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "income": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "returned": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "order_id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "payment_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "refund_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "occurred": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "requested": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "cents": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "email": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "actor": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "reason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "refunded": {
+                            "type": "string"
+                          },
+                          "quote": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "total": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "used": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "unused": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "cents": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "total",
+                                  "used",
+                                  "unused",
+                                  "cents"
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "order_id",
+                          "payment_id",
+                          "refund_id",
+                          "occurred",
+                          "requested",
+                          "kind",
+                          "status",
+                          "cents",
+                          "email",
+                          "actor",
+                          "reason",
+                          "refunded",
+                          "quote"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "enabled",
+                    "checkoutEnabled",
+                    "mode",
+                    "total",
+                    "income",
+                    "returned",
+                    "rows"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/admin/billing/refund": {
+      "post": {
+        "operationId": "refundPayment",
+        "parameters": [
+          {
+            "name": "X-Skrinpak-Account",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "previous",
+                  "cents",
+                  "reason"
+                ],
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "test",
+                      "live"
+                    ],
+                    "default": "test"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "previous": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 48999
+                  },
+                  "cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 49000
+                  },
+                  "terminate": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          },
+          "409": {
+            "description": "Refund conflict or rejection"
           }
         }
       }

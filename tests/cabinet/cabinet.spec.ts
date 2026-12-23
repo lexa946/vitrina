@@ -767,11 +767,11 @@ test('возврат после оплаты обновляет историю �
   await page.goto('/account?payment=return')
   await expect(page.getByText(/Ждём подтверждения/)).toBeVisible()
   await expect(page).toHaveURL(/\/account$/, { timeout: 12000 })
-  await expect(page.getByText(/490 ₽ · Оплачен/)).toBeVisible()
+  await expect(page.locator('.billing-state.succeeded')).toHaveText('Оплачен')
   await expect(page.getByRole('button', { name: /Отметить тестовый чек/ })).toHaveCount(0)
 })
 
-test('продолжение оплаты не требует параметров, уход из профиля прекращает опрос', async ({ page }) => {
+test('продолжение оплаты прямо на тарифах, уход из профиля прекращает опрос', async ({ page }) => {
   const account = { id: randomUUID(), email: 'billing@example.test', isAdmin: false, isPro: false }
   let reads = 0
   await page.route('**/api/v1/**', async route => {
@@ -779,17 +779,17 @@ test('продолжение оплаты не требует параметро
     if (request.url().endsWith('/session')) return route.fulfill({ json: { account, csrf: 'sample' } })
     if (!request.url().endsWith('/billing')) return route.fulfill({ json: { projects: [] } })
     if (request.method() === 'POST') {
-      expect(request.postDataJSON()).toEqual({})
+      expect(request.postDataJSON()).toEqual({mode:'test'})
       return route.fulfill({ json: { status: 'pending' } })
     }
     reads++
-    return route.fulfill({ json: { enabled: true, rows: [{
+    return route.fulfill({ json: { enabled: true, checkoutEnabled:true, mode:'test', rows: [{
       id: 'existing', created_at: '2026-01-01T00:00:00Z', status: 'pending',
       refunded: '0.00'
     }] } })
   })
   await page.goto('/pricing')
-  await page.getByRole('button', { name: 'Подключить PRO', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByRole('button', { name: 'Продолжить оплату' }).click()
   await expect(page.getByText(/Ждём подтверждения/)).toBeVisible()
   const before = reads

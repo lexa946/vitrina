@@ -7,11 +7,11 @@ import { Help } from './help'
 import { Pricing } from './pricing'
 import type { View } from '../workspace-navigation'
 
-export function PublicPages({ view, identityReady, openTemplates, connectPro }: {
+export function PublicPages({ view, identityReady, openTemplates, proAction }: {
   view: View
   identityReady: boolean
   openTemplates: () => void
-  connectPro: () => void
+  proAction: React.ReactNode
 }) {
   return <>
     {view === 'requirements' && <Requirements />}
@@ -20,6 +20,6 @@ export function PublicPages({ view, identityReady, openTemplates, connectPro }: 
     {view === 'privacy' && <Privacy />}
     {view === 'contacts' && <Contacts />}
     {view === 'help' && <Help openTemplates={openTemplates} />}
-    {view === 'pricing' && <Pricing identityReady={identityReady} connectPro={connectPro} />}
+    {view === 'pricing' && <Pricing identityReady={identityReady} proAction={proAction} />}
   </>
 }

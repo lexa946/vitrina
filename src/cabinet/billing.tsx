@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { track } from '../analytics'
+import { ProfileIcon } from './visual'
 import { selectedTemplate } from './pro-intent'
 import { canUseTemplate } from './contracts'
 import { api, type Card, type Credentials } from './api'
 
-import type { BillingHistory, BillingReport, Payment } from './billing-contracts'
-const date = (value:string) => new Date(value).toLocaleDateString('ru-RU',{ timeZone:'Europe/Moscow' })
+import type { BillingHistory, Payment } from './billing-contracts'
+const date = (value:string) => new Date(value).toLocaleDateString('ru-RU',{ timeZone:'Europe/Moscow',day:'numeric',month:'long',year:'numeric' })
 const labels = { pending:'Ждём подтверждения', canceled:'Отменён', succeeded:'Оплачен' }
 
 function useBillingHistory(auth: Credentials, checkout: boolean) {
@@ -35,12 +36,42 @@ function useBillingHistory(auth: Credentials, checkout: boolean) {
   return { data, error, setError }
 }
 
-export function Billing({ auth, checkout = false }: { auth: Credentials; checkout?: boolean }) {
-  const { data, error, setError } = useBillingHistory(auth, checkout)
-  const [busy,setBusy] = useState(false)
+export function Checkout({auth}:{auth:Credentials}) {
+  const {data,error,setError}=useBillingHistory(auth,true)
+  const [busy,setBusy]=useState(false)
+  const pending = data?.rows.find(p => p.status === 'pending')
+  async function submit() {
+    if (busy || !data?.checkoutEnabled) return
+    setBusy(true)
+    setError('')
+    try {
+      if (!pending) track('checkout_start')
+      const result = await api<{url?:string}>('/billing',{method:'POST',body:{mode:data.mode}},auth)
+      if (result.url && new URL(result.url).protocol === 'https:') location.assign(result.url)
+      else location.replace('/account?payment=return')
+    } catch { setBusy(false); setError('Не удалось выполнить операцию. Обновите страницу и проверьте статус подписки.') }
+  }
+  useEffect(()=>{
+    const reset=()=>setBusy(false)
+    window.addEventListener('pageshow',reset)
+    return ()=>window.removeEventListener('pageshow',reset)
+  },[])
+  if (!data) return <span className="payment-note" role="status">{error || 'Проверяем доступность оплаты…'}</span>
+  if (!data.checkoutEnabled) return <span className="payment-note" role="status">Приём платежей временно приостановлен.</span>
+  return <>
+    <button type="button" className="connect" disabled={busy} onClick={()=>void submit()}>
+      {busy?'Переходим в ЮKassa…':pending?'Продолжить оплату':'Оплатить 490 ₽'}
+    </button>
+    <span className="payment-note">{data.mode==='test'?'Тестовая ЮKassa · Используйте тестовую карту. Деньги не списываются.':'Разовый платёж через ЮKassa, без автопродления.'}</span>
+    {error && <span className="payment-note" role="alert">{error}</span>}
+  </>
+}
+
+export function Billing({auth}:{auth:Credentials}) {
+  const {data,error}=useBillingHistory(auth,false)
   const account = auth.account
   const [fallback, setFallback] = useState<string | null>()
-  const expires = !checkout && !account.isAdmin && account.isPro && account.proExpiresAt
+  const expires = !account.isAdmin && account.isPro && account.proExpiresAt
   useEffect(() => {
     if (!expires) return
     const controller = new AbortController()
@@ -49,77 +80,47 @@ export function Billing({ auth, checkout = false }: { auth: Credentials; checkou
     }).catch(() => {})
     return () => controller.abort()
   }, [auth, expires])
-  const pending = data?.rows.find(p => p.status === 'pending')
-  async function submit() {
-    setBusy(true)
-    setError('')
-    try {
-      if (!pending) track('checkout_start')
-      const result = await api<{url?:string}>('/billing',{method:'POST',body:{}},auth)
-      if (result.url && new URL(result.url).protocol === 'https:') location.assign(result.url)
-      else location.replace('/account?payment=return')
-    } catch { setBusy(false); setError('Не удалось выполнить операцию. Обновите страницу и проверьте статус подписки.') }
-  }
-  if (!data) return <p role="status">{error || 'Загружаем платежи…'}</p>
-  return <section style={{overflowWrap:'anywhere'}}>
-    <h2>{checkout ? 'Подписка PRO · 490 ₽ за 12 месяцев' : 'Подписка и платежи'}</h2>
-    {checkout && !data.enabled && <p role="status">Тестовая оплата недоступна. На сервере не настроен тестовый магазин ЮKassa.</p>}
-    {checkout && account.isAdmin && <p>У администратора уже есть PRO. Для проверки оплаты войдите в обычный аккаунт без PRO.</p>}
-    {!account.isAdmin && account.isPro && !account.proExpiresAt && <p>PRO подключён бессрочно.</p>}
-    {account.isPro && account.proExpiresAt && <p>Доступ до {date(account.proExpiresAt)}.</p>}
-    {expires && <p>После окончания PRO все проекты сохранятся. {fallback === null
+  return <section className="account-billing">
+    <h2>Подписка и платежи</h2>
+    {(account.isAdmin || account.isPro) && <div className="billing-plan">
+      <div className="billing-current">
+        <b>PRO</b>
+        <div><strong>{account.isAdmin?'Доступ администратора':expires
+          ? <>Действует до <time dateTime={expires}>{date(expires)}</time></>
+          :'Доступ бессрочно'}</strong>
+          {expires && <p>Без автопродления</p>}
+        </div>
+      </div>
+      {expires && <details>
+        <summary>Что будет с проектами после окончания PRO?<ProfileIcon name="down"/></summary>
+        <p>Все проекты сохранятся. {fallback === null
       ? 'Вы сможете создать новый бесплатный проект.'
-      : <>Для редактирования останется последний изменённый проект с бесплатным шаблоном{fallback && ' «' + fallback + '»'}.</>}
-      {' '}Остальные проекты можно будет удалить или открыть после возобновления PRO.</p>}
-    {checkout && data.enabled && !account.isAdmin && !account.isPro && <div style={{display:'grid',gap:14,justifyItems:'start'}}>
-      <p>Перед оплатой ознакомьтесь с <a href="/offer" target="_blank" rel="noopener">офертой</a>, <a href="/offer#refunds" target="_blank" rel="noopener">условиями возврата</a> и <a href="/privacy#payments" target="_blank" rel="noopener">обработкой данных платежа</a>.</p>
-      <p>Тестовый режим ЮKassa. Используйте только тестовую карту. Деньги не списываются.</p>
-      <button className="primary" disabled={busy} onClick={() => void submit()}>{pending ? 'Продолжить оплату' : 'Оплатить 490 ₽'}</button>
+      : <>Для редактирования останется последний изменённый проект на бесплатном шаблоне{fallback && ' «' + fallback + '»'}.</>}
+      {' '}Остальные можно будет удалить или открыть после возобновления PRO.</p>
+      </details>}
     </div>}
+    {data && <History rows={data.rows} />}
+    {!data && !error && <p role="status">Загружаем платежи…</p>}
     {error && <p role="alert">{error}</p>}
-    {!checkout && <History rows={data.rows} />}
   </section>
 }
 
-export function AdminBilling({ auth, days }: { auth: Credentials; days: number }) {
-  const [data, setData] = useState<BillingReport>()
-  const [error, setError] = useState('')
-  useEffect(() => {
-    const controller = new AbortController()
-    const { signal } = controller
-    void api<BillingReport>('/admin/billing?days=' + days, { signal }, auth)
-      .then(result => { if (!signal.aborted) setData(result) })
-      .catch(() => { if (!signal.aborted) setError('Не удалось загрузить платежи.') })
-    return () => controller.abort()
-  }, [auth, days])
-  async function markReceipt(id:string) {
-    try {
-      await api('/admin/billing/receipt',{method:'POST',body:{id}},auth)
-      setData(d => d && {...d,rows:d.rows.map(p => p.id===id ? {...p,receipt_sent:true} : p)})
-    } catch { setError('Не удалось сохранить отметку.') }
-  }
-  if (!data) return <p role="status">{error || 'Загружаем платежи…'}</p>
-  const paid = data.rows.filter(p => p.status === 'succeeded')
-  const refunds = paid.reduce((sum,p) => sum + Number(p.refunded),0)
-  return <section style={{overflowWrap:'anywhere'}}>
-    <h2>Тестовые платежи</h2>
-    {!data.enabled && <p role="status">Тестовая оплата недоступна. На сервере не настроен тестовый магазин ЮKassa.</p>}
-    <p>Активных доступов PRO сейчас — {data.active}. Заказы за период — {data.rows.length},
-      оплачено — {paid.length} на {paid.length*490} ₽, возвращено — {refunds} ₽. Покупки в первые 30 дней среди зарегистрированных за период — {data.buyers} из {data.registrations} ({data.registrations ? (100*data.buyers/data.registrations).toFixed(1) : 0}%).</p>
-      {error && <p role="alert">{error}</p>}
-    <History rows={data.rows} markReceipt={markReceipt} />
-  </section>
-}
-
-function History({ rows, markReceipt }: {
-  rows: (Payment | BillingReport['rows'][number])[]
-  markReceipt?: (id: string) => Promise<void>
-}) {
+function History({rows}:{rows:Payment[]}) {
   return <><h3>История покупок</h3>
-    {!rows.length && <p>Покупок пока нет</p>}
-    {rows.map(p => <p key={p.id || p.created_at}>{date(p.created_at)} · {'email' in p && p.email} PRO · 490 ₽ · {labels[p.status]}
-      {Number(p.refunded)>0 && ' · Возврат '+p.refunded+' ₽'}
-      {markReceipt && 'receipt_sent' in p && p.status==='succeeded' && (p.receipt_sent ? ' · Чек отмечен' :
-        <button className="plain" onClick={() => void markReceipt(p.id)}>Отметить тестовый чек</button>)}</p>)}
+    {!rows.length ? <p>Покупок пока нет</p> : <ul className="billing-purchases">
+      {rows.map(p => {
+        const refund=Number(p.refunded)
+        const state=refund===490?'full':refund>0?'partial':p.status
+        return <li key={p.id}>
+          <div className="billing-product"><ProfileIcon name="cards"/>
+            <div><strong>PRO · 12 месяцев</strong><time dateTime={p.created_at}>{date(p.created_at)}</time></div>
+          </div>
+          <span className={'billing-state '+state}>{state==='full'?'Возвращён':state==='partial'?'Частичный возврат':labels[p.status]}</span>
+          <div className="billing-price"><strong>490 ₽</strong>
+            {refund>0 && <small>Возврат {refund.toLocaleString('ru-RU')} ₽</small>}
+          </div>
+        </li>
+      })}
+    </ul>}
   </>
 }

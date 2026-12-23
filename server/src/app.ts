@@ -1,7 +1,6 @@
 import { billing, type Gateway } from './billing'
 import { z } from 'zod'
 import { registerAdminUsers } from './admin-user-routes'
-import { registerWebhook } from './billing-routes'
 import { adminAccess, registerAdmin } from './admin'
 import { randomUUID } from 'node:crypto'
 import { type S3Client } from '@aws-sdk/client-s3'
@@ -37,9 +36,17 @@ export function createCabinet(options: CabinetOptions) {
   if (options.gateway) {
     let running: Promise<void> | undefined
     const timer = setInterval(() => {
-      running ??= payments.tick().catch(() => console.warn('Billing worker failed')).finally(() => { running = undefined })
+      running ??= Promise.allSettled([payments.tick(),payments.retry()]).then(results=>{
+        if(results.some(r=>r.status==='rejected')) console.warn('Billing worker failed')
+      }).finally(()=>{running=undefined})
     }, 60000).unref()
-    app.addHook('onClose', async () => { clearInterval(timer); await running })
+    let scan:Promise<void>|undefined
+    const reconcile=()=>{
+      if(options.gateway?.list) scan??=payments.scan().then(()=>{},()=>console.warn('Payment reconciliation failed')).finally(()=>{scan=undefined})
+    }
+    app.addHook('onReady',async()=>{reconcile()})
+    const interval=setInterval(reconcile,6*3600000).unref()
+    app.addHook('onClose', async () => { clearInterval(timer); clearInterval(interval); await Promise.all([running,scan]) })
   }
   registerAdmin(app, options, isAdmin)
   if (options.journalBucket) {
@@ -96,7 +103,7 @@ export function createCabinet(options: CabinetOptions) {
       }
       return reply.code(204).header('Set-Cookie', sessionCookie('', 0)).send()
     })
-    registerWebhook(api, pool, payments)
+    api.post('/billing/webhook',async request=>payments.webhook(request.body))
     api.register(async scoped => {
       const sessions = new WeakMap<FastifyRequest, Session>()
       const access = (request: FastifyRequest) => sessions.get(request)!

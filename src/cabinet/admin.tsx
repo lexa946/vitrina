@@ -4,7 +4,8 @@ import { CabinetIcon } from './visual'
 import { templates } from '../templates/templates'
 import type { AdminReport } from './admin-report'
 import { AdminUsers } from './admin-users'
-import { AdminBilling } from './billing'
+import { Payments } from './payments'
+import { Finance } from './finance'
 import './admin.css'
 
 const num = (n: number) => n.toLocaleString('ru-RU', { maximumFractionDigits: 1 })
@@ -13,9 +14,11 @@ const time = (n: number | null) => n == null ? '—' : n < 60 ? num(n) + ' с' :
 const periods = [1, 7, 30]
 
 export function Admin({ auth }: { auth: Credentials }) {
-  const [users, setUsers] = useState(location.hash === '#users')
+  const [tab, setTab] = useState(location.hash)
+  const users=tab==='#users', finance=tab==='#finance'
+  const payments=tab==='#payments'||tab.startsWith('#payments/')
   useEffect(() => {
-    const sync = () => setUsers(location.hash === '#users')
+    const sync = () => setTab(location.hash)
     window.addEventListener('hashchange', sync)
     return () => window.removeEventListener('hashchange', sync)
   }, [])
@@ -26,7 +29,7 @@ export function Admin({ auth }: { auth: Credentials }) {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   useEffect(() => {
-    if (users) return
+    if (users || finance || payments) return
     const controller = new AbortController()
     const { signal } = controller
     setLoading(true)
@@ -41,16 +44,18 @@ export function Admin({ auth }: { auth: Credentials }) {
         ? 'Слишком много запросов. Обновите отчёт через минуту.' : 'Не удалось загрузить отчёт. Попробуйте обновить его.')
     }).finally(() => { if (!signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [auth, days, reload, users])
+  }, [auth, days, reload, users,finance,payments])
 
   return <main className="shell cabinet-list admin-page">
     <nav className="admin-actions admin-tabs" aria-label="Разделы админки">
       <div>
-        <button aria-pressed={!users} onClick={() => { location.hash = 'stats' }}>Статистика</button>
+        <button aria-pressed={!users && !finance && !payments} onClick={() => { location.hash = 'stats' }}>Статистика</button>
         <button aria-pressed={users} onClick={() => { location.hash = 'users' }}>Пользователи</button>
+        <button aria-pressed={payments} onClick={() => { location.hash = 'payments' }}>Платежи</button>
+        <button aria-pressed={finance} onClick={() => { location.hash = 'finance' }}>Финансы</button>
       </div>
     </nav>
-    {users ? <AdminUsers auth={auth} /> : <>
+    {payments ? <Payments key={tab} auth={auth} order={tab.split('/')[1]}/> : finance ? <Finance auth={auth}/> : users ? <AdminUsers auth={auth} /> : <>
     <div className="admin-heading">
       <div><h1>Аналитика</h1><p>Период включает сегодня · Московское время</p></div>
       <div className="admin-actions">
@@ -66,7 +71,6 @@ export function Admin({ auth }: { auth: Credentials }) {
       </div>
     </div>
     {error && <p className="alert" role="alert">{error}</p>}
-    <AdminBilling key={days+'-'+reload} auth={auth} days={days} />
     {report?.days === days ? <Report r={report} /> : !error && <p role="status">Загружаем отчёт…</p>}
     </>}
   </main>

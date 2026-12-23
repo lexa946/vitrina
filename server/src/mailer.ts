@@ -40,8 +40,8 @@ export function mailers(env:NodeJS.ProcessEnv,origin:string): {
   return { sendCode, remind:async (email,end) => {
     const when = end.toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})
     await transport.sendMail({
-      from:{name:'СкринПак',address:from!},to:email,subject:'Тестовая подписка СкринПак PRO',
-      text:'Тестовый доступ PRO заканчивается '+when+' МСК. '+
+      from:{name:'СкринПак',address:from!},to:email,subject:'Подписка СкринПак PRO',
+      text:(env.YOOKASSA_MODE==='live'?'Доступ':'Тестовый доступ')+' PRO заканчивается '+when+' МСК. '+
         'Настройки подписки — '+origin+'/account'
     })
   }}

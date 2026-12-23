@@ -23,8 +23,7 @@ import { selectedTemplate, rememberTemplate, forgetTemplate } from './cabinet/pr
 import { templateFor } from './templates/templates'
 import { TemplateLock } from './templates/template-collection'
 import { templatePath } from './routes'
-import { Billing } from './cabinet/billing'
-import { Modal } from './cabinet/modal'
+import { Checkout } from './cabinet/billing'
 import { Login, Logout, NewProject, Projects, RenameProject, Transfer } from './cabinet/ui'
 import { CabinetIcon, CabinetMenu, ProfileIcon } from './cabinet/visual'
 import { readHead, readImport } from './storage'
@@ -81,11 +80,7 @@ function App() {
     const timer = window.setTimeout(clearChoice, Math.max(0, choice.expires - Date.now()))
     return () => clearTimeout(timer)
   }, [choice])
-  const [checkout, setCheckout] = useState(false)
-  function connectPro() {
-    setCheckout(true)
-    if (identityReady && !auth && cabinetEnabled) setLogin(true)
-  }
+  const [pricingLogin, setPricingLogin] = useState(false)
   const [loginAttempt, setLoginAttempt] = useState(0)
   const [logout, setLogout] = useState(false)
   const [accountDeleted, setAccountDeleted] = useState(false)
@@ -190,10 +185,6 @@ function App() {
     if (cloud.owner()) void cloud.resume(current)
     if (initial && (location.pathname === '/' || location.pathname === '/projects') && location.hash !== '#prototype' && !session.isCloud() && await readImport(current.account.id) && !signal.aborted) setTransfer(true)
   }, onAuthError)
-
-  useEffect(() => {
-    if (checkout && identityReady && cabinetEnabled && !auth) setLogin(true)
-  }, [checkout, identityReady, auth])
 
   useEffect(() => {
     if (cabinet.locked) {
@@ -312,6 +303,7 @@ function App() {
     setCredentials(current)
     accountChannel?.postMessage('changed')
     setLogin(false)
+    setPricingLogin(false)
     if (cloud.owner() === current.account.id) {
       void cloud.resume(current)
       return
@@ -319,7 +311,7 @@ function App() {
     if (cloud.owner()) cloud.discard()
     session.activate('guest')
     if (prototype) exitDemo()
-    if ((checkout || selectedTemplate(current.account.id)) && view === 'pricing') return
+    if ((pricingLogin || selectedTemplate(current.account.id)) && view === 'pricing') return
     navigate(view === 'account' || view === 'new-project' ? view : 'projects')
     const signal = authWork.current.signal
     if (session.isCloud() || signal.aborted) return
@@ -356,7 +348,7 @@ function App() {
     <img className="v3-catalog-cover" src={seriesCatalogUrl(id)} alt="" />
   const demoErrorPanel = demoError && <p className="alert">{demoError} <button onClick={() => setDemoAttempt(x => x + 1)}>Повторить</button></p>
   const loginDialog = login && <Login key={loginAttempt} emailHint={cabinet.locked ? emailHint.current : ''}
-    close={() => { setLogin(false); setCheckout(false) }} onSuccess={value => void signedIn(value)} />
+    close={() => { setLogin(false); setPricingLogin(false) }} onSuccess={value => void signedIn(value)} />
 
   if (view === 'admin' && !auth?.account.isAdmin) return <main className="shell public-page">
     {identityReady ? <><h1>Страница недоступна</h1><a href="/">На главную</a></> : <p role="status">Загружаем кабинет…</p>}
@@ -521,7 +513,10 @@ function App() {
       preview={cover}>
       {demoErrorPanel}
     </NewProject>}
-    <PublicPages view={view} identityReady={identityReady} openTemplates={() => auth ? void start('clean') : navigate('catalog')} connectPro={connectPro} />
+    <PublicPages view={view} identityReady={identityReady} openTemplates={() => auth ? void start('clean') : navigate('catalog')}
+      proAction={auth ? <Checkout key={auth.account.id} auth={auth}/> : cabinetEnabled ?
+        <button type="button" className="connect" onClick={()=>{track('pro');setPricingLogin(true);setLogin(true)}}>Подключить PRO</button>
+        : <span className="payment-note">Для оплаты нужен доступ к личному кабинету.</span>} />
     {view === 'home' && <Home
       disabled={checking || Boolean(capabilityError) || state.busy} canRestore={state.available && !auth}
       removeDraft={() => void session.removeDraft()} start={() => navigate('catalog')} tryDemo={() => {
@@ -592,9 +587,6 @@ function App() {
 
     {input}
     {loginDialog}
-    {checkout && !login && (auth || !cabinetEnabled) && <Modal title="Подключить PRO" close={() => setCheckout(false)}>
-      {auth ? <Billing auth={auth} checkout /> : <p>Для оплаты нужен доступ к личному кабинету.</p>}
-    </Modal>}
     {auth && renaming && cloudEditor && <RenameProject initialName={projectLabel} close={() => setRenaming(false)}
       submit={cloud.rename} />}
     {logout && auth && <Logout dirty={cloud.dirty()} run={signOut} close={() => setLogout(false)} />}

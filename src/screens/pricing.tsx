@@ -1,5 +1,4 @@
 import { useContext } from 'react'
-import { track } from '../analytics'
 import { hasPro } from '../cabinet/contracts'
 import { PlanContext } from '../cabinet/plan'
 
@@ -38,7 +37,7 @@ function Comparison() {
   </table></div>
 }
 
-export function Pricing({ identityReady, connectPro }: { identityReady: boolean; connectPro: () => void }) {
+export function Pricing({ identityReady, proAction }: { identityReady: boolean; proAction: React.ReactNode }) {
   const account = useContext(PlanContext)
   const expires = account?.proExpiresAt
   const status = hasPro(account) && <div className="subscription-status" role="status">
@@ -68,8 +67,8 @@ export function Pricing({ identityReady, connectPro }: { identityReady: boolean;
           <div className="price">490 ₽ <small>за 12 месяцев</small></div>
           <ul><li>Все 12 базовых шаблонов</li><li>10 проектов в облаке</li></ul>
           {status || (identityReady && <>
-            <button type="button" className="connect" onClick={() => { track('pro'); connectPro() }}>Подключить PRO</button>
-            <span id="availability">* Подключая PRO, вы принимаете <a href="/offer">публичную оферту</a> и соглашаетесь с <a href="/offer#refunds">условиями оплаты и возврата</a>.</span>
+            {proAction}
+            <span id="availability">* Подключая PRO, вы принимаете <a href="/offer" target="_blank" rel="noopener">оферту</a> и <a href="/offer#refunds" target="_blank" rel="noopener">условия оплаты и возврата</a>. <a href="/privacy#payments" target="_blank" rel="noopener">Как мы обрабатываем данные платежа</a></span>
           </>)}
           {art || <div className="screens" aria-hidden="true">
             <img src={first} alt="" /><img src={third} alt="" /><img src={second} alt="" />

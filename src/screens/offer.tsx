@@ -48,6 +48,6 @@ const sections = [
 
 export function Offer() {
   return <LegalDocument title="Публичная оферта на подписку PRO" contact="Оплата, отказ и возвраты" sections={sections}>
-    <div className="legal-summary">Сейчас оплата работает в тестовом режиме. Реальных списаний нет, чеки НПД не формируются.</div>
+    <div className="legal-summary">Стоимость PRO — 490 ₽ за 12 месяцев. Продление оплачивается отдельно.</div>
   </LegalDocument>
 }

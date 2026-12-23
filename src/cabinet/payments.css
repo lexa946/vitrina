@@ -1,0 +1,90 @@
+.payments { font-size:14px; overflow-wrap:anywhere; padding-bottom:40px; width:100% }
+.payments .admin-heading { margin-bottom:18px }
+.pay-title,.pay-tools,.pay-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px }
+.pay-title span { padding:6px 12px; border-radius:20px; font-size:12px; background:white; border:1px solid var(--line) }
+.pay-title span::before { content:'●'; margin-right:6px; color:#d58514 }
+.pay-summary { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:22px }
+.pay-summary div,.pay-list { border:1px solid var(--line); background:white; border-radius:16px }
+.pay-summary div { padding:18px; color:var(--muted) }
+.pay-summary div:first-child { background:#ebf6d9; border-color:#cfe6aa }
+.pay-summary strong { display:block; font-size:clamp(20px,2.4vw,27px); color:var(--dark); margin-top:6px; letter-spacing:-.6px }
+.payments :is(input,select),.payments .pay-tools button,.pay-actions button { padding:10px 14px; min-height:42px; max-width:100%; min-width:0; border-radius:12px; font:inherit; background:white; border:1px solid var(--line); color:inherit }
+.pay-tools input { flex:1 1 270px }
+.pay-list { margin:14px 0; overflow:hidden }
+.pay-list table { width:100%; text-align:left; table-layout:fixed; border-collapse:collapse }
+.pay-list th,.pay-list td { padding:14px 18px; vertical-align:middle }
+.pay-list th { color:var(--muted); font-weight:500; background:#f0f3ea; font-size:13px }
+.pay-list th:first-child { width:37% }
+.pay-list th:nth-child(2) { width:13% }
+.pay-list th:nth-child(3) { width:25% }
+.pay-list th:last-child { width:56px }
+.pay-row { cursor:pointer; border-top:1px solid var(--line) }
+.pay-row:hover,.pay-row.selected { background:#f3f9e9 }
+.pay-row.selected { box-shadow:inset 4px 0 #92c348 }
+.pay-row button.plain { text-align:left; display:block; padding:0; min-height:0; white-space:normal; overflow-wrap:anywhere; max-width:100%; font-size:14px; color:var(--dark) }
+.pay-row td:nth-child(4),.pay-list small { color:var(--muted); font-size:13px }
+.pay-row td:last-child { font-size:24px; text-align:center }
+.pay-list small { display:block; margin-top:4px }
+.pay-list p { padding:20px }
+.pay-tag { display:inline-block; padding:5px 9px; border-radius:8px; background:#eff1ec; color:#515a54; font-size:12px; font-weight:600 }
+.pay-tag.paid { background:#def6e7; color:#176540 }
+.pay-tag:is(.partial,.pending,.processing) { background:#fff1d9; color:#82500c }
+.pay-expanded td:last-child { padding:12px; background:#f5f8f0; text-align:left; white-space:normal }
+.pay-card { padding:20px 18px; background:white; border:1px solid #cddac2; border-radius:16px; font-size:14px }
+@media(min-width:761px){
+  .pay-card { display:grid; grid-template-columns:37fr 16fr 22fr 25fr }
+  .pay-card>:is(.pay-pair:first-child,details,.pay-actions) { grid-column:1/-1 }
+  .pay-card>.pay-pair:not(:first-child) { flex-direction:column; align-items:flex-start; justify-content:flex-start; padding-right:10px }
+  .pay-card>.pay-pair b { font-size:17px }
+}
+.pay-pair,.pay-notice { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px }
+.pay-pair { padding:5px 0 }
+.pay-pair>span:first-child,.refund-meta,.refund-hint { color:var(--muted) }
+.pay-pair strong { font-size:18px; letter-spacing:-.4px }
+.pay-card>.pay-pair:first-child { padding:0 0 12px; justify-content:flex-start }
+.pay-card details { color:var(--muted); margin-top:10px; font-size:13px }
+.pay-card summary { cursor:pointer; width:fit-content }
+.pay-notice { background:#ebf6d9; padding:8px 16px; border-radius:12px; margin-top:14px }
+.pay-actions:not(:empty) { border-top:1px solid var(--line); padding-top:14px; margin-top:14px }
+.pay-actions .mark { background:var(--lime); border-color:var(--cabinet-primary-line); font-weight:600 }
+.pay-actions .pay-danger { color:#a33225; border-color:#edcfc9 }
+.pay-actions button:enabled:hover,.pay-tools button:enabled:hover { border-color:var(--dark) }
+.pay-actions dialog.refund-dialog { width:min(480px,calc(100vw - 24px)); max-width:none; max-height:calc(100dvh - 32px); margin:auto; position:fixed; inset:0; padding:24px; background:white; color:var(--dark); border:0; border-radius:22px; box-shadow:0 20px 80px #10201133; font:inherit; text-align:left; white-space:normal; overflow:auto; overscroll-behavior:contain }
+.refund-dialog::backdrop { background:#121d1866; backdrop-filter:blur(3px) }
+body:has(.refund-dialog[open]) { overflow:hidden }
+.refund-dialog h2 { font-size:21px; line-height:1.2; margin:0; flex:1; letter-spacing:-.6px }
+.refund-dialog .pay-pair>button { width:36px; min-height:36px; font-size:23px; padding:0; border-radius:50% }
+.refund-meta,.refund-hint { font-size:13px }
+.refund-totals { margin:18px 0; background:#f4f7ef; padding:12px 16px; border-radius:14px }
+.refund-totals .pay-pair:last-child { border-top:1px solid var(--line); margin-top:6px; padding-top:10px; padding-bottom:0 }
+.refund-dialog label { display:block; margin-bottom:6px; font-weight:600 }
+.refund-amount,.refund-buttons { display:flex; gap:8px }
+.refund-amount input { flex:1; font-variant-numeric:tabular-nums }
+.refund-hint { margin:8px 0 18px }
+.refund-dialog textarea { width:100%; min-height:78px; padding:12px; font:inherit; border:1px solid var(--line); border-radius:12px; resize:vertical }
+.refund-buttons { margin-top:18px; justify-content:flex-end }
+.refund-buttons button { white-space:normal }
+.refund-buttons .mark { flex:1 }
+.refund-buttons .mark:disabled { background:#edf0e9; color:#657263; border-color:var(--line) }
+.payments .pay-tools + p { margin-top:12px }
+@media(max-width:760px){
+  .admin-page .admin-tabs>div { display:grid; grid-template-columns:1fr 1fr; width:100%; min-width:0 }
+  .admin-page .admin-tabs button { min-width:0; min-height:42px }
+  .pay-summary { grid-template-columns:1fr 1fr; gap:8px }
+  .pay-summary div { padding:12px; font-size:13px }
+  .pay-tools>* { flex:auto }
+  .payments :is(input,select) { font-size:16px }
+  .pay-list :is(table,tbody,.pay-expanded,.pay-expanded td) { display:block }
+  .pay-list thead { display:none }
+  .pay-row { display:grid; grid-template-columns:1fr auto; padding:14px; gap:10px; align-items:center }
+  .pay-row td { padding:0; min-width:0 }
+  .pay-row td:nth-child(even) { text-align:right }
+  .pay-row td:last-child { display:none }
+  .pay-row td:nth-child(2)::after { content:' ⌄' }
+  .pay-row.selected td:nth-child(2)::after { content:' ⌃' }
+  .pay-expanded td:last-child { padding:8px }
+  .pay-card,.pay-actions dialog.refund-dialog { padding:14px }
+  .pay-actions>button { width:100%; white-space:normal; min-height:44px }
+  .refund-dialog textarea { font-size:16px }
+  .refund-buttons { flex-direction:column-reverse }
+}

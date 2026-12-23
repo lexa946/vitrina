@@ -48,7 +48,8 @@
 .pricing .subscription-status span { margin-right:8px; }
 .pricing.classic .subscription-status { background:#ffffff18; }
 .pricing.compare .subscription-status { margin:0 auto 20px; text-align:center; background:var(--lime); }
-.pricing #availability { display:block; max-width:350px; margin-top:10px; font-size:14px; line-height:1.4; }
+.pricing #availability,.pricing .payment-note { display:block; max-width:350px; margin-top:10px; font-size:14px; line-height:1.4; }
+.pricing .connect:disabled { cursor:wait; opacity:.75 }
 .pricing #availability a { color:inherit; text-underline-offset:2px; }
 .pricing .screens { pointer-events:none; }
 .pricing.hero .free { align-items:center; }

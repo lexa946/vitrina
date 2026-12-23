@@ -143,16 +143,18 @@ const accountHeaders = [header('X-Skrinpak-Account', id)]
 const mutationHeaders = [...accountHeaders, header('Origin'), header('X-CSRF-Token')]
 const success = (schema: object) => ({ 200: { description: 'Success', content: json(schema) } })
 const ok = success(required({ ok: flag }))
+const paymentMode={type:'string',enum:['test','live'],default:'test'}
+const paymentSettings={enabled:flag,checkoutEnabled:flag,mode:paymentMode}
 paths['/billing'] = {
   get: {
     operationId: 'billingHistory', parameters: accountHeaders,
-    responses: success(required({ enabled: flag, rows: {
+    responses: success(required({ ...paymentSettings, rows: {
       type: 'array', items: required(paymentFields)
     }}))
   },
   post: {
     operationId: 'checkout', parameters: mutationHeaders,
-    requestBody: { required: true, content: json(required({})) },
+    requestBody: { required: true, content: json({type:'object',properties:{mode:paymentMode}}) },
     responses: {
       ...success({ type: 'object', required: ['status'], properties: {
         status: paymentFields.status, url: { type: 'string', format: 'uri' }
@@ -171,13 +173,38 @@ paths['/billing/webhook'] = { post: {
   })) },
   responses: ok
 }}
+paths['/admin/billing/sync'] = {
+  get:{operationId:'billingEvents',parameters:[...accountHeaders,{name:'page',in:'query',schema:{type:'integer',minimum:1}}],responses:ok},
+  post:{operationId:'reconcileBilling',parameters:accountHeaders,requestBody:{required:true,content:json({
+    type:'object',required:['mode'],properties:{mode:{type:'string',enum:['test','live']},id:{type:'string',format:'uuid'}}
+  })},responses:ok}
+}
 paths['/admin/billing'] = { get: {
   operationId: 'billingReport', parameters: [...accountHeaders,
-    { name: 'days', in: 'query', required: true, schema: { type: 'integer', minimum: 1, maximum: 366 } }],
+    { name: 'days', in: 'query', required: true, description:'0 selects all orders', schema: { type: 'integer', minimum: 0, maximum: 366 } }],
   responses: { ...success(required({
-    enabled: flag, active: { type: 'string' }, registrations: count, buyers: count,
-    rows: { type: 'array', items: required({ ...paymentFields, email: { type: 'string' }, receipt_sent: flag }) }
+    ...paymentSettings, active: { type: 'string' }, registrations: count, buyers: count,
+    rows: { type: 'array', items: required({ ...paymentFields, email: { type: 'string' }, receipt_sent: flag,
+      provider_id:{type:['string','null']},granted_until:{type:['string','null'],format:'date-time'},refund_pending:flag,
+      ended:flag,quote:{anyOf:[{type:'null'},required({total:count,used:count,unused:count,cents:count})]} }) }
   })), 404: { description: 'Not found' } }
+}}
+const nullableText={type:['string','null']}
+paths['/admin/billing/ledger'] = { get: {
+  operationId:'financialLedger',parameters:[...accountHeaders,
+    ...['q','kind','status','from','to','page'].map(name=>({name,in:'query',schema:{type:name==='page'?'integer':'string'}}))],
+  responses:{...success(required({...paymentSettings,total:count,income:count,returned:count,rows:{type:'array',items:required({
+    id,order_id:id,payment_id:nullableText,refund_id:nullableText,occurred:date,requested:date,kind:{type:'string'},
+    status:{type:'string'},cents:count,email:nullableText,actor:nullableText,reason:nullableText,refunded:{type:'string'},
+    quote:{anyOf:[{type:'null'},required({total:count,used:count,unused:count,cents:count})]}
+  })}})),404:{description:'Not found'}}
+}}
+paths['/admin/billing/refund'] = { post: {
+  operationId: 'refundPayment', parameters: mutationHeaders,
+  requestBody: { required: true, content: json({type:'object',required:['id','previous','cents','reason'],properties:{
+    mode:paymentMode,reason:{type:'string',minLength:1,maxLength:500},
+    id, previous:{type:'integer',minimum:0,maximum:48999}, cents:{type:'integer',minimum:0,maximum:49000}, terminate:flag }}) },
+  responses: { ...ok, 404: { description: 'Not found' }, 409:{description:'Refund conflict or rejection'} }
 }}
 paths['/admin/billing/receipt'] = { post: {
   operationId: 'markReceipt', parameters: mutationHeaders,
