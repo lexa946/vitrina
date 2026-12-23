@@ -136,3 +136,66 @@ test('reconcile existing sandbox payments and refunds twice without creating ope
     }
   }
 })
+
+test('subscription mail survives retries, combines early refunds and respects current access',
+  {skip:!process.env.BILLING_TEST_URL},async t=>{
+  const pool=await fixture(t)
+  const account=randomUUID(),order=randomUUID()
+  await pool.query("INSERT INTO cabinet_accounts(id,email) VALUES ($1,'notice@example.org')",[account])
+  await pool.query("INSERT INTO pro_payments(id,account_id,provider_id) VALUES($1,$2,'testpay')",[order,account])
+  const amount={value:'490.00',currency:'RUB'}
+  const payment={id:'testpay',metadata:{order},amount,status:'succeeded',test:true,paid:true,refunded_amount:{...amount,value:'0.00'}}
+  let fail=true
+  const sent:string[]=[]
+  const service=billing(pool,'http://localhost',async()=>payment,async(email,n)=>{
+    assert.equal(email,'notice@example.org')
+    if(fail)throw Error('offline')
+    sent.push(n.kind+' '+n.cents)
+  })
+  const sync=()=>service.sync(account,order)
+  const tick=()=>Promise.all([service.tick(),service.tick()])
+  await Promise.all([sync(),sync()])
+  await tick()
+  assert.equal((await pool.query('SELECT attempts FROM subscription_mail')).rows[0].attempts,1)
+  await pool.query('UPDATE subscription_mail SET retry_at=now()')
+  fail=false
+  await tick()
+  assert.deepEqual(sent,['activated 49000'])
+  payment.refunded_amount.value='100.00'
+  await sync()
+  await tick()
+  await pool.query("UPDATE pro_payments SET end_on_refund=true,refund_target=49000,refund_started_at=now()")
+  await pool.query("INSERT INTO pro_refunds(id,order_id,cents,status,actor,terminate) VALUES($1,$2,39000,'succeeded','admin',true)",[randomUUID(),order])
+  payment.refunded_amount.value='490.00'
+  await sync()
+  await sync()
+  await tick()
+  assert.deepEqual(sent,['activated 49000','partial 10000','ended 39000'])
+  const second=randomUUID()
+  await pool.query("INSERT INTO pro_payments(id,account_id,status,paid_at) VALUES($1,$2,'succeeded',now())",[second,account])
+  async function deadline(interval:string){
+    await pool.query('UPDATE cabinet_accounts SET is_pro=true,pro_expires_at=now()+$1::interval',[interval])
+    await pool.query('UPDATE pro_payments SET granted_until=(SELECT pro_expires_at FROM cabinet_accounts) WHERE id=$1',[second])
+  }
+  fail=true
+  await deadline('2 days')
+  await tick()
+  fail=false
+  await deadline('1 year')
+  await pool.query("UPDATE subscription_mail SET retry_at=now() WHERE state='queued'")
+  await tick()
+  assert.equal(sent.length,3)
+  await deadline('1 day')
+  await tick()
+  await tick()
+  await deadline('-0.001 seconds')
+  await tick()
+  await tick()
+  assert.deepEqual(sent.slice(3),['expiring 49000','expired 49000'])
+  payment.id='other'
+  payment.metadata.order=second
+  await pool.query("UPDATE pro_payments SET provider_id='other' WHERE id=$1",[second])
+  await service.sync(account,second)
+  await tick()
+  assert.equal(sent.at(-1),'full 49000')
+})

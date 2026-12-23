@@ -1,9 +1,8 @@
 import type { Pool } from 'pg'
-import { transaction } from './db'
 
 export function billingJobs(pool: Pool, enabled: boolean,
   sync: (account: string, id: string) => Promise<unknown>,
-  remind?: (email: string, end: Date) => Promise<void>
+  notify?: () => Promise<void>
 ) {
   return async function tick() {
     if (!enabled) return
@@ -18,22 +17,6 @@ export function billingJobs(pool: Pool, enabled: boolean,
         console.warn('Check payment',p.id)
       }
     }
-    if (remind) {
-      const notices = await pool.query(`SELECT id FROM cabinet_accounts WHERE is_pro AND pro_expires_at>now()
-        AND pro_expires_at<=now()+interval '3 days' AND reminder_for IS DISTINCT FROM pro_expires_at
-        AND EXISTS (SELECT FROM pro_payments WHERE account_id=cabinet_accounts.id AND granted_until=pro_expires_at)
-        LIMIT 20`)
-      for (const row of notices.rows) {
-        try {
-          await transaction(pool, async db => {
-            const {rows:[a]} = await db.query(`UPDATE cabinet_accounts SET reminder_for=pro_expires_at
-              WHERE id=$1 AND is_pro AND reminder_for IS DISTINCT FROM pro_expires_at
-              AND pro_expires_at BETWEEN now() AND now()+interval '3 days'
-              RETURNING email,pro_expires_at`,[row.id])
-            if (a) await remind(a.email,a.pro_expires_at)
-          })
-        } catch { console.warn('Subscription reminder failed') }
-      }
-    }
+    await notify?.()
   }
 }

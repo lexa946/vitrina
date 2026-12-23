@@ -21,7 +21,7 @@ import { registerWorkflowRoutes } from './workflow-routes'
 export type CabinetOptions = {
   pool: Pool; client: S3Client; bucket: string; origin: string
   sendReceipt?:SendReceipt
-  remind?: (email:string,end:Date) => Promise<void>
+  notify?:import('./subscription-mail').SendNotice
   gateway?: Gateway; localTestAuth?: boolean; adminEmails?: string; analyticsSecret?: string
   sendCode?: import('./mailer').SendCode; loginSecret?: string; journalBucket?: string; editorV2Write?: boolean
   afterCommit?: (request: FastifyRequest, reply: FastifyReply) => void
@@ -41,7 +41,7 @@ export function createCabinet(options: CabinetOptions) {
     for(const [key,times] of mutations) if(times[times.length-1]<=cutoff)mutations.delete(key)
   },60000).unref()
   app.addHook('onClose',async()=>{clearInterval(clearLimits)})
-  const payments = billing(pool, origin, options.gateway, options.remind)
+  const payments = billing(pool, origin, options.gateway, options.notify)
   const receipts=receiptService(pool,options.gateway?.mode==='live',options.sendReceipt)
   if (options.gateway) {
     let running: Promise<void> | undefined

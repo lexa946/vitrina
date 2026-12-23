@@ -1,3 +1,4 @@
+import { deliverNotices,enqueue,type SendNotice } from './subscription-mail'
 import type { Session } from './auth'
 import { reconciliation } from './reconciliation'
 import { randomUUID } from 'node:crypto'
@@ -12,7 +13,7 @@ import { billingRoutes } from './billing-routes'
 import { recordRefund } from './refund-ledger'
 export { type Gateway, testGateway } from './payment-gateway'
 
-export function billing(pool: Pool, origin: string, gateway?: Gateway, remind?: (email:string, end:Date) => Promise<void>) {
+export function billing(pool: Pool, origin: string, gateway?: Gateway, notify?:SendNotice) {
   const mode=gateway?.mode??'test'
   const permitted=(email:string)=>!gateway?.testEmails || gateway.testEmails.has(email.trim().toLowerCase())
   const canCheckout=(session:Session)=>!!gateway && !gateway.paused && !session.isAdmin &&
@@ -91,11 +92,25 @@ export function billing(pool: Pool, origin: string, gateway?: Gateway, remind?: 
         await db.query(`UPDATE cabinet_accounts SET is_pro=false,pro_expires_at=NULL
           WHERE id=$1 AND pro_expires_at=(SELECT granted_until FROM pro_payments WHERE id=$2)`, [account,id])
       }
+      if(notify && a && data.status==='succeeded' && permitted(a.email)){
+        const total=Math.round(refund*100)
+        const delta=total-Math.round(Number(p.refunded)*100)
+        if(ending){
+          const {rows:[operation]}=await db.query(`SELECT cents FROM pro_refunds WHERE order_id=$1
+            AND terminate AND status='succeeded' ORDER BY created_at DESC LIMIT 1`,[id])
+          await enqueue(db,id,'ended',operation?.cents??delta,total)
+        } else if(delta>0 && !p.end_on_refund){
+          await enqueue(db,id,total===49000?'full':'partial',delta,total)
+        } else if(p.status==='pending' && total===0){
+          await enqueue(db,id,'activated',49000,0)
+        }
+      }
       return { status: data.status, url: data.confirmation?.confirmation_url }
     })
   }
 
-  const tick = billingJobs(pool, !!gateway, (account,id)=>sync(account,id,undefined,true), remind)
+  const tick = billingJobs(pool, !!gateway, (account,id)=>sync(account,id,undefined,true),
+    notify?()=>deliverNotices(pool,notify,permitted):undefined)
   async function refund(id:string, previous:number, cents:number, terminate:boolean, reason:string, actor:string) {
     if (!gateway) throw new CabinetError(503,'BillingDisabled')
     const {rows:[p]} = await pool.query("SELECT account_id,provider_id FROM pro_payments WHERE id=$1 AND status='succeeded'",[id])
@@ -129,6 +144,7 @@ export function billing(pool: Pool, origin: string, gateway?: Gateway, remind?: 
       if (!cents) {
         await db.query('UPDATE pro_payments SET ended_early_at=now() WHERE id=$1',[id])
         await db.query('UPDATE cabinet_accounts SET is_pro=false,pro_expires_at=NULL WHERE id=$1',[p.account_id])
+        if(notify)await enqueue(db,id,'ended',0,previous)
       } else {
         await db.query(`UPDATE pro_payments SET refund_target=$2,refund_started_at=now(),
           end_on_refund=$3 WHERE id=$1`,[id,target,terminate])
