@@ -190,7 +190,7 @@ test('финансы показывают результаты сверки и �
       }
       const now=new Date().toISOString()
       return route.fulfill({json:{mode:'test',enabled:true,successful_at:runs?now:null,finished_at:runs?now:null,
-        payments:7,refunds:7,total:1,errors:0,review:0,pending:0,rows:[{id:'1',event:'refund.succeeded',
+        payments:7,refunds:7,total:1,found:1,errors:0,review:0,pending:0,rows:[{id:'1',event:'refund.succeeded',
         updated_at:now,object_id:crypto.randomUUID(),payment_id:crypto.randomUUID(),deliveries:3,attempts:1,state:'done'}]}})
     }
     return route.fulfill({json:{mode:'test',projects:[],total:0,income:0,returned:0,rows:[]}})
@@ -199,11 +199,18 @@ test('финансы показывают результаты сверки и �
   await page.getByRole('button',{name:'Финансы'}).click()
   await page.getByRole('button',{name:'Синхронизировать'}).click()
   await expect(page.getByText(/Последняя успешная сверка/)).toBeVisible()
-  await page.locator('.sync-panel summary').click()
+  await page.getByRole('button',{name:'Уведомления и сверки'}).click()
+  await expect(page.locator('.finance-totals')).toHaveCount(0)
+  await expect(page.locator('.sync-row code')).toHaveCount(2)
+  await page.getByLabel('Тип события').selectOption('webhook')
+  const search=page.waitForRequest(req=>req.url().includes('q=123')&&req.url().includes('event=webhook'))
+  await page.getByLabel('Поиск по ID платежа или возврата').fill('123')
+  await search
   await expect(page.getByText(/Повторов · 2/)).toBeVisible()
   expect(runs).toBe(1)
   for(const width of [1440,390,320]){
     await page.setViewportSize({width,height:900})
+    expect(await page.locator('.sync-row').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
     expect(await page.locator('.sync-panel').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
   }
 })

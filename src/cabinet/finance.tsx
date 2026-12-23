@@ -17,6 +17,7 @@ const date=(v:string)=>new Date(v).toLocaleString('ru-RU',{timeZone:'Europe/Mosc
 const empty={q:'',kind:'',status:'',from:'',to:''}
 
 export function Finance({auth}:{auth:Credentials}) {
+  const [events,setEvents]=useState(false)
   const [filters,setFilters]=useState(empty)
   const [page,setPage]=useState(1)
   const [reload,refresh]=useState(0)
@@ -45,8 +46,12 @@ export function Finance({auth}:{auth:Credentials}) {
   return <section className="finance">
     <header className="admin-heading"><div><h1>Финансы</h1><p>{data && (data.mode==='live'?'Боевой магазин · ':'Тестовый магазин · ')}Московское время</p></div>
       <button className="plain" onClick={()=>refresh(n=>n+1)}>Обновить журнал</button></header>
-    <SyncPanel auth={auth} reload={reload} refresh={()=>refresh(n=>n+1)}/>
-    <div className="finance-filters">
+    <div className="finance-switch" role="group" aria-label="Раздел финансов">
+      <button className="plain" aria-pressed={!events} onClick={()=>setEvents(false)}>Операции</button>
+      <button className="plain" aria-pressed={events} onClick={()=>setEvents(true)}>Уведомления и сверки</button>
+    </div>
+    <SyncPanel events={events} open={()=>setEvents(true)} auth={auth} reload={reload} refresh={()=>refresh(n=>n+1)}/>
+    {!events&&<><div className="finance-filters">
       <input type="search" aria-label="Поиск операций" maxLength={200} placeholder="Email, ID или причина" value={filters.q} onChange={e=>filter({q:e.target.value})}/>
       <select aria-label="Тип операции" value={filters.kind} onChange={e=>filter({kind:e.target.value})}>
         <option value="">Все операции</option>{Object.entries(kinds).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select>
@@ -80,6 +85,7 @@ export function Finance({auth}:{auth:Credentials}) {
       {data.total>20 && <div className="finance-filters"><button disabled={page===1} onClick={()=>setPage(page-1)}>Назад</button>
         {page} / {Math.ceil(data.total/20)}<button disabled={page*20>=data.total} onClick={()=>setPage(page+1)}>Далее</button></div>}
     </>}
+    </>}
   </section>
 }
 
@@ -88,12 +94,18 @@ const outcomes={pending:'В очереди',done:'Обработано',review:'
 const reasons={stalled:'Возврат ожидает подтверждения более 23 часов',mismatch:'Суммы возвратов не совпадают',unknown:'Нет локального заказа',missing:'Нет ID платежа',unconfirmed:'Событие не подтверждено',unavailable:'Не удалось проверить операцию'}
 type SyncReport={
   successful_at:string|null; started_at:string|null; finished_at:string|null; failed:boolean
-  payments:number; refunds:number; pending:number; errors:number; review:number; total:number
+  payments:number; refunds:number; pending:number; errors:number; review:number; total:number; found:number
   rows:{id:string;updated_at:string;event:keyof typeof eventNames;object_id:string;payment_id:string
     deliveries:number;attempts:number;state:keyof typeof outcomes;detail:keyof typeof reasons|null;retry_at:string|null}[]
 } & Pick<PaymentSettings,'enabled'|'mode'>
 
-function SyncPanel({auth,reload,refresh}:{auth:Credentials;reload:number;refresh:()=>void}) {
+const allEvents={q:'',event:'',state:''}
+function SyncPanel({auth,reload,refresh,events,open}:{auth:Credentials;reload:number;refresh:()=>void;events:boolean;open:()=>void}) {
+  const [filters,setFilters]=useState(allEvents)
+  function filter(values:Partial<typeof allEvents>){
+    setFilters(current=>({...current,...values}))
+    setPage(1)
+  }
   const [report,setReport]=useState<SyncReport>()
   const [page,setPage]=useState(1)
   const [busy,setBusy]=useState(false)
@@ -105,16 +117,17 @@ function SyncPanel({auth,reload,refresh}:{auth:Credentials;reload:number;refresh
     let timer:number|undefined
     async function read(){
       try {
-        const data=await api<SyncReport>('/admin/billing/sync?page='+page,{signal},auth)
+        const params=new URLSearchParams({...filters,page:String(page)})
+        const data=await api<SyncReport>('/admin/billing/sync?'+params,{signal},auth)
         if(signal.aborted)return
         setReport(data)
         setError(false)
         if(data.started_at&&!data.finished_at)timer=window.setTimeout(read,3000)
       } catch {if(!signal.aborted)setError(true)}
     }
-    void read()
+    timer=window.setTimeout(read,filters.q?220:0)
     return ()=>{controller.abort();clearTimeout(timer)}
-  },[auth,reload,page])
+  },[auth,reload,page,filters])
   async function run(){
     setBusy(true)
     setMessage('')
@@ -125,10 +138,10 @@ function SyncPanel({auth,reload,refresh}:{auth:Credentials;reload:number;refresh
     } catch {setMessage('Не удалось подтвердить завершение сверки. Проверьте её статус.')}
     finally {setBusy(false);refresh()}
   }
-  if(error)return <p role="alert">Статус сверки недоступен. Обновите журнал.</p>
+  if(error&&!report)return <p role="alert">Статус сверки недоступен. Обновите журнал.</p>
   if(!report)return null
   const running=busy||!!report.started_at&&!report.finished_at
-  return <section className="sync-panel" aria-label="Сверка с ЮKassa">
+  return <><section className="sync-panel" aria-label="Сверка с ЮKassa">
     <div className="sync-line">
       <div><strong>Сверка с ЮKassa</strong>
         <small>{!report.enabled?'Магазин не подключён':report.successful_at?'Последняя успешная сверка · '+date(report.successful_at):'Успешных сверок пока нет'}</small>
@@ -137,25 +150,48 @@ function SyncPanel({auth,reload,refresh}:{auth:Credentials;reload:number;refresh
     </div>
     <div className="sync-line sync-counts">
       <span>На проверке <b>{report.pending}</b></span>
-      <span>Расхождения <b>{report.review}</b></span>
-      <span>Ошибки <b>{report.errors}</b></span>
+      <button className="plain" onClick={()=>{filter({...allEvents,state:'review'});open()}}>Расхождения <b>{report.review}</b></button>
+      <button className="plain" onClick={()=>{filter({...allEvents,state:'error'});open()}}>Ошибки <b>{report.errors}</b></button>
       {report.finished_at&&!report.failed&&<span>В ЮKassa · платежей {report.payments}, возвратов {report.refunds}</span>}
     </div>
     {report.failed&&<p role="alert">Последняя сверка завершилась с ошибкой. Повторите её.</p>}
     {message&&<p role="status">{message}</p>}
-    <details><summary>Журнал уведомлений и сверок · {report.total}</summary>
-      {!report.total&&<p>Событий пока нет.</p>}
-      {report.rows.map(r=><div className="sync-row" key={r.id}>
+    {error&&<p role="alert">Не удалось обновить журнал. Показаны предыдущие данные.</p>}
+  </section>
+  {events&&<section aria-label="Журнал уведомлений и сверок">
+    <div className="finance-filters">
+      <input type="search" aria-label="Поиск по ID платежа или возврата" placeholder="ID платежа или возврата" maxLength={100}
+        value={filters.q} onChange={e=>filter({q:e.target.value})}/>
+      <select aria-label="Тип события" value={filters.event} onChange={e=>filter({event:e.target.value})}>
+        <option value="">Все события</option><option value="webhook">Только Webhook</option>
+        {Object.entries(eventNames).map(([v,label])=><option key={v} value={v}>{label}</option>)}
+      </select>
+      <select aria-label="Результат обработки" value={filters.state} onChange={e=>filter({state:e.target.value})}>
+        <option value="">Все статусы</option>
+        {Object.entries(outcomes).map(([v,label])=><option key={v} value={v}>{label}</option>)}
+        <option value="unknown">Нет локального заказа</option>
+      </select>
+      <button className="plain" onClick={()=>filter(allEvents)}>Сбросить</button>
+    </div>
+    <div className="sync-list">
+      <div className="sync-line sync-caption"><strong>Журнал событий</strong><span>Найдено {report.found} из {report.total}</span></div>
+      <div className="sync-grid sync-labels"><span>Событие</span><span>Идентификаторы ЮKassa</span><span>Результат</span></div>
+      {!report.rows.length&&<p className="sync-caption">{report.total?'Нет событий по этим условиям.':'Событий пока нет.'}</p>}
+      {report.rows.map(r=><div className="sync-grid sync-row" key={r.id}>
         <div><b>{eventNames[r.event]}</b><small>{date(r.updated_at)}</small></div>
-        <div>Платёж · {r.payment_id}{r.object_id!==r.payment_id&&<small>Возврат · {r.object_id}</small>}</div>
-        <div><b>{outcomes[r.state]}</b>{r.detail&&<small>{reasons[r.detail]}</small>}
+        <div className="sync-ids"><span>Платёж</span><code>{r.payment_id}</code>
+          {r.object_id!==r.payment_id&&<><span>Возврат</span><code>{r.object_id}</code></>}</div>
+        <div><b className={'sync-badge sync-'+r.state}>{outcomes[r.state]}</b>{r.detail&&<small>{reasons[r.detail]}</small>}
           {r.event!=='scan'&&<small>Попыток · {r.attempts} · Повторов · {r.deliveries-1}</small>}
           {r.retry_at&&<small>Следующая проверка · {date(r.retry_at)}</small>}
         </div>
       </div>)}
-      {report.total>20&&<div className="sync-line"><button className="plain" disabled={page===1} onClick={()=>setPage(page-1)}>Предыдущие события</button>
-        {page} / {Math.ceil(report.total/20)}
-        <button className="plain" disabled={page*20>=report.total} onClick={()=>setPage(page+1)}>Следующие события</button></div>}
-    </details>
-  </section>
+      {report.found>10&&<div className="sync-line sync-caption">
+        <button className="plain" disabled={page===1} onClick={()=>setPage(page-1)}>Назад</button>
+        {page} / {Math.ceil(report.found/10)}
+        <button className="plain" disabled={page*10>=report.found} onClick={()=>setPage(page+1)}>Далее</button>
+      </div>}
+    </div>
+  </section>}
+  </>
 }

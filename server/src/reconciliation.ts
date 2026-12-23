@@ -180,14 +180,25 @@ export function reconciliation(pool:Pool,gateway:Gateway|undefined,sync:Sync) {
     })
     api.get('/admin/billing/sync',async r=>{
       if(!access(r).isAdmin) throw new CabinetError(404,'NotFound')
-      const {page}=parse(z.object({page:z.coerce.number().int().min(1).max(100000).default(1)}),r.query,'InvalidFilter')
+      const {page,event,state,q}=parse(z.object({
+        event:z.enum(['','webhook','scan','payment.succeeded','payment.canceled','refund.succeeded']).default(''),
+        state:z.enum(['','done','pending','error','review','unknown']).default(''),
+        q:z.string().trim().max(100).default(''),
+        page:z.coerce.number().int().min(1).max(100000).default(1)}),r.query,'InvalidFilter')
       const {rows:[summary]}=await pool.query(`SELECT s.*,
         (SELECT count(*)::int FROM pro_payments p WHERE ${outstanding}) AS pending,
         (SELECT count(*)::int FROM billing_events WHERE state='review') AS review,
         (SELECT count(*)::int FROM billing_events WHERE state='error') AS errors,
         (SELECT count(*)::int FROM billing_events) AS total FROM billing_scan s`)
-      const {rows}=await pool.query(`SELECT * FROM billing_events ORDER BY updated_at DESC,id DESC LIMIT 20 OFFSET $1`,[(page-1)*20])
-      return {...summary,rows,enabled:!!gateway?.list,mode:gateway?.mode??'test'}
+      const {rows:[result]}=await pool.query(`WITH matches AS (
+        SELECT * FROM billing_events
+        WHERE ($1='' OR event=$1 OR ($1='webhook' AND event<>'scan'))
+          AND ($2='' OR state=$2 OR ($2='unknown' AND detail='unknown'))
+          AND ($3='' OR strpos(lower(payment_id),lower($3))>0 OR strpos(lower(object_id),lower($3))>0)
+      ) SELECT count(*)::int AS found, coalesce((SELECT json_agg(t) FROM
+        (SELECT * FROM matches ORDER BY updated_at DESC,id DESC LIMIT 10 OFFSET $4) t),'[]') AS rows
+        FROM matches`,[event,state,q,(page-1)*10])
+      return {...summary,...result,enabled:!!gateway?.list,mode:gateway?.mode??'test'}
     })
   }
   return {register,scan,retry,webhook}

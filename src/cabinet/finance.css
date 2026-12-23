@@ -31,9 +31,32 @@
 .sync-panel strong { font-size:19px }
 .sync-line { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px }
 .sync-panel small { display:block; color:var(--muted); margin-top:4px }
-.sync-counts { justify-content:flex-start; margin:16px 0; gap:10px 24px; color:var(--muted) }
+.sync-counts { justify-content:flex-start; margin:14px 0 0; gap:10px 20px; color:var(--muted) }
 .sync-counts b { color:#192125; margin-left:6px }
-.sync-panel summary { cursor:pointer; padding-top:14px; border-top:1px solid var(--line); font-weight:600 }
-.sync-row { display:grid; grid-template-columns:1fr 2fr 1.4fr; gap:10px; padding:14px 0; border-bottom:1px solid var(--line); font-size:14px }
-.sync-row:last-child { border:0; padding-bottom:0 }
-@media(max-width:720px){ .sync-row { grid-template-columns:1fr } }
+
+.finance-switch { display:flex; flex-wrap:wrap; gap:6px; margin:18px 0; border-bottom:1px solid var(--line) }
+.finance-switch button.plain { padding:12px 14px; border:0; border-bottom:3px solid transparent; border-radius:0; color:var(--muted); font-weight:650 }
+.finance-switch button[aria-pressed=true] { border-bottom-color:#86b734; color:#192125 }
+.sync-counts button.plain { color:inherit; font:inherit; padding:0; min-height:0; border:0 }
+.sync-counts button:hover { text-decoration:underline }
+.sync-list { border:1px solid var(--line); background:white; border-radius:16px; overflow:hidden }
+.sync-caption { padding:14px 18px }
+.sync-caption span,.sync-labels,.sync-row small,.sync-ids span { color:var(--muted); font-size:13px }
+.sync-grid { display:grid; grid-template-columns:minmax(145px,1fr) minmax(345px,2fr) minmax(176px,1.2fr); align-items:center; gap:12px; padding:12px 18px; border-top:1px solid var(--line) }
+.sync-labels { background:#f2f5eb; font-weight:600 }
+.sync-row { font-size:14px }
+.sync-row:hover { background:#f9fbf5 }
+.sync-row small { display:block; margin-top:4px }
+.sync-ids { display:grid; grid-template-columns:auto minmax(0,1fr); gap:5px 10px; align-items:baseline }
+.sync-ids code { font:13px ui-monospace,monospace; user-select:all }
+.sync-badge { display:inline-block; padding:4px 9px; font-size:12px; border-radius:7px; background:#edf2fa; color:#304976 }
+.sync-done { color:#096343; background:#def6e9 }
+.sync-review { color:#834b08; background:#fff1d9 }
+.sync-error { color:#a12525; background:#ffe8e5 }
+@media(max-width:850px) {
+  .sync-labels { display:none }
+  .sync-row { grid-template-columns:1fr auto; gap:10px; padding:14px }
+  .sync-ids { grid-column:1/-1; grid-row:2 }
+  .sync-row > div:last-child { text-align:right; max-width:42vw }
+  .finance-switch button.plain { padding:10px 5px; font-size:13px }
+}

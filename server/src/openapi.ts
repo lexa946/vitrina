@@ -174,7 +174,10 @@ paths['/billing/webhook'] = { post: {
   responses: ok
 }}
 paths['/admin/billing/sync'] = {
-  get:{operationId:'billingEvents',parameters:[...accountHeaders,{name:'page',in:'query',schema:{type:'integer',minimum:1}}],responses:ok},
+  get:{operationId:'billingEvents',parameters:[...accountHeaders,
+    {name:'event',in:'query',schema:{type:'string',enum:['','webhook','scan','payment.succeeded','payment.canceled','refund.succeeded']}},
+    {name:'state',in:'query',schema:{type:'string',enum:['','done','pending','error','review','unknown']}},
+    {name:'q',in:'query',schema:{type:'string',maxLength:100}},{name:'page',in:'query',schema:{type:'integer',minimum:1}}],responses:ok},
   post:{operationId:'reconcileBilling',parameters:accountHeaders,requestBody:{required:true,content:json({
     type:'object',required:['mode'],properties:{mode:{type:'string',enum:['test','live']},id:{type:'string',format:'uuid'}}
   })},responses:ok}
