@@ -1,3 +1,5 @@
+import { buildPages, filename } from './scripts/seo'
+import { pages as publicPages } from './src/seo'
 import { route } from './src/routes'
 import { readFile } from 'node:fs/promises'
 import { defineConfig, type Connect } from 'vite'
@@ -5,7 +7,7 @@ import { defineConfig, type Connect } from 'vite'
 const pages = ['index.html', 'pricing.html', '404.html']
 
 // Vite runs post hooks after resolving static files and before serving HTML.
-function missingPage(middlewares: Connect.Server, file: string) {
+function missingPage(middlewares: Connect.Server, file: string, preview = false) {
   middlewares.use((req, res, next) => {
     const path = req.url?.split('?')[0]
     if (path === '/admin') {
@@ -29,7 +31,8 @@ function missingPage(middlewares: Connect.Server, file: string) {
       res.end()
       return
     }
-    if (path && path !== '/' && route(path)) req.url = req.url?.replace(path, '/index.html')
+    if (preview && path && publicPages.has(path)) req.url = '/' + filename(path)
+    else if (path && path !== '/' && route(path)) req.url = req.url?.replace(path, '/index.html')
     next()
   })
   return () => {
@@ -52,8 +55,11 @@ export default defineConfig({
   appType: 'mpa',
   plugins: [{
     name: 'missing-page',
+    async writeBundle(options) {
+      await buildPages(options.dir!, process.env.VITE_CABINET_ORIGIN || process.env.SKRINPAK_ORIGIN || 'https://skrinpak.pozhar.keenetic.pro')
+    },
     configureServer: server => missingPage(server.middlewares, '404.html'),
-    configurePreviewServer: server => missingPage(server.middlewares, 'dist/404.html'),
+    configurePreviewServer: server => missingPage(server.middlewares, 'dist/404.html', true),
   }],
   build: {
     assetsInlineLimit: 0,

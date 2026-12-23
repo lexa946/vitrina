@@ -1,0 +1,34 @@
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { metadata, pages } from '../src/seo'
+
+const escape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
+export const filename = (path: string) => '_pages' + (path === '/' ? '/home' : path) + '.html'
+
+export async function buildPages(dir: string, address: string) {
+  const origin = new URL(address).origin
+  await copyFile('assets/templates/clean/catalog.png', join(dir, 'skrinpak-preview.png'))
+  const shell = (await readFile(join(dir, 'index.html'), 'utf8'))
+    .replace('<html ', '<html data-origin="' + escape(origin) + '" ')
+    .replace(/<meta name="description"[^>]*>/, '')
+  await mkdir(join(dir, '_pages/templates'), { recursive: true })
+  const urls = []
+  for (const [path, page] of pages) {
+    const { title, tags, canonical } = metadata(path, origin)
+    const head = ['<title>' + escape(title) + '</title>',
+      '<link data-seo rel="canonical" href="' + escape(canonical!) + '">']
+    for (const [key, value] of Object.entries(tags)) {
+      const attr = key.startsWith('og:') ? 'property' : 'name'
+      head.push('<meta data-seo ' + attr + '="' + key + '" content="' + escape(value) + '">')
+    }
+    const links = [...pages].filter(([href]) => href !== path && (path === '/templates' || !href.startsWith('/templates/')))
+      .map(([href, item]) => '<a href="' + href + '">' + escape(item.heading) + '</a>').join(' · ')
+    const body = '<main><h1>' + escape(page.heading) + '</h1><p>' + escape(page.description) + '</p><nav>' + links + '</nav></main>'
+    const html = shell.replace(/<title>.*?<\/title>/, head.join('\n    ')).replace('id="root"></div>', 'id="root">' + body + '</div>')
+    await writeFile(join(dir, filename(path)), html)
+    urls.push('<url><loc>' + escape(canonical!) + '</loc></url>')
+  }
+  await writeFile(join(dir, 'index.html'), shell.replace('<title>', '<meta data-seo name="robots" content="noindex"><title>'))
+  await writeFile(join(dir, 'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: ' + origin + '/sitemap.xml\n')
+  await writeFile(join(dir, 'sitemap.xml'), '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.join('\n') + '\n</urlset>')
+}

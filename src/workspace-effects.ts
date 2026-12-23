@@ -1,3 +1,4 @@
+import { updateHead } from './seo'
 import { useState, useLayoutEffect, useEffect, type RefObject } from 'react'
 import { track } from './analytics'
 import { work } from './rendering/worker-client'
@@ -74,7 +75,7 @@ export function useBrowserHistory(
 ) {
   useLayoutEffect(() => {
     const { path, title, url, entry } = browserLocation({ view, templateId, prototype, project, hosted, workspace })
-    document.title = title
+    updateHead(path, title)
     if (location.pathname !== path || (prototype && location.hash !== '#prototype')) {
       history.pushState(entry, '', url)
     } else if (project && workspace) {
