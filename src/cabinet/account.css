@@ -73,3 +73,4 @@
   .account-row { flex-direction: column; align-items: stretch; gap: 12px; }
   .account-empty { padding: 14px; gap: 12px; }
 }
+.billing-receipt { display:inline-block; margin-top:5px; font-size:14px; color:#30662a; text-underline-offset:3px }

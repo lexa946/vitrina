@@ -18,9 +18,11 @@ export function billingRoutes(pool: Pool, settings:{mode:'test'|'live';enabled:b
     })
     api.get('/billing', async r => {
       const s = access(r)
-      const { rows } = await pool.query<BillingHistory['rows'][number]>(`SELECT id,created_at,status,refunded FROM pro_payments
-        WHERE account_id=$1 ORDER BY created_at DESC LIMIT 50`,[s.accountId])
-      return { ...settings, rows } satisfies BillingHistory
+      const { rows } = await pool.query<BillingHistory['rows'][number]>(`SELECT p.id,p.created_at,p.status,p.refunded,
+          CASE WHEN $2 AND q.state IN ('queued','sent','error') THEN q.url END AS receipt
+          FROM pro_payments p LEFT JOIN receipt_queue q ON q.id=p.id
+        WHERE p.account_id=$1 ORDER BY p.created_at DESC LIMIT 50`,[s.accountId,settings.mode==='live'])
+      return { ...settings, rows:rows.map(({receipt,...p})=>receipt?{...p,receipt}:p) } satisfies BillingHistory
     })
     api.post('/admin/billing/refund', async r => {
       const session=access(r)
@@ -69,12 +71,14 @@ export function billingRoutes(pool: Pool, settings:{mode:'test'|'live';enabled:b
     api.get('/admin/billing', async r => {
       if (!access(r).isAdmin) throw new CabinetError(404,'NotFound')
       const { days } = parse(z.object({days:z.coerce.number().int().min(0).max(366)}),r.query,'InvalidPeriod')
-      const { rows:payments } = await pool.query(`SELECT coalesce(email,'Удалённый аккаунт') AS email,p.id,p.created_at,status,refunded,receipt_sent,
+      const { rows:payments } = await pool.query(`SELECT coalesce(email,'Удалённый аккаунт') AS email,p.id,p.created_at,status,refunded,
+        CASE WHEN $2 THEN EXISTS(SELECT FROM receipt_queue q WHERE q.id=p.id AND q.state IN ('sent','closed'))
+          ELSE p.receipt_sent END AS receipt_sent,
         p.ended_early_at IS NOT NULL AS ended, p.paid_at,p.granted_until,p.provider_id,
         p.refund_target IS NOT NULL AS refund_pending,${eligibleForEnd} AS eligible
         FROM pro_payments p LEFT JOIN cabinet_accounts a ON a.id=p.account_id
         WHERE $1::int=0 OR p.created_at >= ((now() AT TIME ZONE 'Europe/Moscow')::date - ($1::int-1)) AT TIME ZONE 'Europe/Moscow'
-        ORDER BY p.created_at DESC`,[days])
+        ORDER BY p.created_at DESC`,[days,settings.mode==='live'])
       const rows = payments.map(({eligible,paid_at,granted_until,...row})=>({
         ...row,granted_until,quote:earlyEnd({eligible,paid_at,granted_until,refunded:row.refunded})
       }))

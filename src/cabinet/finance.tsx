@@ -1,3 +1,4 @@
+import { Receipts } from './receipts'
 import { useEffect, useState } from 'react'
 import { api, type Credentials } from './api'
 import type { BillingReport, PaymentSettings } from './billing-contracts'
@@ -17,7 +18,8 @@ const date=(v:string)=>new Date(v).toLocaleString('ru-RU',{timeZone:'Europe/Mosc
 const empty={q:'',kind:'',status:'',from:'',to:''}
 
 export function Finance({auth}:{auth:Credentials}) {
-  const [events,setEvents]=useState(false)
+  const [tab,setTab]=useState<'operations'|'events'|'receipts'>('operations')
+  const events=tab==='events'
   const [filters,setFilters]=useState(empty)
   const [page,setPage]=useState(1)
   const [reload,refresh]=useState(0)
@@ -47,11 +49,12 @@ export function Finance({auth}:{auth:Credentials}) {
     <header className="admin-heading"><div><h1>Финансы</h1><p>{data && (data.mode==='live'?'Боевой магазин · ':'Тестовый магазин · ')}Московское время</p></div>
       <button className="plain" onClick={()=>refresh(n=>n+1)}>Обновить журнал</button></header>
     <div className="finance-switch" role="group" aria-label="Раздел финансов">
-      <button className="plain" aria-pressed={!events} onClick={()=>setEvents(false)}>Операции</button>
-      <button className="plain" aria-pressed={events} onClick={()=>setEvents(true)}>Уведомления и сверки</button>
+      <button className="plain" aria-pressed={tab==='operations'} onClick={()=>setTab('operations')}>Операции</button>
+      <button className="plain" aria-pressed={tab==='receipts'} onClick={()=>setTab('receipts')}>Чеки</button>
+      <button className="plain" aria-pressed={events} onClick={()=>setTab('events')}>Уведомления и сверки</button>
     </div>
-    <SyncPanel events={events} open={()=>setEvents(true)} auth={auth} reload={reload} refresh={()=>refresh(n=>n+1)}/>
-    {!events&&<><div className="finance-filters">
+    {tab==='receipts'?<Receipts auth={auth} reload={reload} refresh={()=>refresh(n=>n+1)}/>:<SyncPanel events={events} open={()=>setTab('events')} auth={auth} reload={reload} refresh={()=>refresh(n=>n+1)}/>}
+    {tab==='operations'&&<><div className="finance-filters">
       <input type="search" aria-label="Поиск операций" maxLength={200} placeholder="Email, ID или причина" value={filters.q} onChange={e=>filter({q:e.target.value})}/>
       <select aria-label="Тип операции" value={filters.kind} onChange={e=>filter({kind:e.target.value})}>
         <option value="">Все операции</option>{Object.entries(kinds).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select>

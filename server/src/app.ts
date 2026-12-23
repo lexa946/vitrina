@@ -1,3 +1,4 @@
+import { receiptService, type SendReceipt } from './receipts'
 import { billing, type Gateway } from './billing'
 import { z } from 'zod'
 import { registerAdminUsers } from './admin-user-routes'
@@ -19,6 +20,7 @@ import { registerWorkflowRoutes } from './workflow-routes'
 
 export type CabinetOptions = {
   pool: Pool; client: S3Client; bucket: string; origin: string
+  sendReceipt?:SendReceipt
   remind?: (email:string,end:Date) => Promise<void>
   gateway?: Gateway; localTestAuth?: boolean; adminEmails?: string; analyticsSecret?: string
   sendCode?: import('./mailer').SendCode; loginSecret?: string; journalBucket?: string; editorV2Write?: boolean
@@ -33,10 +35,11 @@ export function createCabinet(options: CabinetOptions) {
   const app = Fastify({ logger: false, bodyLimit: 160 * 1024, requestIdHeader: false, genReqId: () => randomUUID() })
   const isAdmin = adminAccess(options)
   const payments = billing(pool, origin, options.gateway, options.remind)
+  const receipts=receiptService(pool,options.gateway?.mode==='live',options.sendReceipt)
   if (options.gateway) {
     let running: Promise<void> | undefined
     const timer = setInterval(() => {
-      running ??= Promise.allSettled([payments.tick(),payments.retry()]).then(results=>{
+      running ??= Promise.allSettled([payments.tick(),payments.retry(),receipts.tick()]).then(results=>{
         if(results.some(r=>r.status==='rejected')) console.warn('Billing worker failed')
       }).finally(()=>{running=undefined})
     }, 60000).unref()
@@ -123,6 +126,7 @@ export function createCabinet(options: CabinetOptions) {
         sessions.set(request, session)
       })
       payments.register(scoped,access)
+      receipts.register(scoped,access)
       registerAdminUsers(scoped, options, access, isAdmin)
       scoped.delete('/account', async (request, reply) => {
         const current = access(request)

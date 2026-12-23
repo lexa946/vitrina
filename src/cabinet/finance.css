@@ -60,3 +60,12 @@
   .sync-row > div:last-child { text-align:right; max-width:42vw }
   .finance-switch button.plain { padding:10px 5px; font-size:13px }
 }
+.receipt-item { padding:16px; background:white; border:1px solid var(--line); border-radius:14px; margin-bottom:10px }
+.receipt-item small { display:block; margin-top:5px; color:var(--muted) }
+.receipt-item .sync-line>div { flex:1 1 260px; min-width:0 }
+.receipt-form { margin-top:14px; border-top:1px solid var(--line); padding-top:12px }
+.receipt-form form { display:grid; gap:14px; max-width:720px; margin-top:16px }
+.receipt-form input[type=url] { width:100%; display:block; margin-top:6px; box-sizing:border-box }
+.receipt-form input[type=checkbox] { min-height:0; accent-color:#578800 }
+.receipt-form button { justify-self:start }
+.receipt-form [role=alert] { color:#a12525 }

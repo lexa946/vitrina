@@ -149,7 +149,7 @@ paths['/billing'] = {
   get: {
     operationId: 'billingHistory', parameters: accountHeaders,
     responses: success(required({ ...paymentSettings, rows: {
-      type: 'array', items: required(paymentFields)
+      type: 'array', items: {...required(paymentFields),properties:{...paymentFields,receipt:{type:'string',format:'uri'}}}
     }}))
   },
   post: {
@@ -209,6 +209,13 @@ paths['/admin/billing/refund'] = { post: {
     id, previous:{type:'integer',minimum:0,maximum:48999}, cents:{type:'integer',minimum:0,maximum:49000}, terminate:flag }}) },
   responses: { ...ok, 404: { description: 'Not found' }, 409:{description:'Refund conflict or rejection'} }
 }}
+paths['/admin/billing/receipts'] = {
+  get:{operationId:'receiptQueue',parameters:accountHeaders,responses:success(required({live:flag,rows:{type:'array',items:{type:'object'}}}))},
+  post:{operationId:'recordReceipt',parameters:mutationHeaders,requestBody:{required:true,content:json({
+    type:'object',required:['id','mode','cents','revision','action'],properties:{id,mode:{const:'live'},cents:count,
+      revision:{anyOf:[id,{type:'null'}]},action:{enum:['issue','retry','cancel']},url:{type:'string',format:'uri'}}
+  })},responses:ok}
+}
 paths['/admin/billing/receipt'] = { post: {
   operationId: 'markReceipt', parameters: mutationHeaders,
   requestBody: { required: true, content: json(required({ id })) },

@@ -3,6 +3,7 @@ export type Payment = {
   created_at: string
   status: 'pending' | 'canceled' | 'succeeded'
   refunded: string
+  receipt?:string
 }
 
 export type PaymentSettings = {

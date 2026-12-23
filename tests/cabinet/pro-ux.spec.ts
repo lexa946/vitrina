@@ -137,7 +137,7 @@ test('гость входит с выбранным шаблоном, отмен
 test('профиль различает оплату, частичный и полный возврат', async ({page})=>{
   const account={id:randomUUID(),email:'qa@example.test',isAdmin:false,isPro:true,proExpiresAt:'2035-12-22T12:00:00Z'}
   const rows=['0.00','355.75','490.00'].map((refunded,i)=>({
-    id:randomUUID(),created_at:(2034-i)+'-12-22T12:00:00Z',refunded,status:'succeeded'
+    id:randomUUID(),receipt:i===0?'https://lknpd.nalog.ru/api/v1/receipt/525634569530/testonly01/print':undefined,created_at:(2034-i)+'-12-22T12:00:00Z',refunded,status:'succeeded'
   }))
   await page.route('**/api/v1/session',route=>route.fulfill({json:{account,csrf:'test'}}))
   await page.route('**/api/v1/account',route=>route.fulfill({json:{projects:0}}))
@@ -145,6 +145,7 @@ test('профиль различает оплату, частичный и по
   await page.route('**/api/v1/billing',route=>route.fulfill({json:{enabled:true,rows}}))
   await page.goto('/account')
   const block=page.locator('.account-billing')
+  await expect(block.getByRole('link',{name:/Открыть чек/})).toHaveAttribute('href',/testonly01\/print$/)
   await expect(block.locator('.billing-state')).toHaveText(['Оплачен','Частичный возврат','Возвращён'])
   await expect(block.locator('.billing-price').nth(1)).toContainText('355,75')
   await expect(block.locator('details p')).toBeHidden()

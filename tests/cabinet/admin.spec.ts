@@ -214,3 +214,36 @@ test('финансы показывают результаты сверки и �
     expect(await page.locator('.sync-panel').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
   }
 })
+
+test('ручной чек требует подтверждения суммы и получателя',async({page})=>{
+  const account={id:crypto.randomUUID(),email:'admin@example.org',isAdmin:true}
+  const link='https://lknpd.nalog.ru/api/v1/receipt/525634569530/testonly01/print'
+  const row={id:crypto.randomUUID(),email:'buyer@example.org',cents:49000,state:'issue',revision:null,paid_at:new Date().toISOString(),history:[]}
+  await page.route('**/admin',async route=>{
+    await route.fulfill({response:await route.fetch({url:new URL('/',route.request().url()).href})})
+  })
+  await page.route('**/api/v1/**',async route=>{
+    const req=route.request()
+    const path=new URL(req.url()).pathname
+    if(path.endsWith('/session'))return route.fulfill({json:{account,csrf:'test'}})
+    if(path.endsWith('/billing/receipts')){
+      if(req.method()==='POST'){
+        expect(req.postDataJSON()).toEqual({id:row.id,revision:null,cents:49000,mode:'live',action:'issue',url:link})
+        row.state='sent'
+        return route.fulfill({json:{ok:true}})
+      }
+      return route.fulfill({json:{live:true,rows:[row]}})
+    }
+    return route.fulfill({json:{mode:'live',projects:[],total:0,income:0,returned:0,rows:[]}})
+  })
+  await page.goto('/admin')
+  await page.getByRole('button',{name:'Финансы'}).click()
+  await page.getByRole('button',{name:'Чеки',exact:true}).click()
+  await page.getByRole('button',{name:'Управление чеком'}).click()
+  await page.getByLabel('Ссылка на чек').fill(link)
+  await page.setViewportSize({width:360,height:800})
+  expect(await page.locator('.receipt-item').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
+  await page.getByRole('checkbox').check()
+  await page.getByRole('button',{name:'Сохранить и отправить чек'}).click()
+  await expect(page.locator('.receipt-item .sync-badge')).toHaveText('Отправлен')
+})

@@ -113,7 +113,9 @@ function History({rows}:{rows:Payment[]}) {
         const state=refund===490?'full':refund>0?'partial':p.status
         return <li key={p.id}>
           <div className="billing-product"><ProfileIcon name="cards"/>
-            <div><strong>PRO · 12 месяцев</strong><time dateTime={p.created_at}>{date(p.created_at)}</time></div>
+            <div><strong>PRO · 12 месяцев</strong><time dateTime={p.created_at}>{date(p.created_at)}</time>
+              {p.receipt&&<a className="billing-receipt" href={p.receipt} target="_blank" rel="noopener noreferrer">Открыть чек ↗</a>}
+            </div>
           </div>
           <span className={'billing-state '+state}>{state==='full'?'Возвращён':state==='partial'?'Частичный возврат':labels[p.status]}</span>
           <div className="billing-price"><strong>490 ₽</strong>
