@@ -16,10 +16,18 @@ export async function buildPages(dir: string, address: string) {
   for (const [path, page] of pages) {
     const { title, tags, canonical } = metadata(path, origin)
     const head = ['<title>' + escape(title) + '</title>',
-      '<link data-seo rel="canonical" href="' + escape(canonical!) + '">']
+      '<link rel="canonical" href="' + escape(canonical!) + '">']
     for (const [key, value] of Object.entries(tags)) {
       const attr = key.startsWith('og:') ? 'property' : 'name'
-      head.push('<meta data-seo ' + attr + '="' + key + '" content="' + escape(value) + '">')
+      head.push('<meta ' + attr + '="' + key + '" content="' + escape(value) + '">')
+    }
+    if (path === '/') {
+      const probe = '/preview-test.html'
+      const probeHead = head.join('\n').replaceAll('"' + escape(origin) + '/"', '"' + escape(origin) + probe + '"')
+      await writeFile(join(dir, probe), `<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="robots" content="noindex">
+${probeHead}
+</head><body><h1>Проверка превью СкринПак</h1><a href="/">Открыть редактор</a></body></html>`)
     }
     const links = [...pages].filter(([href]) => href !== path && (path === '/templates' || !href.startsWith('/templates/')))
       .map(([href, item]) => '<a href="' + href + '">' + escape(item.heading) + '</a>').join(' · ')
@@ -28,7 +36,7 @@ export async function buildPages(dir: string, address: string) {
     await writeFile(join(dir, filename(path)), html)
     urls.push('<url><loc>' + escape(canonical!) + '</loc></url>')
   }
-  await writeFile(join(dir, 'index.html'), shell.replace('<title>', '<meta data-seo name="robots" content="noindex"><title>'))
+  await writeFile(join(dir, 'index.html'), shell.replace('<title>', '<meta name="robots" content="noindex"><title>'))
   await writeFile(join(dir, 'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: ' + origin + '/sitemap.xml\n')
   await writeFile(join(dir, 'sitemap.xml'), '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls.join('\n') + '\n</urlset>')
 }

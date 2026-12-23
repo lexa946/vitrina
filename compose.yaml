@@ -7,7 +7,7 @@ services:
         VITE_EDITOR_V2_WRITE: "${SKRINPAK_EDITOR_V2_WRITE:-1}"
         VITE_CABINET_ENABLED: "1"
         VITE_SUPPORT_EMAIL: "${VITE_SUPPORT_EMAIL:-}"
-        VITE_CABINET_ORIGIN: "${SKRINPAK_ORIGIN:-https://skrinpak.pozhar.keenetic.pro}"
+        VITE_CABINET_ORIGIN: "${SKRINPAK_ORIGIN:-https://skrinpak.ru}"
     ports:
       - "${SKRINPAK_BIND_IP:+${SKRINPAK_BIND_IP}:}${SKRINPAK_PORT:-8905}:80"
     restart: unless-stopped
@@ -45,7 +45,7 @@ services:
       SMTP_FROM: "${SMTP_FROM:-}"
       CABINET_EDITOR_V2_WRITE: "${SKRINPAK_EDITOR_V2_WRITE:-1}"
       CABINET_HOST: 0.0.0.0
-      CABINET_ORIGIN: "${SKRINPAK_ORIGIN:-https://skrinpak.pozhar.keenetic.pro}"
+      CABINET_ORIGIN: "${SKRINPAK_ORIGIN:-https://skrinpak.ru}"
       PGHOST: cabinet-db
       PGDATABASE: skrinpak_probe
       PGUSER: skrinpak_probe

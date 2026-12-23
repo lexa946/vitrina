@@ -56,7 +56,7 @@ export default defineConfig({
   plugins: [{
     name: 'missing-page',
     async writeBundle(options) {
-      await buildPages(options.dir!, process.env.VITE_CABINET_ORIGIN || process.env.SKRINPAK_ORIGIN || 'https://skrinpak.pozhar.keenetic.pro')
+      await buildPages(options.dir!, process.env.VITE_CABINET_ORIGIN || process.env.SKRINPAK_ORIGIN || 'https://skrinpak.ru')
     },
     configureServer: server => missingPage(server.middlewares, '404.html'),
     configurePreviewServer: server => missingPage(server.middlewares, 'dist/404.html', true),

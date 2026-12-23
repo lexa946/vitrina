@@ -29,12 +29,17 @@ for (const id of templateIds) {
 export function metadata(path: string, origin: string, fallback = 'СкринПак') {
   const page = pages.get(path)
   const title = page ? page.heading + ' — СкринПак' : fallback
+  const image = origin + '/skrinpak-card.jpg'
+  const alt = 'СкринПак — редактор скриншотов для RuStore. Пример двух экранов приложения.'
   const tags: Record<string, string> = page ? {
     description: page.description, 'og:title': title, 'og:description': page.description,
     'og:type': 'website', 'og:url': origin + path, 'og:locale': 'ru_RU',
-    'og:site_name': 'СкринПак', 'og:image': origin + '/skrinpak-preview.png',
-    'og:image:type': 'image/png', 'og:image:width': '846', 'og:image:height': '480',
-    'og:image:alt': 'Пример серии из трёх скриншотов в шаблоне «Чистый фокус»',
+    'og:site_name': 'СкринПак', 'og:image': image,
+    ...(image.startsWith('https://') ? { 'og:image:secure_url': image } : {}),
+    'og:image:type': 'image/jpeg', 'og:image:width': '1200', 'og:image:height': '630',
+    'og:image:alt': alt,
+    'twitter:card': 'summary_large_image', 'twitter:title': title,
+    'twitter:description': page.description, 'twitter:image': image, 'twitter:image:alt': alt,
   } : { robots: 'noindex' }
   return { title, tags, canonical: page ? origin + path : undefined }
 }
@@ -43,17 +48,15 @@ export function updateHead(path: string, fallback: string) {
   const origin = document.documentElement.dataset.origin || location.origin
   const { title, tags, canonical } = metadata(path, origin, fallback)
   document.title = title
-  document.head.querySelectorAll('[data-seo],meta[name="description"]').forEach(node => node.remove())
+  document.head.querySelectorAll('link[rel="canonical"],meta[property^="og:"],meta[name^="twitter:"],meta[name="robots"],meta[name="description"]').forEach(node => node.remove())
   for (const [key, content] of Object.entries(tags)) {
     const meta = document.createElement('meta')
-    meta.dataset.seo = ''
     meta.setAttribute(key.startsWith('og:') ? 'property' : 'name', key)
     meta.content = content
     document.head.append(meta)
   }
   if (canonical) {
     const link = document.createElement('link')
-    link.dataset.seo = ''
     link.rel = 'canonical'
     link.href = canonical
     document.head.append(link)
