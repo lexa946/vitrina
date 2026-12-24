@@ -32,7 +32,7 @@ test('выход гостя отбрасывает запоздавший имп
   await fileInput(page).setInputFiles(screenshotPaths[1])
   await delayed.waiting()
   await page.getByRole('button', { name: 'СкринПак, главная' }).click()
-  await expect(page.getByRole('heading', { name: 'Скриншоты для RuStore' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Редактор скриншотов для RuStore' })).toBeVisible()
   await delayed.release()
   await resume(page)
   await expect(page.getByText('Принято 1 из 10')).toBeVisible()

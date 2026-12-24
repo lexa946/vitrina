@@ -1,5 +1,4 @@
-import { useState, type ReactNode } from 'react'
-import logo from '../../assets/brand/skrinpak-logo.svg'
+import React, { useState, type ReactNode } from 'react'
 
 function FooterGroup({ title, children }: { title: string, children: ReactNode }) {
   const [expanded, setExpanded] = useState(false)
@@ -12,7 +11,7 @@ function FooterGroup({ title, children }: { title: string, children: ReactNode }
   </section>
 }
 
-export function SiteFooter({ openTemplates, disabled }: { openTemplates: () => void, disabled: boolean }) {
+export function SiteFooter({ openTemplates, disabled, logo }: { openTemplates: () => void, disabled: boolean, logo: string }) {
   return <footer className="shell footer">
     <div className="footer-columns">
       <div>
@@ -39,7 +38,10 @@ export function SiteFooter({ openTemplates, disabled }: { openTemplates: () => v
         <a href="/agreement">Соглашение</a>
         <a href="/offer">Оферта</a>
       </FooterGroup>
-      <button className="footer-up" aria-label="Наверх" onClick={() => window.scrollTo(0, 0)}>↑</button>
+      <button className="footer-up" aria-label="Наверх" onClick={() => window.scrollTo({
+        top: 0, left: 0,
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      })}>↑</button>
     </div>
   </footer>
 }

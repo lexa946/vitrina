@@ -1,11 +1,25 @@
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { metadata, pages } from '../src/seo'
+import { homeSchema, metadata, pages } from '../src/seo'
+import { Home } from '../src/screens/home'
+import { SiteFooter } from '../src/screens/site-footer'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+function renderHome(logo: string) {
+  const noop = () => {}
+  return renderToStaticMarkup(createElement('div', { className: 'guest-template-layout' },
+    createElement('header', { className: 'topbar' },
+      createElement('a', { className: 'brand', href: '/' }, createElement('img', { src: logo, alt: 'СкринПак' }))),
+    createElement(Home, { disabled: true, canRestore: false, start: noop, restore: noop,
+      tryDemo: noop, removeDraft: noop }),
+    createElement(SiteFooter, { logo, disabled: false, openTemplates: noop })))
+}
 
 const escape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
 export const filename = (path: string) => '_pages' + (path === '/' ? '/home' : path) + '.html'
 
-export async function buildPages(dir: string, address: string) {
+export async function buildPages(dir: string, address: string, logo: string) {
   const origin = new URL(address).origin
   await copyFile('assets/templates/clean/catalog.png', join(dir, 'skrinpak-preview.png'))
   const shell = (await readFile(join(dir, 'index.html'), 'utf8'))
@@ -31,7 +45,9 @@ ${probeHead}
     }
     const links = [...pages].filter(([href]) => href !== path && (path === '/templates' || !href.startsWith('/templates/')))
       .map(([href, item]) => '<a href="' + href + '">' + escape(item.heading) + '</a>').join(' · ')
-    const body = '<main><h1>' + escape(page.heading) + '</h1><p>' + escape(page.description) + '</p><nav>' + links + '</nav></main>'
+    if (path === '/') head.push('<script id="home-schema" type="application/ld+json">' + homeSchema(origin) + '</script>')
+    const body = path === '/' ? renderHome(logo) :
+      '<main><h1>' + escape(page.heading) + '</h1><p>' + escape(page.description) + '</p><nav>' + links + '</nav></main>'
     const html = shell.replace(/<title>.*?<\/title>/, head.join('\n    ')).replace('id="root"></div>', 'id="root">' + body + '</div>')
     await writeFile(join(dir, filename(path)), html)
     urls.push('<url><loc>' + escape(canonical!) + '</loc></url>')

@@ -69,6 +69,7 @@ npm run dev
 Используйте Docker Compose с поддержкой `configs.content` и `healthcheck.start_interval`. В корне проекта скопируйте `.env.example` в `.env`, если файла ещё нет. Не добавляйте `.env` в Git.
 
 - Укажите в `SKRINPAK_ORIGIN` публичный HTTPS-адрес без завершающего слеша. Направьте внешний HTTPS-прокси на HTTP-порт `SKRINPAK_PORT` (по умолчанию 8905).
+- Адрес для canonical, Open Graph, robots.txt и sitemap.xml задаётся при сборке. После смены домена пересоберите образ `web`. Для проверки запущенного Nginx выполните `node scripts/check-seo.mjs http://127.0.0.1:8905 https://skrinpak.ru`, подставив свой порт и ожидаемый публичный домен. Первый адрес служит для запросов, второй для проверки ссылок в HTML и карте сайта.
 - Заполните `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` и `SMTP_FROM` по [инструкции сервера](server/README.md). Без SMTP вход по коду недоступен.
 - Задайте независимые значения `POSTGRES_PASSWORD`, `S3_ACCESS_KEY` и `S3_SECRET_KEY`. Для ключей используйте шестнадцатеричные строки, поскольку Compose подставляет их в JSON SeaweedFS. Команда ниже выводит три строки для переноса в `.env`. Выполняйте её в приватном терминале.
 

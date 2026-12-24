@@ -8,10 +8,10 @@ export const pages = new Map<string, { heading: string; description: string }>()
 function add(path: string, heading: string, description: string) {
   pages.set(path, { heading, description })
 }
-add('/', 'Редактор скриншотов для RuStore', 'Оформите скриншоты приложения для RuStore прямо в браузере. Выберите шаблон, добавьте заголовки и скачайте готовую серию.')
+add('/', 'Редактор скриншотов для RuStore', 'Создавайте скриншоты для RuStore (Рустор) онлайн. Выберите шаблон, настройте фон и заголовки, скачайте готовую серию в PNG или JPG.')
 add(paths.catalog, 'Шаблоны скриншотов для RuStore', 'Сравните варианты оформления скриншотов приложения с рамкой телефона, без рамки и с общим фоном для нескольких экранов.')
 add(paths.pricing, 'Тарифы СкринПак и подписка PRO', 'Сравните возможности бесплатного тарифа и подписки PRO для создания и экспорта серий скриншотов.')
-add(paths.requirements, 'Требования к скриншотам для RuStore', 'Как подготовить экраны Android-приложения для RuStore и проверить размеры и формат изображений перед публикацией.')
+add(paths.requirements, 'Требования к скриншотам для RuStore', 'Какие скриншоты нужны для публикации приложения в Рустор? Проверьте разрешение, формат и размер файлов перед загрузкой.')
 add(paths.help, 'Как оформить скриншоты в СкринПак', 'Помощь по выбору шаблона, загрузке экранов, редактированию подписей и экспорту готовой серии.')
 add(paths.contacts, titles.contacts, 'Как связаться с поддержкой СкринПак по вопросам работы редактора и подписки PRO.')
 add(paths.offer, titles.offer, 'Условия оформления и оплаты подписки PRO в сервисе СкринПак.')
@@ -28,7 +28,7 @@ for (const id of templateIds) {
 
 export function metadata(path: string, origin: string, fallback = 'СкринПак') {
   const page = pages.get(path)
-  const title = page ? page.heading + ' — СкринПак' : fallback
+  const title = page ? page.heading + (path === '/' ? ' (Рустор)' : '') + ' — СкринПак' : fallback
   const image = origin + '/skrinpak-card.jpg'
   const alt = 'СкринПак — редактор скриншотов для RuStore. Пример двух экранов приложения.'
   const tags: Record<string, string> = page ? {
@@ -48,6 +48,14 @@ export function updateHead(path: string, fallback: string) {
   const origin = document.documentElement.dataset.origin || location.origin
   const { title, tags, canonical } = metadata(path, origin, fallback)
   document.title = title
+  document.getElementById('home-schema')?.remove()
+  if (path === '/') {
+    const schema = document.createElement('script')
+    schema.id = 'home-schema'
+    schema.type = 'application/ld+json'
+    schema.textContent = homeSchema(origin)
+    document.head.append(schema)
+  }
   document.head.querySelectorAll('link[rel="canonical"],meta[property^="og:"],meta[name^="twitter:"],meta[name="robots"],meta[name="description"]').forEach(node => node.remove())
   for (const [key, content] of Object.entries(tags)) {
     const meta = document.createElement('meta')
@@ -61,4 +69,18 @@ export function updateHead(path: string, fallback: string) {
     link.href = canonical
     document.head.append(link)
   }
+}
+
+export function homeSchema(origin: string) {
+  return JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'Organization', '@id': origin + '/#organization', name: 'СкринПак', url: origin + '/' },
+      { '@type': 'SoftwareApplication', name: 'СкринПак', url: origin + '/',
+        applicationCategory: 'DesignApplication', operatingSystem: 'Web', inLanguage: 'ru',
+        description: pages.get('/')!.description, image: origin + '/skrinpak-card.jpg',
+        publisher: { '@id': origin + '/#organization' },
+        offers: { '@type': 'Offer', price: 0, priceCurrency: 'RUB', url: origin + paths.pricing } },
+    ],
+  }).replaceAll('<', '\\u003c')
 }

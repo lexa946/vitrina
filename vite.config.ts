@@ -55,8 +55,10 @@ export default defineConfig({
   appType: 'mpa',
   plugins: [{
     name: 'missing-page',
-    async writeBundle(options) {
-      await buildPages(options.dir!, process.env.VITE_CABINET_ORIGIN || process.env.SKRINPAK_ORIGIN || 'https://skrinpak.ru')
+    async writeBundle(options, bundle) {
+      const logo = Object.keys(bundle).find(file => /\/skrinpak-logo-.*\.svg$/.test(file))
+      if (!logo) throw new Error('Missing Skrinpak logo')
+      await buildPages(options.dir!, process.env.VITE_CABINET_ORIGIN || process.env.SKRINPAK_ORIGIN || 'https://skrinpak.ru', '/' + logo)
     },
     configureServer: server => missingPage(server.middlewares, '404.html'),
     configurePreviewServer: server => missingPage(server.middlewares, 'dist/404.html', true),

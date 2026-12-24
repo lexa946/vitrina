@@ -39,6 +39,7 @@ import { Home } from './screens/home'
 import { TemplateDetail } from './screens/template-detail'
 import { TemplateCatalog } from './screens/template-catalog'
 import './style.css'
+import './screens/home.css'
 // Public page styles override the shared .shell rules.
 import { PublicPages } from './screens/public-pages'
 import { SiteFooter } from './screens/site-footer'
@@ -575,7 +576,7 @@ function App() {
         navigate('editor', { slot: slot.key })
       }}
       onEdit={() => navigate('editor')} onExport={navigation.openExport} />}
-    {!editorStep && !setupPage && <SiteFooter openTemplates={() => { if (prototype) exitDemo(); navigate('catalog') }}
+    {!editorStep && !setupPage && <SiteFooter logo={logo} openTemplates={() => { if (prototype) exitDemo(); navigate('catalog') }}
       disabled={checking || Boolean(capabilityError) || state.busy || state.importing || creating || Boolean(cabinetPage && atProjectLimit)} />}
     {exporting && project && <ExportDialog demo={prototype} project={project} sources={sources} onClose={navigation.closeExport}
       projectName={hosted ? cabinet.projectName : project.series.appName}
