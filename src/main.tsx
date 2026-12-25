@@ -1,6 +1,6 @@
 import { useActivity, useCapabilities, useBrowserHistory, useRestoreProject } from './workspace-effects'
 import { track } from './analytics'
-import { paths, route, titles } from './routes'
+import { route, titles } from './routes'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import logo from '../assets/brand/skrinpak-logo.svg'
@@ -178,10 +178,6 @@ function App() {
   const identityReady = useCabinetIdentity(() => authRef.current, async (current, initial) => {
     setCredentials(current)
     const signal = authWork.current.signal
-    if (initial && (location.pathname === '/' || location.pathname === '/projects') && location.hash !== '#prototype') {
-      history.replaceState(null, '', paths.projects)
-      navigation.show('projects')
-    }
     if (signal.aborted) return
     if (cloud.owner()) void cloud.resume(current)
     if (initial && (location.pathname === '/' || location.pathname === '/projects') && location.hash !== '#prototype' && !session.isCloud() && await readImport(current.account.id) && !signal.aborted) setTransfer(true)
@@ -288,12 +284,13 @@ function App() {
     setDemoError('')
     setSelected('')
   }
-  const home = async () => {
+  const leaveWorkspace = async (target: 'home' | 'projects') => {
     if (prototype) exitDemo()
     else if (projectPage && !(await session.leave())) return
     if (hosted) session.activate('guest')
-    navigate(authRef.current ? 'projects' : 'home')
+    navigate(target)
   }
+  const home = () => leaveWorkspace('home')
   const signedIn = async (current: Credentials) => {
     if (cloud.owner() && cloud.owner() !== current.account.id && cloud.dirty() &&
       !window.confirm('Войти в другой аккаунт и отказаться от несохранённых правок?')) {
@@ -385,7 +382,7 @@ function App() {
   return <PlanContext.Provider value={auth?.account}><div className={setupPage ? 'cabinet-layout cabinet-setup-layout' : cabinetLayout ? 'cabinet-layout' : guestTemplates ? 'guest-template-layout' : undefined}>
     <header className={`topbar ${projectPage && !prototype ? 'project-header ' : ''}${cabinetHeader ? 'cabinet-list-header' : cloudEditor ? 'cabinet-editor-header' : setupPage ? 'cabinet-new-header' : ''}${textsPage ? ' series-text-topbar' : ''}${editorStep ? ' work-topbar' : view === 'preview' ? ' preview-topbar' : ''}`}>
       <div className="brand-group"><button className="brand plain" aria-label="СкринПак, главная" onClick={home} disabled={creating}><img src={logo} alt="СкринПак" /></button>
-        {(cloudStep || setupPage) && <button className="plain cabinet-back" onClick={home} disabled={creating}><CabinetIcon name="arrow-left" />Мои проекты</button>}
+        {(cloudStep || setupPage) && <button className="plain cabinet-back" onClick={() => leaveWorkspace('projects')} disabled={creating}><CabinetIcon name="arrow-left" />Мои проекты</button>}
         {(view === 'upload' || choosingTemplate) && <button className="plain wizard-back" disabled={state.importing || state.busy}
           onClick={view === 'catalog' ? home : () => navigate('catalog')}>
           <CabinetIcon name="arrow-left" />Назад
