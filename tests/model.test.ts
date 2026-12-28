@@ -86,6 +86,7 @@ describe('Модель', () => {
       for (const id of ['offset', 'detail', 'frameless', 'title-bottom'] as const) {
         const switched = apply(fitted, { type: 'template', id, base: fitted })
         const scene = compose(switched.template, switched.frames[0], current, switched.series, 0, 3)
+        expect(scene.deviceFrame).toBe(id !== 'frameless')
         expect(switched.frames).toBe(fitted.frames)
         expect(scene.sourceRect).toEqual(first.sourceRect)
         expect(scene.image).toEqual(contain(scene.box, width * .5, height * .4))

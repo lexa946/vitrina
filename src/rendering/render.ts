@@ -1,4 +1,4 @@
-import { casePadding, tableCase } from './phone-table'
+import { tableCase } from './phone-table'
 import { outputCount } from '../project-query'
 import { drawFan } from './fan'
 import { drawSilkRibbon } from './silk-ribbon'
@@ -39,6 +39,11 @@ function drawPhone(ctx: Canvas, scene: Scene, bitmap?: ImageBitmap) {
   const { box, image, rotation, sourceRect, shadow } = scene
   const screen = new OffscreenCanvas(Math.round(scaled(box.width)), Math.round(scaled(box.height)))
   const surface = screen.getContext('2d')!
+  if (!scene.deviceFrame) {
+    surface.beginPath()
+    surface.roundRect(0, 0, screen.width, screen.height, scaled(box.radius))
+    surface.clip()
+  }
   surface.fillStyle = '#182326'
   surface.fillRect(0, 0, screen.width, screen.height)
   if (bitmap) {
@@ -47,7 +52,7 @@ function drawPhone(ctx: Canvas, scene: Scene, bitmap?: ImageBitmap) {
     surface.drawImage(bitmap, crop.x, crop.y, crop.width, crop.height,
       image.x - box.x, image.y - box.y, image.width, image.height)
   }
-  const device = tableCase(screen, undefined, .5, rotation.degrees)
+  const device = scene.deviceFrame ? tableCase(screen, undefined, .5, rotation.degrees) : screen
   ctx.save()
   ctx.translate(scaled(rotation.x), scaled(rotation.y))
   ctx.rotate(rotation.degrees * Math.PI / 180)
@@ -55,9 +60,10 @@ function drawPhone(ctx: Canvas, scene: Scene, bitmap?: ImageBitmap) {
   ctx.shadowOffsetX = shadow?.x ?? 0
   ctx.shadowOffsetY = shadow?.y ?? 24
   ctx.shadowBlur = shadow?.blur ?? 45
-  ctx.drawImage(device, -screen.width / 2 - casePadding, -screen.height / 2 - casePadding)
+  ctx.drawImage(device, -device.width / 2, -device.height / 2)
   ctx.restore()
-  screen.width = device.width = 1
+  if (device !== screen) device.width = 1
+  screen.width = 1
 }
 
 function drawCallout(ctx: Canvas, bitmap: ImageBitmap, callout: NonNullable<Scene['callout']>) {

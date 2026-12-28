@@ -218,6 +218,7 @@ export function compose(
     decoration: decor ? artwork[decor] ?? artUrl(decor) : undefined,
     box: screen, image, rotation, shadow, sourceRect: fit?.rect ? sourceRect : undefined,
     detailOutside: Boolean(callout && crop && fit?.rect && !containsRect(rect, crop)),
+    deviceFrame: ref.id !== 'frameless',
     phoneOpacity: template.phoneGroupOpacity ?? 1,
     title: { ...title, text: frame.title, bottom: template.titleBottom },
     header: { ...header, appName: series.appName, index: `${two(index + 1)} / ${two(total)}` },
